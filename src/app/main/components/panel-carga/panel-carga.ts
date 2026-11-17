@@ -1,8 +1,7 @@
-import { Component, Input, OnInit } from '@angular/core';
-import { MessageService } from 'primeng/api';
+import { Component } from '@angular/core';
 
 @Component({
-  selector: 'app-panel-carga',
+  selector: 'component-panel-carga',
   standalone: false,
   styleUrl: './panel-carga.css',
   templateUrl: './panel-carga.html',

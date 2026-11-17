@@ -2,7 +2,7 @@ import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MainRoutingModule } from './main-routing-module';
 import { Home } from './pages/home/home';
-import { PrimeNgModule } from '../shared/primeng/primeng-module';
+import { AngularMaterialModule } from '../shared/angular-material/angular-material-module';
 import { BonosTransporte } from './pages/bonos-transporte/bonos-transporte';
 import { CierreVirtual } from './pages/cierre-virtual/cierre-virtual';
 import { EmpleadosLideres } from './pages/empleados-lideres/empleados-lideres';
@@ -54,6 +54,6 @@ import { PanelCarga } from './components/panel-carga/panel-carga';
     ImportVentas,
     PanelCarga,
   ],
-  imports: [CommonModule, MainRoutingModule, PrimeNgModule],
+  imports: [CommonModule, MainRoutingModule, AngularMaterialModule],
 })
 export class MainModule {}
