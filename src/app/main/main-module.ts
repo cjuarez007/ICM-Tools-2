@@ -27,6 +27,7 @@ import { ImportMetas } from './pages/import-metas/import-metas';
 import { ImportVentas } from './pages/import-ventas/import-ventas';
 import { PanelCarga } from './components/panel-carga/panel-carga';
 import { PanelDobleCarga } from './components/panel-doble-carga/panel-doble-carga';
+import { Encabezado } from './components/encabezado/encabezado';
 
 @NgModule({
   declarations: [
@@ -55,6 +56,7 @@ import { PanelDobleCarga } from './components/panel-doble-carga/panel-doble-carg
     ImportVentas,
     PanelCarga,
     PanelDobleCarga,
+    Encabezado,
   ],
   imports: [CommonModule, MainRoutingModule, PrimeNgModule],
 })
