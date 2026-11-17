@@ -2,6 +2,13 @@
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.2.5.
 
+## Encabezado
+
+El componente `app-encabezado` usa Angular Material y se muestra en Home.
+Sus entradas `titulo`, `entorno` y `correo` permiten personalizar los datos.
+Los eventos `entornoClick` y `usuarioClick` permiten conectar las acciones de
+los botones; no incluyen menus ni autenticacion.
+
 ## Development server
 
 To start a local development server, run:

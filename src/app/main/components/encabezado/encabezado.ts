@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 
 @Component({
   selector: 'app-encabezado',
@@ -6,4 +6,10 @@ import { Component } from '@angular/core';
   styleUrl: './encabezado.css',
   templateUrl: './encabezado.html',
 })
-export class Encabezado {}
+export class Encabezado {
+  readonly titulo = input('ICM Tools');
+  readonly entorno = input('DEBUG');
+  readonly correo = input('generico@oxxo.com');
+  readonly entornoClick = output<void>();
+  readonly usuarioClick = output<void>();
+}

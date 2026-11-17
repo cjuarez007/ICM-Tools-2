@@ -1,5 +1,8 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatToolbarModule } from '@angular/material/toolbar';
 import { MainRoutingModule } from './main-routing-module';
 import { Home } from './pages/home/home';
 import { PrimeNgModule } from '../shared/primeng/primeng-module';
@@ -56,6 +59,13 @@ import { Encabezado } from './components/encabezado/encabezado';
     PanelCarga,    
     Encabezado
   ],
-  imports: [CommonModule, MainRoutingModule, PrimeNgModule],
+  imports: [
+    CommonModule,
+    MainRoutingModule,
+    PrimeNgModule,
+    MatButtonModule,
+    MatIconModule,
+    MatToolbarModule,
+  ],
 })
 export class MainModule {}
