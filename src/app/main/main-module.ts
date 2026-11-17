@@ -26,6 +26,7 @@ import { HistEmpleadosActivos } from './pages/hist-empleados-activos/hist-emplea
 import { ImportMetas } from './pages/import-metas/import-metas';
 import { ImportVentas } from './pages/import-ventas/import-ventas';
 import { PanelCarga } from './components/panel-carga/panel-carga';
+import { PanelDobleCarga } from './components/panel-doble-carga/panel-doble-carga';
 
 @NgModule({
   declarations: [
@@ -53,6 +54,7 @@ import { PanelCarga } from './components/panel-carga/panel-carga';
     ImportMetas,
     ImportVentas,
     PanelCarga,
+    PanelDobleCarga,
   ],
   imports: [CommonModule, MainRoutingModule, PrimeNgModule],
 })
