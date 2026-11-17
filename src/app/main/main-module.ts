@@ -5,7 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MainRoutingModule } from './main-routing-module';
 import { Home } from './pages/home/home';
-import { PrimeNgModule } from '../shared/primeng/primeng-module';
+import { AngularMaterialModule } from '../shared/angular-material/angular-material-module';
 import { BonosTransporte } from './pages/bonos-transporte/bonos-transporte';
 import { CierreVirtual } from './pages/cierre-virtual/cierre-virtual';
 import { EmpleadosLideres } from './pages/empleados-lideres/empleados-lideres';
@@ -59,13 +59,11 @@ import { Encabezado } from './components/encabezado/encabezado';
     PanelCarga,    
     Encabezado
   ],
-  imports: [
+    imports: [
     CommonModule,
     MainRoutingModule,
-    PrimeNgModule,
-    MatButtonModule,
+    AngularMaterialModule,
     MatIconModule,
-    MatToolbarModule,
   ],
 })
 export class MainModule {}
