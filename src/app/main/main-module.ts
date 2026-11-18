@@ -2,6 +2,7 @@ import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule } from '@angular/forms';
 import { MainRoutingModule } from './main-routing-module';
+import { MainLayout } from './layout/main-layout';
 import { Home } from './pages/home/home';
 import { AngularMaterialModule } from '../shared/angular-material/angular-material-module';
 import { BonosTransporte } from './pages/bonos-transporte/bonos-transporte';
@@ -30,6 +31,7 @@ import { PanelCarga } from './components/panel-carga/panel-carga';
 
 @NgModule({
   declarations: [
+    MainLayout,
     Home,
     BonosTransporte,
     CierreVirtual,
