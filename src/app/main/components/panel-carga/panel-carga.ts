@@ -21,7 +21,10 @@ export class PanelCarga implements OnChanges, OnDestroy {
   @Input() plantilla: string | null = null;
   @Input() etiquetaSociedad = 'Sociedad';
   @Input() etiquetaDivision = 'División de Personal';
-  @Input() etiquetaArchivo: string | null = null;
+  @Input() etiquetaArchivo = 'Archivo';
+  @Input() mostrarTercerFiltro = false;
+  @Input() etiquetaTercerFiltro = 'Filtro adicional';
+  @Input() tercerFiltroOpciones: PanelCargaOption[] = [];
 
   readonly extensionesPermitidas = ['.csv', '.xlsx'];
 
@@ -31,11 +34,13 @@ export class PanelCarga implements OnChanges, OnDestroy {
 
   @Output() sociedadChange = new EventEmitter<string | number | null>();
   @Output() divisionChange = new EventEmitter<string | number | null>();
+  @Output() tercerFiltroChange = new EventEmitter<string | number | null>();
   @Output() importar = new EventEmitter<File>();
 
   readonly formulario: FormGroup<{
     sociedad: FormControl<string | number | null>;
     division: FormControl<string | number | null>;
+    tercerFiltro: FormControl<string | number | null>;
     archivo: FormControl<File | null>;
   }>;
 
@@ -63,35 +68,8 @@ export class PanelCarga implements OnChanges, OnDestroy {
     'ImportVentas': 'ICMToolsPlantilla_Ventas.xlsx',
   };
 
-  private readonly etiquetasArchivoPorRuta: Record<string, string> = {
-    'home': 'Archivo de Tiendas',
-    'BonosTransporte': 'Archivo de Bonos de Transporte',
-    'CierreVirtual': 'Archivo de Cierre Virtual',
-    'EmpleadosLideres': 'Archivo de Empleados Líderes',
-    'Enfoque': 'Archivo de Enfoque',
-    'ExceptionsUpload': 'Archivo de Excepciones',
-    'MultiTiendaFijoEntrada': 'Archivo de Multi Tienda',
-    'PagosManualesCarga': 'Archivo de Pagos Manuales',
-    'TiendasUpload': 'Archivo de Tiendas',
-    'TiendasGanadoras': 'Archivo de Tiendas Ganadoras',
-    'MTTVEntradaEnfoque': 'Archivo de MTTV Entrada Enfoque',
-    'MTTVEntradaVentas': 'Archivo de MTTV Entrada Ventas',
-    'MTTVEntrada': 'Archivo de MTTV Entrada',
-    'EmpleadosActivos': 'Archivo de Empleados Activos',
-    'MontoDistribuibleCategoria': 'Archivo de Monto Distribuible',
-    'VentaMonto': 'Archivo de Venta por Monto',
-    'VentaUnidadesCategoria': 'Archivo de Venta por Unidades',
-    'PorcentajeVenta': 'Archivo de Porcentaje de Venta',
-    'ConfiguracionDistribuciones': 'Archivo de Configuración de Distribuciones',
-    'ConfigSalesPercentageCarga': 'Archivo de Porcentaje de Ventas',
-    'HistEmpleadosActivos': 'Archivo de Historial de Empleados Activos',
-    'ImportMetas': 'Archivo de Metas',
-    'ImportVentas': 'Archivo de Ventas',
-  };
-
   private routerSubscription: Subscription;
   nombreArchivoPlantilla: string | null = null;
-  etiquetaArchivoActual = 'Archivo de Tiendas';
 
   constructor(
     private readonly router: Router,
@@ -100,6 +78,7 @@ export class PanelCarga implements OnChanges, OnDestroy {
     this.formulario = this.formBuilder.group({
       sociedad: this.formBuilder.control<string | number | null>(null),
       division: this.formBuilder.control<string | number | null>(null),
+      tercerFiltro: this.formBuilder.control<string | number | null>(null),
       archivo: this.formBuilder.control<File | null>(null, [
         Validators.required,
         (control: AbstractControl<File | null>): ValidationErrors | null =>
@@ -107,9 +86,11 @@ export class PanelCarga implements OnChanges, OnDestroy {
       ]),
     });
 
+    this.configurarTercerFiltro();
+
     this.routerSubscription = this.router.events
       .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
-      .subscribe(() => this.actualizarLabelsDeRuta());
+      .subscribe(() => this.actualizarPlantillaPorRuta());
 
     this.formulario.controls.sociedad.valueChanges.subscribe((value) => {
       this.sociedadChange.emit(value);
@@ -119,12 +100,24 @@ export class PanelCarga implements OnChanges, OnDestroy {
       this.divisionChange.emit(value);
     });
 
-    this.actualizarLabelsDeRuta();
+    this.formulario.controls.tercerFiltro.valueChanges.subscribe((value) => {
+      this.tercerFiltroChange.emit(value);
+    });
+
+    this.actualizarPlantillaPorRuta();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['plantilla'] || changes['etiquetaArchivo'] || changes['etiquetaSociedad'] || changes['etiquetaDivision']) {
-      this.actualizarLabelsDeRuta();
+    if (changes['plantilla']) {
+      this.actualizarPlantillaPorRuta();
+    }
+
+    if (
+      changes['mostrarTercerFiltro'] ||
+      changes['etiquetaTercerFiltro'] ||
+      changes['tercerFiltroOpciones']
+    ) {
+      this.configurarTercerFiltro();
     }
   }
 
@@ -132,17 +125,9 @@ export class PanelCarga implements OnChanges, OnDestroy {
     this.routerSubscription.unsubscribe();
   }
 
-  private actualizarLabelsDeRuta(): void {
+  private actualizarPlantillaPorRuta(): void {
     const rutaActual = this.router.url.split('?')[0].split('/').filter(Boolean).pop();
     this.nombreArchivoPlantilla = this.obtenerPlantilla(rutaActual);
-
-    if (this.etiquetaArchivo) {
-      this.etiquetaArchivoActual = this.etiquetaArchivo;
-    } else {
-      this.etiquetaArchivoActual = rutaActual
-        ? this.etiquetasArchivoPorRuta[rutaActual] ?? 'Archivo'
-        : 'Archivo de Tiendas';
-    }
   }
 
   private obtenerPlantilla(rutaActual?: string): string | null {
@@ -247,6 +232,21 @@ export class PanelCarga implements OnChanges, OnDestroy {
       if (archivo) {
         this.importar.emit(archivo);
       }
+    }
+  }
+
+  private configurarTercerFiltro(): void {
+    if (!this.formulario) {
+      return;
+    }
+
+    const control = this.formulario.controls.tercerFiltro;
+
+    if (this.mostrarTercerFiltro) {
+      control.enable();
+    } else {
+      control.disable();
+      control.setValue(null);
     }
   }
 }

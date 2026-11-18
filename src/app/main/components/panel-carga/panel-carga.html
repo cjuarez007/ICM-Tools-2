@@ -5,6 +5,21 @@
 
   <form class="upload-panel__body" [formGroup]="formulario" novalidate>
     <div class="upload-panel__left">
+      @if (mostrarTercerFiltro) {
+        <div class="form-row">
+          <label for="tercer-filtro">{{ etiquetaTercerFiltro }}</label>
+          <select
+            id="tercer-filtro"
+            class="form-select"
+            formControlName="tercerFiltro">
+            <option [ngValue]="null">Seleccione</option>
+            @for (opcion of tercerFiltroOpciones; track opcion.value) {
+              <option [ngValue]="opcion.value">{{ opcion.label }}</option>
+            }
+          </select>
+        </div>
+      }
+
       <div class="form-row">
         <label for="sociedad">{{ etiquetaSociedad }}</label>
         <select
@@ -33,7 +48,7 @@
     </div>
 
     <div class="upload-panel__right">
-      <label for="archivo-tienda">{{ etiquetaArchivoActual }}</label>
+      <label for="archivo-tienda">{{ etiquetaArchivo }}</label>
       <input
         id="archivo-tienda"
         class="file-input"

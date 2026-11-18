@@ -9,5 +9,5 @@ import { Component } from '@angular/core';
 export class Home {
   readonly etiquetaSociedad = 'Sociedad';
   readonly etiquetaDivision = 'División de Personal';
-  readonly etiquetaArchivo = 'Archivo de Tiendas';
+  readonly etiquetaArchivo = 'Archivo de Home';
 }
