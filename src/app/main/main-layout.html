@@ -58,6 +58,7 @@
     <app-menu
       [titulo]="ruta.firstChild?.snapshot?.title ?? 'ICM Tools'"
       [abierto]="menuAbierto()"
+      [accionesVisibles]="ruta.firstChild?.snapshot?.routeConfig?.path !== 'home'"
       (menuClick)="lateral.toggle()"
     ></app-menu>
     <main>

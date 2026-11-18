@@ -48,6 +48,8 @@ describe('Menu', () => {
     const harness = await RouterTestingHarness.create('/home');
     const root = harness.routeNativeElement!;
     const toggle = root.querySelector<HTMLButtonElement>('.menu__alternar')!;
+    expect(root.querySelector('[aria-label="Carga"]')).toBeNull();
+    expect(root.querySelector('[aria-label="Documentacion"]')).toBeNull();
     await expect.poll(() => toggle.getAttribute('aria-expanded')).toBe('true');
     toggle.click();
     await harness.fixture.whenStable();
@@ -74,6 +76,8 @@ describe('Menu', () => {
     expect(TestBed.inject(Router).url).toBe('/EmpleadosLideres');
     expect(root.textContent).toContain('empleados-lideres works!');
     expect(root.querySelector('.menu__titulo')?.textContent).toBe('Empleados Lideres');
+    expect(root.querySelector('[aria-label="Carga"]')).not.toBeNull();
+    expect(root.querySelector('[aria-label="Documentacion"]')).not.toBeNull();
     expect(root.querySelector('app-encabezado')).not.toBeNull();
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(links.find((link) => link.getAttribute('href') === '/EmpleadosLideres')?.getAttribute(
@@ -86,6 +90,8 @@ describe('Menu', () => {
 
     expect(TestBed.inject(Router).url).toBe('/home');
     expect(root.querySelector('.menu__titulo')?.textContent).toBe('Home');
+    expect(root.querySelector('[aria-label="Carga"]')).toBeNull();
+    expect(root.querySelector('[aria-label="Documentacion"]')).toBeNull();
   });
 
   it('should group routes, expand the active group and navigate between groups', async () => {
