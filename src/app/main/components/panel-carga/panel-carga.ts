@@ -1,5 +1,20 @@
-import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges } from '@angular/core';
-import { AbstractControl, FormBuilder, FormControl, FormGroup, ValidationErrors, Validators } from '@angular/forms';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  OnDestroy,
+  Output,
+  SimpleChanges,
+} from '@angular/core';
+import {
+  AbstractControl,
+  FormBuilder,
+  FormControl,
+  FormGroup,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, Subscription } from 'rxjs';
 
@@ -45,27 +60,27 @@ export class PanelCarga implements OnChanges, OnDestroy {
   }>;
 
   private readonly plantillasPorRuta: Record<string, string> = {
-    'BonosTransporte': 'ICMToolsPlantilla_BonosTransporte.xlsx',
-    'EmpleadosLideres': 'ICMToolsPlantilla_EmpleadosLideres.xlsx',
-    'Enfoque': 'ICMToolsPlantilla_Enfoque.xlsx',
-    'ExceptionsUpload': 'ICMToolsPlantilla_Excepciones.xlsx',
-    'MultiTiendaFijoEntrada': 'ICMToolsPlantilla_MultiTiendaFijoEntrada.xlsx',
-    'PagosManualesCarga': 'ICMToolsPlantilla_PagosManuales.xlsx',
-    'TiendasUpload': 'ICMToolsPlantilla_Tiendas.xlsx',
-    'TiendasGanadoras': 'ICMToolsPlantilla_TiendasGanadoras.xlsx',
-    'MTTVEntradaEnfoque': 'ICMToolsPlantilla_MTTVEntradaEnfoque.xlsx',
-    'MTTVEntradaVentas': 'ICMToolsPlantilla_MTTVEntradaVentas.xlsx',
-    'MTTVEntrada': 'ICMToolsPlantilla_MTTVEntrada.xlsx',
-    'EmpleadosActivos': 'ICMToolsPlantilla_EmpleadoActivo.xlsx',
-    'MontoDistribuibleCategoria': 'ICMToolsPlantilla_MontoDistribuible_CCNOM.xlsx',
-    'VentaMonto': 'ICMToolsPlantilla_VentaMonto_CCNOM.xlsx',
-    'VentaUnidadesCategoria': 'ICMToolsPlantilla_VentaUnidades_118A.xlsx',
-    'PorcentajeVenta': 'ICMToolsPlantilla_PorcentajeVenta.xlsx',
-    'ConfiguracionDistribuciones': 'ICMToolsPlantilla_ConfiguracionDistribuciones.xlsx',
-    'ConfigSalesPercentageCarga': 'ICMToolsPlantilla_ConfiguracionPorcentajeVentas.xlsx',
-    'HistEmpleadosActivos': 'ICMToolsPlantilla_HistEmpleadosActivos.xlsx',
-    'ImportMetas': 'ICMToolsPlantilla_Metas.xlsx',
-    'ImportVentas': 'ICMToolsPlantilla_Ventas.xlsx',
+    BonosTransporte: 'ICMToolsPlantilla_BonosTransporte.xlsx',
+    EmpleadosLideres: 'ICMToolsPlantilla_EmpleadosLideres.xlsx',
+    Enfoque: 'ICMToolsPlantilla_Enfoque.xlsx',
+    ExceptionsUpload: 'ICMToolsPlantilla_Excepciones.xlsx',
+    MultiTiendaFijoEntrada: 'ICMToolsPlantilla_MultiTiendaFijoEntrada.xlsx',
+    PagosManualesCarga: 'ICMToolsPlantilla_PagosManuales.xlsx',
+    TiendasUpload: 'ICMToolsPlantilla_Tiendas.xlsx',
+    TiendasGanadoras: 'ICMToolsPlantilla_TiendasGanadoras.xlsx',
+    MTTVEntradaEnfoque: 'ICMToolsPlantilla_MTTVEntradaEnfoque.xlsx',
+    MTTVEntradaVentas: 'ICMToolsPlantilla_MTTVEntradaVentas.xlsx',
+    MTTVEntrada: 'ICMToolsPlantilla_MTTVEntrada.xlsx',
+    EmpleadosActivos: 'ICMToolsPlantilla_EmpleadoActivo.xlsx',
+    MontoDistribuibleCategoria: 'ICMToolsPlantilla_MontoDistribuible_CCNOM.xlsx',
+    VentaMonto: 'ICMToolsPlantilla_VentaMonto_CCNOM.xlsx',
+    VentaUnidadesCategoria: 'ICMToolsPlantilla_VentaUnidades_118A.xlsx',
+    PorcentajeVenta: 'ICMToolsPlantilla_PorcentajeVenta.xlsx',
+    ConfiguracionDistribuciones: 'ICMToolsPlantilla_ConfiguracionDistribuciones.xlsx',
+    ConfigSalesPercentageCarga: 'ICMToolsPlantilla_ConfiguracionPorcentajeVentas.xlsx',
+    HistEmpleadosActivos: 'ICMToolsPlantilla_HistEmpleadosActivos.xlsx',
+    ImportMetas: 'ICMToolsPlantilla_Metas.xlsx',
+    ImportVentas: 'ICMToolsPlantilla_Ventas.xlsx',
   };
 
   private routerSubscription: Subscription;

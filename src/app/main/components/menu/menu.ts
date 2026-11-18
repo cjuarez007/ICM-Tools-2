@@ -1,7 +1,7 @@
 import { Component, input, output } from '@angular/core';
 
 @Component({
-  selector: 'app-menu',
+  selector: 'component-menu',
   standalone: false,
   styleUrl: './menu.css',
   templateUrl: './menu.html',
