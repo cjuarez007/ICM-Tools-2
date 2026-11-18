@@ -1,0 +1,50 @@
+.home {
+  width: 100%;
+  text-align: center;
+  background: #ffffff;
+  font-family: "Segoe UI Light", "Segoe UI", Inter, Arial, sans-serif;
+  color: #25292c;
+}
+
+.logo {
+  display: block;
+  width: 300px;
+  margin: 20px auto 16px;
+}
+
+.title {
+  margin: 0;
+  font-family: "Segoe UI Light", "Segoe UI", Inter, Arial, sans-serif;
+  font-size: 72px;
+  font-weight: 300;
+  line-height: 1.08;
+  letter-spacing: 0.3px;
+  color: #25292c;
+}
+
+.subtitle {
+  margin: 12px 0 0;
+  font-family: "Segoe UI", Inter, Arial, sans-serif;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.35;
+  letter-spacing: 0;
+  color: #111111;
+}
+
+@media (max-width: 560px) {
+  .logo {
+    width: 220px;
+  }
+
+  .title {
+    font-size: 38px;
+    letter-spacing: 0;
+  }
+
+  .subtitle {
+    margin-top: 10px;
+    padding: 0 16px;
+    font-size: 16px;
+  }
+}

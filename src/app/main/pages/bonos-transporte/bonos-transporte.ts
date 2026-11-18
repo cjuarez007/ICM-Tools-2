@@ -6,4 +6,10 @@ import { Component } from '@angular/core';
   styleUrl: './bonos-transporte.css',
   templateUrl: './bonos-transporte.html',
 })
-export class BonosTransporte {}
+export class BonosTransporte {
+  readonly etiquetaSociedad = 'Sociedad';
+  readonly etiquetaDivision = 'División de Personal';
+  readonly etiquetaArchivo = 'Archivo de Bonos de Transporte';
+  readonly etiquetaTercerFiltro = 'Periodo';
+  readonly tercerFiltroOpciones = [];
+}
