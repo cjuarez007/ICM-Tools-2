@@ -2,6 +2,7 @@ import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MainRoutingModule } from './main-routing-module';
 import { Home } from './pages/home/home';
@@ -64,6 +65,7 @@ import { Encabezado } from './components/encabezado/encabezado';
     MainRoutingModule,
     AngularMaterialModule,
     MatIconModule,
+    MatMenuModule,
   ],
 })
 export class MainModule {}

@@ -22,33 +22,50 @@ describe('Encabezado', () => {
 
   it('should render configurable header details', async () => {
     fixture.componentRef.setInput('titulo', 'ICM');
-    fixture.componentRef.setInput('entorno', 'QA');
     fixture.componentRef.setInput('correo', 'usuario@example.com');
     await fixture.whenStable();
 
     const header: HTMLElement = fixture.nativeElement;
     expect(header.querySelector('.encabezado__titulo')?.textContent).toBe('ICM');
-    expect(header.textContent).toContain('QA');
+    expect(header.textContent).toContain('DEBUG');
     expect(header.textContent).toContain('usuario@example.com');
     expect(header.querySelector('button')?.getAttribute('aria-label')).toBe(
-      'Opciones del entorno QA',
+      'Seleccionar entorno. Entorno actual: DEBUG',
     );
   });
 
-  it('should emit the action for each header button', () => {
-    let entornoClicks = 0;
+  it('should show the environment options and select one from the dropdown', async () => {
+    const selections: string[] = [];
+    component.entornoChange.subscribe((entorno) => selections.push(entorno));
+    const header: HTMLElement = fixture.nativeElement;
+
+    header.querySelector<HTMLButtonElement>('.encabezado__entorno')?.click();
+    await fixture.whenStable();
+
+    const options = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('.mat-mdc-menu-panel button'),
+    );
+    expect(options.map((option) => option.textContent?.trim())).toEqual([
+      'DEBUG',
+      'FEMCO',
+      'FEMCOVS',
+      'FEMCOEP',
+    ]);
+
+    options[2].click();
+    await fixture.whenStable();
+
+    expect(selections).toEqual(['FEMCOVS']);
+    expect(component.entornoSeleccionado()).toBe('FEMCOVS');
+    expect(header.textContent).toContain('FEMCOVS');
+  });
+
+  it('should emit the action for the user button', () => {
     let usuarioClicks = 0;
-    component.entornoClick.subscribe(() => entornoClicks++);
     component.usuarioClick.subscribe(() => usuarioClicks++);
     const header: HTMLElement = fixture.nativeElement;
-    const buttons = header.querySelectorAll('button');
 
-    buttons[0].click();
-    expect(entornoClicks).toBe(1);
-    expect(usuarioClicks).toBe(0);
-
-    buttons[1].click();
-    expect(entornoClicks).toBe(1);
+    header.querySelector<HTMLButtonElement>('.encabezado__usuario')?.click();
     expect(usuarioClicks).toBe(1);
   });
 });
