@@ -1,5 +1,6 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ReactiveFormsModule } from '@angular/forms';
 import { MainRoutingModule } from './main-routing-module';
 import { Home } from './pages/home/home';
 import { AngularMaterialModule } from '../shared/angular-material/angular-material-module';
@@ -54,6 +55,11 @@ import { PanelCarga } from './components/panel-carga/panel-carga';
     ImportVentas,
     PanelCarga,
   ],
-  imports: [CommonModule, MainRoutingModule, AngularMaterialModule],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    MainRoutingModule,
+    AngularMaterialModule,
+  ],
 })
 export class MainModule {}

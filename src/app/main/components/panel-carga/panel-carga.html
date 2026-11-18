@@ -1,1 +1,73 @@
-<h1>Panel de carga</h1>
+<section class="upload-panel" aria-labelledby="upload-panel-title">
+  <header class="upload-panel__header">
+    <h1 id="upload-panel-title">Seleccione archivo a cargar (Opcional)</h1>
+  </header>
+
+  <form class="upload-panel__body" [formGroup]="formulario" novalidate>
+    <div class="upload-panel__left">
+      <div class="form-row">
+        <label for="sociedad">Sociedad</label>
+        <select
+          id="sociedad"
+          class="form-select"
+          formControlName="sociedad">
+          <option [ngValue]="null">Seleccione</option>
+          @for (sociedad of sociedades; track sociedad.value) {
+            <option [ngValue]="sociedad.value">{{ sociedad.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="form-row">
+        <label for="division-personal">División de Personal</label>
+        <select
+          id="division-personal"
+          class="form-select"
+          formControlName="division">
+          <option [ngValue]="null">Seleccione</option>
+          @for (division of divisiones; track division.value) {
+            <option [ngValue]="division.value">{{ division.label }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="upload-panel__right">
+      <label for="archivo-tienda">Archivo de Tiendas</label>
+      <input
+        id="archivo-tienda"
+        class="file-input"
+        type="file"
+        accept=".csv,.xlsx"
+        (change)="onArchivoSeleccionado($event)">
+      <p class="file-restrictions">
+        Formatos permitidos: CSV o XLSX · Tamaño máximo: {{ limiteMb }} MB
+      </p>
+      @if (mensajeArchivo) {
+        <p
+          class="file-validation"
+          [class.file-validation--valid]="archivoValido"
+          [class.file-validation--error]="!archivoValido"
+          role="status">
+          {{ mensajeArchivo }}
+        </p>
+      }
+    </div>
+  </form>
+
+  <footer class="upload-panel__footer">
+    <button type="button" class="action-button download-button" (click)="descargarPlantilla()">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3v12m0 0 5-5m-5 5-5-5M5 20h14"></path>
+      </svg>
+      <span>Descargar Plantilla</span>
+    </button>
+
+    <button type="button" class="action-button import-button" (click)="iniciarImportacion()">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 16V4m0 0 5 5m-5-5-5 5M5 20h14"></path>
+      </svg>
+      <span>Iniciar Importación</span>
+    </button>
+  </footer>
+</section>
