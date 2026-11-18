@@ -34,6 +34,7 @@ import { HistEmpleadosActivos } from './pages/hist-empleados-activos/hist-emplea
 import { ImportMetas } from './pages/import-metas/import-metas';
 import { ImportVentas } from './pages/import-ventas/import-ventas';
 import { PanelCarga } from './components/panel-carga/panel-carga';
+import { PanelDobleCarga } from './components/panel-doble-carga/panel-doble-carga';
 import { Encabezado } from './components/encabezado/encabezado';
 import { Menu } from './components/menu/menu';
 
@@ -64,6 +65,7 @@ import { Menu } from './components/menu/menu';
     ImportMetas,
     ImportVentas,
     PanelCarga,
+    PanelDobleCarga,
     Encabezado,
     Menu,
   ],
