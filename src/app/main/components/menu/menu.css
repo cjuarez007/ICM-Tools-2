@@ -1,0 +1,97 @@
+:host {
+  display: block;
+}
+
+.menu {
+  --mat-toolbar-container-background-color: #e0e0e0;
+  --mat-toolbar-container-text-color: #343a40;
+  --mat-button-text-label-text-color: #343a40;
+  --mat-button-text-label-text-font: Arial, sans-serif;
+  --mat-button-text-label-text-weight: 400;
+  --mat-button-text-label-text-tracking: normal;
+  --mat-button-text-container-height: 44px;
+  --mat-button-text-container-shape: 0;
+  --mat-icon-button-state-layer-size: 40px;
+  --mat-icon-button-touch-target-size: 40px;
+
+  height: 44px;
+  padding: 0 16px;
+  gap: 16px;
+  font-family: Arial, sans-serif;
+}
+
+.menu__alternar {
+  flex-shrink: 0;
+  color: #161616;
+}
+
+.menu__titulo {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 20px;
+  font-weight: 400;
+}
+
+.menu__espacio {
+  flex: 1;
+}
+
+.menu__accion {
+  min-width: 74px;
+  padding: 0 8px;
+  flex-shrink: 0;
+}
+
+.menu__carga {
+  background-color: #fff;
+}
+
+.menu__contenido {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  font-size: 10px;
+  line-height: 12px;
+}
+
+.menu mat-icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
+.menu__marca {
+  display: block;
+  flex-shrink: 0;
+  width: 74px;
+  height: 40px;
+  object-fit: contain;
+}
+
+@media (max-width: 600px) {
+  .menu {
+    height: auto;
+    min-height: 44px;
+    padding: 0 4px;
+    gap: 4px;
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+
+  .menu__titulo {
+    flex: 1;
+    font-size: 16px;
+  }
+
+  .menu__espacio {
+    display: none;
+  }
+
+  .menu__accion {
+    min-width: 58px;
+    padding: 0 4px;
+  }
+}

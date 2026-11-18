@@ -24,8 +24,9 @@ import { ConfigSalesPercentageCarga } from './pages/config-sales-percentage-carg
 import { HistEmpleadosActivos } from './pages/hist-empleados-activos/hist-empleados-activos';
 import { ImportMetas } from './pages/import-metas/import-metas';
 import { ImportVentas } from './pages/import-ventas/import-ventas';
+import { MainLayout } from './main-layout';
 
-const routes: Routes = [
+const pages: Routes = [
   {
     path: '',
     component: MainLayout,
@@ -33,95 +34,140 @@ const routes: Routes = [
       {
         path: 'home',
         component: Home,
-      },
+        title: 'Home',
+  },
       {
         path: 'BonosTransporte',
         component: BonosTransporte,
-      },
+        title: 'Bonos Transporte',
+  },
       {
         path: 'CierreVirtual',
         component: CierreVirtual,
-      },
+        title: 'Cierre Virtual',
+  },
       {
         path: 'EmpleadosLideres',
         component: EmpleadosLideres,
-      },
+        title: 'Empleados Lideres',
+  },
       {
         path: 'Enfoque',
         component: Enfoque,
-      },
+        title: 'Enfoque',
+  },
       {
         path: 'ExceptionsUpload',
         component: ExceptionsUpload,
-      },
+        title: 'Carga de excepciones',
+  },
       {
         path: 'MultiTiendaFijoEntrada',
         component: MultiTiendaFijoEntrada,
-      },
+        title: 'Multi Tienda Fijo Entrada',
+  },
       {
         path: 'PagosManualesCarga',
         component: PagosManualesCarga,
-      },
+        title: 'Carga de pagos manuales',
+  },
       {
         path: 'TiendasUpload',
         component: TiendasUpload,
-      },
+        title: 'Carga de tiendas',
+  },
       {
         path: 'TiendasGanadoras',
         component: TiendasGanadoras,
-      },
+        title: 'Tiendas Ganadoras',
+  },
       {
         path: 'MTTVEntradaEnfoque',
         component: MttvEntradaEnfoque,
-      },
+        title: 'MTTV Entrada Enfoque',
+    data: { grupoMenu: 'MultiTienda Variable', etiquetaMenu: '1.1 Entrada Enfoque' },
+  },
       {
         path: 'MTTVEntradaVentas',
         component: MttvEntradaVentas,
-      },
+        title: 'MTTV Entrada Ventas',
+    data: { grupoMenu: 'MultiTienda Variable', etiquetaMenu: '1.2 Entrada Ventas' },
+  },
       {
         path: 'MTTVEntrada',
         component: MttvEntrada,
-      },
+        title: 'MTTV Entrada',
+    data: { grupoMenu: 'MultiTienda Variable', etiquetaMenu: '1.3 Entrada' },
+  },
       {
         path: 'EmpleadosActivos',
         component: EmpleadosActivos,
-      },
+        title: 'Empleados Activos',
+    data: { grupoMenu: 'Categor\u00eda' },
+  },
       {
         path: 'MontoDistribuibleCategoria',
         component: MontoDistribuibleCategoria,
-      },
+        title: 'Monto Distribuible Categoria',
+    data: { grupoMenu: 'Categor\u00eda', etiquetaMenu: 'Monto Distribuible' },
+  },
       {
         path: 'VentaMonto',
         component: VentaMonto,
-      },
+        title: 'Venta Monto',
+    data: { grupoMenu: 'Categor\u00eda' },
+  },
       {
         path: 'VentaUnidadesCategoria',
         component: VentaUnidadesCategoria,
-      },
+        title: 'Venta Unidades Categoria',
+    data: { grupoMenu: 'Categor\u00eda', etiquetaMenu: 'Venta Unidades' },
+  },
       {
         path: 'PorcentajeVenta',
         component: PorcentajeVenta,
-      },
+        title: 'Porcentaje Venta',
+    data: { grupoMenu: 'Categor\u00eda' },
+  },
       {
         path: 'ConfiguracionDistribuciones',
         component: ConfiguracionDistribuciones,
-      },
+        title: 'Configuracion Distribuciones',
+    data: {
+      grupoMenu: 'Incentivo Cerveza',
+      etiquetaMenu: 'Configuraci\u00f3n de Distribuciones',
+    },
+  },
       {
         path: 'ConfigSalesPercentageCarga',
         component: ConfigSalesPercentageCarga,
-      },
+        title: 'Carga de porcentaje de ventas',
+    data: {
+      grupoMenu: 'Incentivo Cerveza',
+      etiquetaMenu: 'Configuraci\u00f3n Porcentaje de Ventas',
+    },
+  },
       {
         path: 'HistEmpleadosActivos',
         component: HistEmpleadosActivos,
-      },
+        title: 'Historico Empleados Activos',
+    data: {
+      grupoMenu: 'Incentivo Cerveza',
+      etiquetaMenu: 'Hist\u00f3rico Empleados Activos',
+    },
+  },
       {
         path: 'ImportMetas',
         component: ImportMetas,
-      },
+        title: 'Importar Metas',
+    data: { grupoMenu: 'Venta Sugerida', etiquetaMenu: 'Metas' },
+  },
       {
         path: 'ImportVentas',
         component: ImportVentas,
-      },
+        title: 'Importar Ventas',
+    data: { grupoMenu: 'Venta Sugerida', etiquetaMenu: 'Ventas' },
+  },
       {
         path: '',
         pathMatch: 'full',
@@ -132,6 +178,14 @@ const routes: Routes = [
         redirectTo: 'home',
       },
     ],
+  },
+];
+
+const routes: Routes = [
+  {
+    path: '',
+    component: MainLayout,
+    children: pages,
   },
 ];
 
