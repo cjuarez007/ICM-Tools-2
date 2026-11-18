@@ -31,6 +31,8 @@ import { ImportMetas } from './pages/import-metas/import-metas';
 import { ImportVentas } from './pages/import-ventas/import-ventas';
 import { PanelCarga } from './components/panel-carga/panel-carga';
 import { Encabezado } from './components/encabezado/encabezado';
+import { Menu } from './components/menu/menu';
+import { MainLayout } from './main-layout';
 
 @NgModule({
   declarations: [
@@ -58,7 +60,9 @@ import { Encabezado } from './components/encabezado/encabezado';
     ImportMetas,
     ImportVentas,
     PanelCarga,    
-    Encabezado
+    Encabezado,
+    Menu,
+    MainLayout
   ],
     imports: [
     CommonModule,
