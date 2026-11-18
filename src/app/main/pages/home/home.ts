@@ -6,4 +6,8 @@ import { Component } from '@angular/core';
   styleUrl: './home.css',
   templateUrl: './home.html',
 })
-export class Home {}
+export class Home {
+  readonly etiquetaSociedad = 'Sociedad';
+  readonly etiquetaDivision = 'División de Personal';
+  readonly etiquetaArchivo = 'Archivo de Tiendas';
+}

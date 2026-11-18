@@ -6,4 +6,8 @@ import { Component } from '@angular/core';
   styleUrl: './import-metas.css',
   templateUrl: './import-metas.html',
 })
-export class ImportMetas {}
+export class ImportMetas {
+  readonly etiquetaSociedad = 'Sociedad';
+  readonly etiquetaDivision = 'División de Personal';
+  readonly etiquetaArchivo = 'Archivo de Import Metas';
+}

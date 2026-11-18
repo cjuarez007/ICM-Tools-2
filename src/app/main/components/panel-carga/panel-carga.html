@@ -6,7 +6,7 @@
   <form class="upload-panel__body" [formGroup]="formulario" novalidate>
     <div class="upload-panel__left">
       <div class="form-row">
-        <label for="sociedad">Sociedad</label>
+        <label for="sociedad">{{ etiquetaSociedad }}</label>
         <select
           id="sociedad"
           class="form-select"
@@ -19,7 +19,7 @@
       </div>
 
       <div class="form-row">
-        <label for="division-personal">División de Personal</label>
+        <label for="division-personal">{{ etiquetaDivision }}</label>
         <select
           id="division-personal"
           class="form-select"
@@ -33,7 +33,7 @@
     </div>
 
     <div class="upload-panel__right">
-      <label for="archivo-tienda">Archivo de Tiendas</label>
+      <label for="archivo-tienda">{{ etiquetaArchivoActual }}</label>
       <input
         id="archivo-tienda"
         class="file-input"

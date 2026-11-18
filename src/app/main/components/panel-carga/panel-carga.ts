@@ -19,6 +19,9 @@ export class PanelCarga implements OnChanges, OnDestroy {
   @Input() divisiones: PanelCargaOption[] = [];
   @Input() limiteMb = 10;
   @Input() plantilla: string | null = null;
+  @Input() etiquetaSociedad = 'Sociedad';
+  @Input() etiquetaDivision = 'División de Personal';
+  @Input() etiquetaArchivo: string | null = null;
 
   readonly extensionesPermitidas = ['.csv', '.xlsx'];
 
@@ -60,8 +63,35 @@ export class PanelCarga implements OnChanges, OnDestroy {
     'ImportVentas': 'ICMToolsPlantilla_Ventas.xlsx',
   };
 
+  private readonly etiquetasArchivoPorRuta: Record<string, string> = {
+    'home': 'Archivo de Tiendas',
+    'BonosTransporte': 'Archivo de Bonos de Transporte',
+    'CierreVirtual': 'Archivo de Cierre Virtual',
+    'EmpleadosLideres': 'Archivo de Empleados Líderes',
+    'Enfoque': 'Archivo de Enfoque',
+    'ExceptionsUpload': 'Archivo de Excepciones',
+    'MultiTiendaFijoEntrada': 'Archivo de Multi Tienda',
+    'PagosManualesCarga': 'Archivo de Pagos Manuales',
+    'TiendasUpload': 'Archivo de Tiendas',
+    'TiendasGanadoras': 'Archivo de Tiendas Ganadoras',
+    'MTTVEntradaEnfoque': 'Archivo de MTTV Entrada Enfoque',
+    'MTTVEntradaVentas': 'Archivo de MTTV Entrada Ventas',
+    'MTTVEntrada': 'Archivo de MTTV Entrada',
+    'EmpleadosActivos': 'Archivo de Empleados Activos',
+    'MontoDistribuibleCategoria': 'Archivo de Monto Distribuible',
+    'VentaMonto': 'Archivo de Venta por Monto',
+    'VentaUnidadesCategoria': 'Archivo de Venta por Unidades',
+    'PorcentajeVenta': 'Archivo de Porcentaje de Venta',
+    'ConfiguracionDistribuciones': 'Archivo de Configuración de Distribuciones',
+    'ConfigSalesPercentageCarga': 'Archivo de Porcentaje de Ventas',
+    'HistEmpleadosActivos': 'Archivo de Historial de Empleados Activos',
+    'ImportMetas': 'Archivo de Metas',
+    'ImportVentas': 'Archivo de Ventas',
+  };
+
   private routerSubscription: Subscription;
   nombreArchivoPlantilla: string | null = null;
+  etiquetaArchivoActual = 'Archivo de Tiendas';
 
   constructor(
     private readonly router: Router,
@@ -79,7 +109,7 @@ export class PanelCarga implements OnChanges, OnDestroy {
 
     this.routerSubscription = this.router.events
       .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
-      .subscribe(() => this.actualizarNombreArchivoPlantilla());
+      .subscribe(() => this.actualizarLabelsDeRuta());
 
     this.formulario.controls.sociedad.valueChanges.subscribe((value) => {
       this.sociedadChange.emit(value);
@@ -89,12 +119,12 @@ export class PanelCarga implements OnChanges, OnDestroy {
       this.divisionChange.emit(value);
     });
 
-    this.actualizarNombreArchivoPlantilla();
+    this.actualizarLabelsDeRuta();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['plantilla']) {
-      this.actualizarNombreArchivoPlantilla();
+    if (changes['plantilla'] || changes['etiquetaArchivo'] || changes['etiquetaSociedad'] || changes['etiquetaDivision']) {
+      this.actualizarLabelsDeRuta();
     }
   }
 
@@ -102,9 +132,17 @@ export class PanelCarga implements OnChanges, OnDestroy {
     this.routerSubscription.unsubscribe();
   }
 
-  private actualizarNombreArchivoPlantilla(): void {
+  private actualizarLabelsDeRuta(): void {
     const rutaActual = this.router.url.split('?')[0].split('/').filter(Boolean).pop();
     this.nombreArchivoPlantilla = this.obtenerPlantilla(rutaActual);
+
+    if (this.etiquetaArchivo) {
+      this.etiquetaArchivoActual = this.etiquetaArchivo;
+    } else {
+      this.etiquetaArchivoActual = rutaActual
+        ? this.etiquetasArchivoPorRuta[rutaActual] ?? 'Archivo'
+        : 'Archivo de Tiendas';
+    }
   }
 
   private obtenerPlantilla(rutaActual?: string): string | null {
