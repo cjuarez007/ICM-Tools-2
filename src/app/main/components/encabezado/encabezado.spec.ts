@@ -1,0 +1,21 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Encabezado } from './encabezado';
+
+describe('Encabezado', () => {
+  let component: Encabezado;
+  let fixture: ComponentFixture<Encabezado>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      declarations: [Encabezado],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(Encabezado);
+    component = fixture.componentInstance;
+    await fixture.whenStable();
+  });
+
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
+});
