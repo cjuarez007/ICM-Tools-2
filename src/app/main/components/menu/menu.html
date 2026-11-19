@@ -19,41 +19,41 @@
     <span class="menu__titulo">{{ titulo() }}</span>
     <span class="menu__espacio"></span>
 
-    <button
-      mat-button
-      class="menu__accion menu__carga"
-      type="button"
-      aria-label="Carga"
-      (click)="cargaClick.emit()"
-    >
-      <span class="menu__contenido">
-        <mat-icon aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="currentColor" focusable="false">
-            <path d="m12 2-7 7h5v8h4V9h5l-7-7ZM3 15v7h18v-7h-3v4H6v-4H3Z" />
-          </svg>
-        </mat-icon>
-        <span>Carga</span>
-      </span>
-    </button>
+    @if (accionesVisibles()) {
+      <button
+        mat-button
+        class="menu__accion menu__carga"
+        type="button"
+        aria-label="Carga"
+        (click)="cargaClick.emit()"
+      >
+        <span class="menu__contenido">
+          <mat-icon aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor" focusable="false">
+              <path d="m12 2-7 7h5v8h4V9h5l-7-7ZM3 15v7h18v-7h-3v4H6v-4H3Z" />
+            </svg>
+          </mat-icon>
+          <span>Carga</span>
+        </span>
+      </button>
 
-    <button
-      mat-button
-      class="menu__accion"
-      type="button"
-      aria-label="Documentacion"
-      (click)="documentacionClick.emit()"
-    >
-      <span class="menu__contenido">
-        <mat-icon aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="currentColor" focusable="false">
-            <path
-              d="M5 2a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h16V2H5Zm2 3h10v2H7V5Zm0 4h10v2H7V9Zm-2 9h14v2H5v-2Z"
-            />
-          </svg>
-        </mat-icon>
-        <span>Documentaci&oacute;n</span>
-      </span>
-    </button>
+      <button
+        mat-button
+        class="menu__accion"
+        type="button"
+        aria-label="Documentacion"
+        (click)="documentacionClick.emit()"
+      >
+        <span class="menu__contenido">
+          <mat-icon aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor" focusable="false">
+              <path d="M5 2a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h16V2H5Zm2 3h10v2H7V5Zm0 4h10v2H7V9Zm-2 9h14v2H5v-2Z" />
+            </svg>
+          </mat-icon>
+          <span>Documentaci&oacute;n</span>
+        </span>
+      </button>
+    }
 
     <img
       class="menu__marca"
