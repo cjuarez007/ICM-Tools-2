@@ -1,0 +1,137 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable } from '@angular/core';
+import { Observable, firstValueFrom } from 'rxjs';
+import {
+  CatalogOption,
+  FileCheckRequest,
+  ImportResponse,
+  PageConfig,
+  PersonnelDivisionResponse,
+  ValidateExcelRequest,
+} from './shared.models';
+
+@Injectable({ providedIn: 'root' })
+export class SharedService {
+  private courseFlag = false;
+
+  constructor(private readonly http: HttpClient) {}
+
+  isImportInProgress(): boolean {
+    return this.courseFlag;
+  }
+
+  getSuccessMessage(page: string, cantidadTotal = 0): Observable<ImportResponse> {
+    const params = new HttpParams()
+      .set('pantalla', page)
+      .set('cantidadTotal', String(cantidadTotal));
+    return this.http.get<ImportResponse>('/api/shared/successmessage', { params });
+  }
+
+  loadSocieties(): Observable<CatalogOption[]> {
+    return this.http.get<CatalogOption[]>('/api/shared/societies');
+  }
+
+  loadPersonnelDivisions(society: string): Observable<PersonnelDivisionResponse> {
+    const params = new HttpParams().set('Society', society);
+    return this.http.get<PersonnelDivisionResponse>('/api/shared/personneldivisions', { params });
+  }
+
+  loadPersonnelDivisionsEx(society: string): Observable<PersonnelDivisionResponse> {
+    const params = new HttpParams().set('Society', society);
+    return this.http.get<PersonnelDivisionResponse>('/api/shared/personneldivisionsex', { params });
+  }
+
+  loadAllPersonnelDivisionsEx(society: string): Observable<PersonnelDivisionResponse> {
+    const params = new HttpParams().set('Society', society);
+    return this.http.get<PersonnelDivisionResponse>('/api/shared/allpersonneldivisionsex', { params });
+  }
+
+  checkFileExists(request: FileCheckRequest): Observable<{ d: boolean; m?: string }> {
+    return this.http.post<{ d: boolean; m?: string }>('/api/files/checkexists', request);
+  }
+
+  validateExcel(request: ValidateExcelRequest): Observable<{ d: boolean }> {
+    return this.http.post<{ d: boolean }>('/api/files/validate', request);
+  }
+
+  insertData(apiUrl: string): Observable<ImportResponse> {
+    return this.http.post<ImportResponse>(apiUrl, {});
+  }
+
+  deleteFile(filePath: string): Observable<void> {
+    return this.http.delete<void>('/api/files/delete', {
+      body: { FilePath: filePath },
+    });
+  }
+
+  deleteAll(fileType: string): Observable<void> {
+    return this.http.delete<void>('/api/files/deleteall', {
+      body: { FilePath: fileType },
+    });
+  }
+
+  beforeUploadStarts(file: File, pageConfig: PageConfig): void {
+    const name = file.name.trim();
+    const dotIndex = name.lastIndexOf('.');
+    const extension = dotIndex >= 0 ? name.substring(dotIndex + 1).toLowerCase() : '';
+
+    if (extension !== 'xlsx' && extension !== 'csv') {
+      throw new Error('Tipo de archivo inválido (Solo .xlsx y .csv).');
+    }
+
+    if (file.size > pageConfig.maxFileSize) {
+      const maximumMb = (pageConfig.maxFileSize / 1048576).toFixed(2);
+      throw new Error(`Archivo muy pesado (máximo ${maximumMb} Mb).`);
+    }
+
+    pageConfig.Extension = dotIndex >= 0 ? name.substring(dotIndex) : '';
+  }
+
+  validateFileInitialName(file: File): boolean {
+    return file.name.trim().toLowerCase().startsWith('inicial_');
+  }
+
+  validateFileFinalName(file: File): boolean {
+    return file.name.trim().toLowerCase().startsWith('final_');
+  }
+
+  async downloadAndDeleteFile(serverFilePath: string): Promise<void> {
+    if (!serverFilePath) {
+      throw new Error('Se requiere una ruta de archivo válida para descargar y eliminar');
+    }
+
+    const filename = serverFilePath.split('\\').pop()?.split('/').pop();
+    if (!filename) {
+      throw new Error('No se pudo determinar el nombre del archivo');
+    }
+
+    const response = await firstValueFrom(
+      this.http.get(`/api/files/download?filename=${encodeURIComponent(filename)}`, {
+        responseType: 'blob',
+      }),
+    );
+
+    const url = URL.createObjectURL(response);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+
+    await firstValueFrom(this.deleteFile(serverFilePath));
+  }
+
+  async uploadError(): Promise<void> {
+    this.courseFlag = false;
+  }
+
+  async uploadComplete(): Promise<void> {
+    // El componente Angular debe actualizar el estado mediante setFormStatus.
+  }
+
+  setCourseFlag(value: boolean): void {
+    this.courseFlag = value;
+  }
+}
