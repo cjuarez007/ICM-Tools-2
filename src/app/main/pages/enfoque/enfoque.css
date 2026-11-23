@@ -1,0 +1,18 @@
+:host {
+  display: block;
+  --panel-carga-max-width: 1177px;
+  --panel-carga-body-min-height: 165px;
+  --panel-carga-body-background: #f6f7f8;
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+
+.enfoque-content {
+  padding: 20px 16px;
+}
+
+.enfoque-notice {
+  max-width: 1177px;
+  margin: 12px auto 0;
+  color: #555;
+  font-size: 14px;
+}

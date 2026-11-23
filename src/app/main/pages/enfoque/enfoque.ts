@@ -6,4 +6,10 @@ import { Component } from '@angular/core';
   styleUrl: './enfoque.css',
   templateUrl: './enfoque.html',
 })
-export class Enfoque {}
+export class Enfoque {
+  importacionPendiente = false;
+
+  mostrarImportacionPendiente(): void {
+    this.importacionPendiente = true;
+  }
+}

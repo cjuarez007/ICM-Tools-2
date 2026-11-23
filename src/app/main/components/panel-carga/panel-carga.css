@@ -8,7 +8,7 @@
 
 .upload-panel {
   width: 100%;
-  max-width: 1000px;
+  max-width: var(--panel-carga-max-width, 1000px);
   margin: 0 auto;
   box-sizing: border-box;
   border: 1px solid #d3d3d3;
@@ -36,7 +36,7 @@
 }
 
 .upload-panel__body {
-  min-height: 116px;
+  min-height: var(--panel-carga-body-min-height, 116px);
   box-sizing: border-box;
   display: grid;
   grid-template-columns: 500px 420px;
@@ -44,7 +44,7 @@
   align-items: start;
   justify-content: center;
   padding: 18px 28px;
-  background: #fdfdfd;
+  background: var(--panel-carga-body-background, #fdfdfd);
 }
 
 .upload-panel__left {

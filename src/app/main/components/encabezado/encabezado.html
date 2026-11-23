@@ -1,0 +1,50 @@
+<header>
+  <mat-toolbar class="encabezado">
+    <span class="encabezado__titulo">{{ titulo() }}</span>
+    <span class="encabezado__separador" aria-hidden="true"></span>
+
+    <button
+      mat-button
+      class="encabezado__entorno"
+      type="button"
+      [attr.aria-label]="'Seleccionar entorno. Entorno actual: ' + entornoSeleccionado()"
+      [matMenuTriggerFor]="menuEntorno"
+    >
+      <mat-icon aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor" focusable="false">
+          <path d="M12 2C7.03 2 3 3.79 3 6s4.03 4 9 4 9-1.79 9-4-4.03-4-9-4Zm-9 7v4c0 2.21 4.03 4 9 4s9-1.79 9-4V9c-1.93 1.58-5.47 2.5-9 2.5S4.93 10.58 3 9Zm0 7v2c0 2.21 4.03 4 9 4s9-1.79 9-4v-2c-1.93 1.58-5.47 2.5-9 2.5S4.93 17.58 3 16Z" />
+        </svg>
+      </mat-icon>
+      <span>{{ entornoSeleccionado() }}</span>
+      <span class="encabezado__flecha" aria-hidden="true"></span>
+    </button>
+
+    <mat-menu #menuEntorno="matMenu">
+      @for (entorno of entornos; track entorno) {
+        <button mat-menu-item type="button" (click)="seleccionarEntorno(entorno)">
+          {{ entorno }}
+        </button>
+      }
+    </mat-menu>
+
+    <span class="encabezado__espacio"></span>
+
+    <button
+      mat-button
+      class="encabezado__usuario"
+      type="button"
+      [attr.aria-label]="'Opciones de usuario: ' + correo()"
+      (click)="usuarioClick.emit()"
+    >
+      <span class="encabezado__cuenta">
+        <span>{{ correo() }}</span>
+        <mat-icon aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor" focusable="false">
+            <path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0 2c-4.42 0-8 2.24-8 5v3h16v-3c0-2.76-3.58-5-8-5Z" />
+          </svg>
+        </mat-icon>
+        <span class="encabezado__flecha" aria-hidden="true"></span>
+      </span>
+    </button>
+  </mat-toolbar>
+</header>

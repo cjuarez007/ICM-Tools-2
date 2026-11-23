@@ -1,6 +1,8 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule } from '@angular/forms';
+import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
 import { MainRoutingModule } from './main-routing-module';
 import { MainLayout } from './layout/main-layout';
 import { Home } from './pages/home/home';
@@ -28,6 +30,8 @@ import { HistEmpleadosActivos } from './pages/hist-empleados-activos/hist-emplea
 import { ImportMetas } from './pages/import-metas/import-metas';
 import { ImportVentas } from './pages/import-ventas/import-ventas';
 import { PanelCarga } from './components/panel-carga/panel-carga';
+import { Encabezado } from './components/encabezado/encabezado';
+import { Menu } from './components/menu/menu';
 
 @NgModule({
   declarations: [
@@ -56,12 +60,16 @@ import { PanelCarga } from './components/panel-carga/panel-carga';
     ImportMetas,
     ImportVentas,
     PanelCarga,
+    Encabezado,
+    Menu,
   ],
   imports: [
     CommonModule,
     ReactiveFormsModule,
     MainRoutingModule,
     AngularMaterialModule,
+    MatIconModule,
+    MatMenuModule,
   ],
 })
 export class MainModule {}

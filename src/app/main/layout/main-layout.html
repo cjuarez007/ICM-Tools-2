@@ -1,9 +1,69 @@
-<div class="main-layout">
-  <main class="main-content">
-    <router-outlet></router-outlet>
-  </main>
+<app-encabezado></app-encabezado>
 
-  <footer class="main-footer">
-    <span>ICM Tools Custom</span>
-  </footer>
-</div>
+<mat-sidenav-container class="principal">
+  <mat-sidenav
+    #lateral
+    id="menu-modulos"
+    class="modulos"
+    role="navigation"
+    aria-label="Módulos"
+    [mode]="compacto() ? 'over' : 'side'"
+    [opened]="!compacto()"
+    (openedChange)="menuAbierto.set($event)">
+    <div class="modulos__contenido">
+      <h2 class="modulos__titulo">Módulos</h2>
+      <div class="modulos__separador"></div>
+      @for (opcion of opcionesDirectas; track opcion.path) {
+        <a
+          class="modulos__enlace"
+          [routerLink]="['/', opcion.path]"
+          routerLinkActive="modulos__enlace--activo"
+          #enlaceActivo="routerLinkActive"
+          [attr.aria-current]="enlaceActivo.isActive ? 'page' : null"
+          (click)="cerrarEnMovil(lateral)">
+          {{ opcion.title }}
+        </a>
+      }
+      @for (grupo of grupos; track grupo.titulo) {
+        <details
+          class="modulos__grupo"
+          routerLinkActive="modulos__grupo--activo"
+          #grupoActivo="routerLinkActive"
+          [open]="grupoActivo.isActive">
+          <summary class="modulos__grupo-titulo">
+            {{ grupo.titulo }}
+            <span class="modulos__flecha" aria-hidden="true"></span>
+          </summary>
+          @for (opcion of grupo.opciones; track opcion.path) {
+            <a
+              class="modulos__enlace modulos__enlace--secundario"
+              [routerLink]="['/', opcion.path]"
+              routerLinkActive="modulos__enlace--activo"
+              #enlaceActivo="routerLinkActive"
+              [attr.aria-current]="enlaceActivo.isActive ? 'page' : null"
+              (click)="cerrarEnMovil(lateral)">
+              {{ opcion.title }}
+            </a>
+          }
+        </details>
+      }
+    </div>
+  </mat-sidenav>
+
+  <mat-sidenav-content>
+    <div class="main-layout">
+      <app-menu
+        [titulo]="ruta.firstChild?.snapshot?.title ?? 'ICM Tools'"
+        [abierto]="menuAbierto()"
+        [accionesVisibles]="ruta.firstChild?.snapshot?.routeConfig?.path !== 'home'"
+        (menuClick)="lateral.toggle()">
+      </app-menu>
+      <main class="main-content">
+        <router-outlet></router-outlet>
+      </main>
+      <footer class="main-footer">
+        <span>ICM Tools Custom</span>
+      </footer>
+    </div>
+  </mat-sidenav-content>
+</mat-sidenav-container>
