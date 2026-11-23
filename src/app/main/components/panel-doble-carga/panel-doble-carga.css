@@ -1,0 +1,203 @@
+:host {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  color: #333;
+  font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+}
+
+.upload-panel {
+  width: 100%;
+  max-width: 1160px;
+  margin: 60px auto 0;
+  box-sizing: border-box;
+  border: 1px solid #dedede;
+  border-radius: 5px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.upload-panel__header {
+  height: 56px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  padding: 0 22px;
+  border-bottom: 1px solid #dedede;
+  background: #f1f1f1;
+}
+
+.upload-panel__header h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1;
+  color: #555;
+}
+
+.upload-panel__body {
+  min-height: 158px;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 58px;
+  align-items: start;
+  padding: 27px 28px 24px;
+  background: #fff;
+}
+
+.upload-panel__left {
+  width: 100%;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 1fr 1fr;
+  gap: 58px;
+}
+
+.file-section {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.file-section label {
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 20px;
+  color: #555;
+}
+
+.file-input {
+  width: 100%;
+  height: 48px;
+  box-sizing: border-box;
+  border: 1px dashed #bcbcbc;
+  border-radius: 3px;
+  background: #fff;
+  padding: 7px;
+  font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+  font-size: 16px;
+  color: #222;
+}
+
+.file-input::file-selector-button {
+  height: 34px;
+  margin-right: 8px;
+  border: 1px solid #bfc3c7;
+  border-radius: 3px;
+  background: #f7f7f7;
+  color: #333;
+  padding: 0 10px;
+  font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.file-restrictions,
+.file-validation {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.file-restrictions {
+  color: #777;
+}
+
+.file-validation--valid {
+  color: #2e7d32;
+}
+
+.file-validation--error {
+  color: #c62828;
+}
+
+.upload-panel__footer {
+  height: 64px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid #dedede;
+  background: #f1f1f1;
+}
+
+.action-button {
+  height: 34px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 3px;
+  color: #fff;
+  font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 0 12px;
+}
+
+.action-button svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.download-button {
+  background: #1769aa;
+}
+
+.download-button:hover {
+  background: #12578f;
+}
+
+.import-button {
+  background: #54a8cf;
+}
+
+.import-button:hover {
+  background: #438fb2;
+}
+
+@media (max-width: 980px) {
+  .upload-panel {
+    max-width: 100%;
+  }
+
+  .upload-panel__body {
+    grid-template-columns: 1fr;
+  }
+
+  .upload-panel__left {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+}
+
+@media (max-width: 560px) {
+  .upload-panel {
+    margin-top: 24px;
+  }
+
+  .upload-panel__body {
+    padding: 18px 16px;
+  }
+
+  .upload-panel__footer {
+    height: auto;
+    flex-wrap: wrap;
+  }
+
+  .action-button {
+    flex: 1 1 180px;
+  }
+}

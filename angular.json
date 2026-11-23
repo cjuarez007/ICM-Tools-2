@@ -45,10 +45,7 @@
                 "output": "TemplateFiles"
               }
             ],
-            "styles": [
-              "@angular/material/prebuilt-themes/azure-blue.css",
-              "src/styles.css"
-            ]
+            "styles": ["@angular/material/prebuilt-themes/azure-blue.css", "src/styles.css"]
           },
           "configurations": {
             "production": {

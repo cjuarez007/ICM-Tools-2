@@ -8,10 +8,7 @@
       @if (mostrarTercerFiltro) {
         <div class="form-row">
           <label for="tercer-filtro">{{ etiquetaTercerFiltro }}</label>
-          <select
-            id="tercer-filtro"
-            class="form-select"
-            formControlName="tercerFiltro">
+          <select id="tercer-filtro" class="form-select" formControlName="tercerFiltro">
             <option [ngValue]="null">Seleccione</option>
             @for (opcion of tercerFiltroOpciones; track opcion.value) {
               <option [ngValue]="opcion.value">{{ opcion.label }}</option>
@@ -22,10 +19,7 @@
 
       <div class="form-row">
         <label for="sociedad">{{ etiquetaSociedad }}</label>
-        <select
-          id="sociedad"
-          class="form-select"
-          formControlName="sociedad">
+        <select id="sociedad" class="form-select" formControlName="sociedad">
           <option [ngValue]="null">Seleccione</option>
           @for (sociedad of sociedades; track sociedad.value) {
             <option [ngValue]="sociedad.value">{{ sociedad.label }}</option>
@@ -35,10 +29,7 @@
 
       <div class="form-row">
         <label for="division-personal">{{ etiquetaDivision }}</label>
-        <select
-          id="division-personal"
-          class="form-select"
-          formControlName="division">
+        <select id="division-personal" class="form-select" formControlName="division">
           <option [ngValue]="null">Seleccione</option>
           @for (division of divisiones; track division.value) {
             <option [ngValue]="division.value">{{ division.label }}</option>
@@ -54,7 +45,8 @@
         class="file-input"
         type="file"
         accept=".csv,.xlsx"
-        (change)="onArchivoSeleccionado($event)">
+        (change)="onArchivoSeleccionado($event)"
+      />
       <p class="file-restrictions">
         Formatos permitidos: CSV o XLSX · Tamaño máximo: {{ limiteMb }} MB
       </p>
@@ -63,7 +55,8 @@
           class="file-validation"
           [class.file-validation--valid]="archivoValido"
           [class.file-validation--error]="!archivoValido"
-          role="status">
+          role="status"
+        >
           {{ mensajeArchivo }}
         </p>
       }
