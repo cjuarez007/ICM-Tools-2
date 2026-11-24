@@ -1,11 +1,7 @@
 import { Component, input, output, signal } from '@angular/core';
 
 @Component({
-<<<<<<< HEAD
-  selector: 'app-encabezado',
-=======
   selector: 'component-encabezado',
->>>>>>> origin/main
   standalone: false,
   styleUrl: './encabezado.css',
   templateUrl: './encabezado.html',

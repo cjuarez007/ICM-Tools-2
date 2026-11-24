@@ -6,12 +6,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { ReactiveFormsModule } from '@angular/forms';
-<<<<<<< HEAD
-import { MatIconModule } from '@angular/material/icon';
-import { MatMenuModule } from '@angular/material/menu';
-=======
 import { RouterModule } from '@angular/router';
->>>>>>> origin/main
 import { MainRoutingModule } from './main-routing-module';
 import { MainLayout } from './layout/main-layout';
 import { Home } from './pages/home/home';
@@ -39,10 +34,7 @@ import { HistEmpleadosActivos } from './pages/hist-empleados-activos/hist-emplea
 import { ImportMetas } from './pages/import-metas/import-metas';
 import { ImportVentas } from './pages/import-ventas/import-ventas';
 import { PanelCarga } from './components/panel-carga/panel-carga';
-<<<<<<< HEAD
-=======
 import { PanelDobleCarga } from './components/panel-doble-carga/panel-doble-carga';
->>>>>>> origin/main
 import { Encabezado } from './components/encabezado/encabezado';
 import { Menu } from './components/menu/menu';
 
@@ -73,10 +65,7 @@ import { Menu } from './components/menu/menu';
     ImportMetas,
     ImportVentas,
     PanelCarga,
-<<<<<<< HEAD
-=======
     PanelDobleCarga,
->>>>>>> origin/main
     Encabezado,
     Menu,
   ],
@@ -86,16 +75,11 @@ import { Menu } from './components/menu/menu';
     ReactiveFormsModule,
     MainRoutingModule,
     AngularMaterialModule,
-<<<<<<< HEAD
-    MatIconModule,
-    MatMenuModule,
-=======
     MatButtonModule,
     MatIconModule,
     MatMenuModule,
     MatToolbarModule,
     MatSidenavModule,
->>>>>>> origin/main
   ],
 })
 export class MainModule {}

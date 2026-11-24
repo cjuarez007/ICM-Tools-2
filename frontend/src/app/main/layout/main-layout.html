@@ -1,8 +1,4 @@
-<<<<<<< HEAD
-<app-encabezado></app-encabezado>
-=======
 <component-encabezado></component-encabezado>
->>>>>>> origin/main
 
 <mat-sidenav-container class="principal">
   <mat-sidenav
@@ -10,14 +6,6 @@
     id="menu-modulos"
     class="modulos"
     role="navigation"
-<<<<<<< HEAD
-    aria-label="Módulos"
-    [mode]="compacto() ? 'over' : 'side'"
-    [opened]="!compacto()"
-    (openedChange)="menuAbierto.set($event)">
-    <div class="modulos__contenido">
-      <h2 class="modulos__titulo">Módulos</h2>
-=======
     aria-label="Modulos"
     [mode]="compacto() ? 'over' : 'side'"
     [opened]="menuAbierto()"
@@ -25,7 +13,6 @@
   >
     <div class="modulos__contenido">
       <h2 class="modulos__titulo">M&oacute;dulos</h2>
->>>>>>> origin/main
       <div class="modulos__separador"></div>
       @for (opcion of opcionesDirectas; track opcion.path) {
         <a
@@ -34,12 +21,8 @@
           routerLinkActive="modulos__enlace--activo"
           #enlaceActivo="routerLinkActive"
           [attr.aria-current]="enlaceActivo.isActive ? 'page' : null"
-<<<<<<< HEAD
-          (click)="cerrarEnMovil(lateral)">
-=======
           (click)="cerrarEnMovil(lateral)"
         >
->>>>>>> origin/main
           {{ opcion.title }}
         </a>
       }
@@ -48,12 +31,8 @@
           class="modulos__grupo"
           routerLinkActive="modulos__grupo--activo"
           #grupoActivo="routerLinkActive"
-<<<<<<< HEAD
-          [open]="grupoActivo.isActive">
-=======
           [open]="grupoActivo.isActive"
         >
->>>>>>> origin/main
           <summary class="modulos__grupo-titulo">
             {{ grupo.titulo }}
             <span class="modulos__flecha" aria-hidden="true"></span>
@@ -65,12 +44,8 @@
               routerLinkActive="modulos__enlace--activo"
               #enlaceActivo="routerLinkActive"
               [attr.aria-current]="enlaceActivo.isActive ? 'page' : null"
-<<<<<<< HEAD
-              (click)="cerrarEnMovil(lateral)">
-=======
               (click)="cerrarEnMovil(lateral)"
             >
->>>>>>> origin/main
               {{ opcion.title }}
             </a>
           }
@@ -80,22 +55,6 @@
   </mat-sidenav>
 
   <mat-sidenav-content>
-<<<<<<< HEAD
-    <div class="main-layout">
-      <app-menu
-        [titulo]="ruta.firstChild?.snapshot?.title ?? 'ICM Tools'"
-        [abierto]="menuAbierto()"
-        [accionesVisibles]="ruta.firstChild?.snapshot?.routeConfig?.path !== 'home'"
-        (menuClick)="lateral.toggle()">
-      </app-menu>
-      <main class="main-content">
-        <router-outlet></router-outlet>
-      </main>
-      <footer class="main-footer">
-        <span>ICM Tools Custom</span>
-      </footer>
-    </div>
-=======
     <component-menu
       [titulo]="ruta.firstChild?.snapshot?.title ?? 'ICM Tools'"
       [abierto]="menuAbierto()"
@@ -105,6 +64,5 @@
     <main>
       <router-outlet></router-outlet>
     </main>
->>>>>>> origin/main
   </mat-sidenav-content>
 </mat-sidenav-container>
