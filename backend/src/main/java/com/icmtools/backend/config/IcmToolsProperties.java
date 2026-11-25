@@ -15,7 +15,6 @@ public class IcmToolsProperties {
     private String debugModel = "femcoepdev";
     private final Datasource pgsql = new Datasource();
     private final Datasource icm = new Datasource();
-    private final Files files = new Files();
     private final DevUser devUser = new DevUser();
     private final Sftp sftp = new Sftp();
     private final Mail mail = new Mail();
@@ -25,7 +24,6 @@ public class IcmToolsProperties {
     public void setDebugModel(String debugModel) { this.debugModel = debugModel; }
     public Datasource getPgsql() { return pgsql; }
     public Datasource getIcm() { return icm; }
-    public Files getFiles() { return files; }
     public DevUser getDevUser() { return devUser; }
     public Sftp getSftp() { return sftp; }
     public Mail getMail() { return mail; }
@@ -47,16 +45,6 @@ public class IcmToolsProperties {
         public String getDriverClassName() { return driverClassName; }
         public void setDriverClassName(String driverClassName) { this.driverClassName = driverClassName; }
         public boolean isConfigured() { return url != null && !url.isBlank(); }
-    }
-
-    public static class Files {
-        private String uploadDir = "./data/uploads";
-        private String outputDir = "./data/output";
-
-        public String getUploadDir() { return uploadDir; }
-        public void setUploadDir(String uploadDir) { this.uploadDir = uploadDir; }
-        public String getOutputDir() { return outputDir; }
-        public void setOutputDir(String outputDir) { this.outputDir = outputDir; }
     }
 
     public static class DevUser {

@@ -2,5 +2,17 @@
   etiquetaSociedad="Sociedad"
   etiquetaDivision="División de Personal"
   etiquetaArchivo="Archivo de Enfoque"
-  [mostrarTercerFiltro]="false">
+  etiquetaImportar="Subir y validar"
+  [mostrarTercerFiltro]="false"
+  [cargando]="cargando()"
+  (archivoChange)="limpiarResultado()"
+  (importar)="subirArchivo($event)">
 </component-panel-carga>
+@if (mensaje()) {
+  <div class="resultado" [class.resultado--error]="error()" [attr.role]="error() ? 'alert' : 'status'">
+    <p>{{ mensaje() }}</p>
+    @if (detalles()) {
+      <div [innerHTML]="detalles()"></div>
+    }
+  </div>
+}

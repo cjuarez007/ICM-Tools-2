@@ -1,5 +1,6 @@
 package com.icmtools.backend.controllers;
 
+import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -11,12 +12,12 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.icmtools.backend.api.FileControllerFunctions;
 import com.icmtools.backend.config.IcmToolsProperties;
 import com.icmtools.backend.models.UserSession;
 import com.icmtools.backend.security.CsrfTokenValidator;
 import com.icmtools.backend.services.CatalogImportService;
 import com.icmtools.backend.services.EnfoqueService;
-import com.icmtools.backend.services.FileStorageService;
 import com.icmtools.backend.services.LogService;
 import com.icmtools.backend.services.MailService;
 import com.icmtools.backend.services.MessageService;
@@ -38,7 +39,7 @@ public class EnfoqueController {
     private final IcmToolsProperties props;
     private final CsrfTokenValidator csrfValidator;
     private final SanitizationService sanitization;
-    private final FileStorageService fileStorage;
+    private final FileControllerFunctions fileFunctions = new FileControllerFunctions();
     private final CatalogImportService catalogImport;
     private final EnfoqueService enfoqueService;
     private final MessageService messageService;
@@ -49,7 +50,6 @@ public class EnfoqueController {
     public EnfoqueController(IcmToolsProperties props,
                              CsrfTokenValidator csrfValidator,
                              SanitizationService sanitization,
-                             FileStorageService fileStorage,
                              CatalogImportService catalogImport,
                              EnfoqueService enfoqueService,
                              MessageService messageService,
@@ -59,7 +59,6 @@ public class EnfoqueController {
         this.props = props;
         this.csrfValidator = csrfValidator;
         this.sanitization = sanitization;
-        this.fileStorage = fileStorage;
         this.catalogImport = catalogImport;
         this.enfoqueService = enfoqueService;
         this.messageService = messageService;
@@ -100,7 +99,7 @@ public class EnfoqueController {
                 society = "-1";
             }
 
-            Object[][] excelArray = fileStorage.getExcelArray(safeFileType, safeExtension);
+            Object[][] excelArray = fileFunctions.getExcelArray(safeFileType, safeExtension);
             int countCorrectos = 0;
             int countIncorrectos = 0;
             List<Map<String, Object>> registrosInvalidos = List.of();
@@ -117,7 +116,7 @@ public class EnfoqueController {
             }
 
             String filePath = countIncorrectos > 0
-                    ? fileStorage.buildXlsx(registrosInvalidos, NOMBRE_PANTALLA)
+                    ? fileFunctions.buildXlsx(registrosInvalidos, NOMBRE_PANTALLA)
                     : "";
 
             int codigoRespuesta;
@@ -186,14 +185,15 @@ public class EnfoqueController {
     /** Envia el correo de confirmacion con el Excel de Enfoque_InformacionCorreo adjunto. */
     private void sendSuccessResponse(UserSession user) throws Exception {
         List<Map<String, Object>> informacion = enfoqueService.informacionCorreo();
-        String archivoXlsx = fileStorage.buildXlsx(informacion, NOMBRE_PANTALLA);
+        String archivoXlsx = fileFunctions.buildXlsx(informacion, NOMBRE_PANTALLA);
         mailService.enviar(user.getEmail(), archivoXlsx);
     }
 
     /** Envia el archivo cargado por SFTP (EnvioPGPClass del legado). */
-    private void sendSftp(String fileType, String extension) {
-        String ext = extension == null || extension.isBlank() ? ".xlsx"
-                : (extension.startsWith(".") ? extension : "." + extension);
-        sftpService.enviar(fileStorage.uploadDir().resolve(fileType + ext.toLowerCase()));
+    private void sendSftp(String fileType, String extension) throws Exception {
+        Path archivo = fileFunctions.findUploadedFile(fileType, extension);
+        if (archivo != null) {
+            sftpService.enviar(archivo);
+        }
     }
 }

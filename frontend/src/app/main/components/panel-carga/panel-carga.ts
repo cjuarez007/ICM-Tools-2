@@ -38,6 +38,8 @@ export class PanelCarga implements OnChanges, OnDestroy {
   @Input() etiquetaSociedad = 'Sociedad';
   @Input() etiquetaDivision = 'División de Personal';
   @Input() etiquetaArchivo = 'Archivo';
+  @Input() etiquetaImportar = 'Iniciar Importación';
+  @Input() cargando = false;
   @Input() mostrarTercerFiltro = false;
   @Input() etiquetaTercerFiltro = 'Filtro adicional';
   @Input() tercerFiltroOpciones: PanelCargaOption[] = [];
@@ -52,6 +54,7 @@ export class PanelCarga implements OnChanges, OnDestroy {
   @Output() divisionChange = new EventEmitter<string | number | null>();
   @Output() tercerFiltroChange = new EventEmitter<string | number | null>();
   @Output() importar = new EventEmitter<File>();
+  @Output() archivoChange = new EventEmitter<void>();
 
   readonly formulario: FormGroup<{
     sociedad: FormControl<string | number | null>;
@@ -159,6 +162,7 @@ export class PanelCarga implements OnChanges, OnDestroy {
   }
 
   onArchivoSeleccionado(event: Event): void {
+    this.archivoChange.emit();
     const input = event.target as HTMLInputElement;
     const archivo = input.files?.item(0) ?? null;
 

@@ -1,42 +1,135 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
-import { RouterTestingHarness } from '@angular/router/testing';
 import { MainModule } from '../../main-module';
+import { Enfoque } from './enfoque';
 
 describe('Enfoque', () => {
-  it('enables import only for a valid file and reports the pending integration', async () => {
+  beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [MainModule],
-      providers: [provideRouter([]), provideNoopAnimations()],
+      providers: [provideRouter([]), provideNoopAnimations(), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
+  });
 
-    const harness = await RouterTestingHarness.create('/Enfoque');
-    const root = harness.routeNativeElement!;
+  it('sube y valida un archivo antes de mostrar éxito', () => {
+    const fixture = TestBed.createComponent(Enfoque);
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const file = new File(['IDStore,Date,Value'], 'enfoque.csv', { type: 'text/csv' });
     const input = root.querySelector<HTMLInputElement>('input[type="file"]')!;
     const button = root.querySelector<HTMLButtonElement>('.import-button')!;
-    expect(button.disabled).toBe(true);
+    Object.defineProperty(input, 'files', { configurable: true, value: { item: () => file } });
+    input.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    button.click();
+    fixture.detectChanges();
 
+    const http = TestBed.inject(HttpTestingController);
+    const request = http.expectOne('/api/files/upload');
+    expect(request.request.method).toBe('POST');
+    const form = request.request.body as FormData;
+    expect(form.get('file')).toBe(file);
+    expect(form.get('fileType')).toBe('Enfoque');
+    expect(button.disabled).toBe(true);
+    request.flush({ d: true, m: 'Enfoque.csv' });
+    const check = http.expectOne('/api/files/checkexists');
+    expect(check.request.body).toEqual({ FileType: 'Enfoque', Extension: '.csv' });
+    check.flush({ d: true });
+    const validation = http.expectOne('/api/files/validate');
+    expect(validation.request.body.columns).toEqual(['IDStore', 'Date', 'Value']);
+    expect(validation.request.body.types).toEqual(['String', 'Date', 'String']);
+    expect(validation.request.body.nulleable_columns).toEqual([]);
+    fixture.detectChanges();
+    expect(button.disabled).toBe(true);
+    expect(root.textContent).not.toContain('validado correctamente');
+    validation.flush({ d: true });
+    fixture.detectChanges();
+    expect(button.disabled).toBe(false);
+    expect(root.textContent).toContain('Archivo subido y validado correctamente');
+    expect(root.textContent).toContain('importación a la base de datos aún está pendiente');
+    http.verify();
+  });
+
+  it('muestra el detalle de errores del archivo y permite intentar de nuevo', () => {
+    const fixture = TestBed.createComponent(Enfoque);
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const input = root.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const button = root.querySelector<HTMLButtonElement>('.import-button')!;
+    const http = TestBed.inject(HttpTestingController);
     Object.defineProperty(input, 'files', {
-      configurable: true,
-      value: { item: () => new File(['IDStore,Date,Value'], 'enfoque.csv', { type: 'text/csv' }) },
+      configurable: true, value: { item: () => new File(['datos'], 'enfoque.xlsx') },
     });
     input.dispatchEvent(new Event('change'));
-    harness.detectChanges();
+    button.click();
+    http.expectOne('/api/files/upload').flush({ d: true });
+    http.expectOne('/api/files/checkexists').flush({ d: true });
+    http.expectOne('/api/files/validate').flush({
+      d: '<table><tr><td>Formato incorrecto en Fila #2</td><td>Fecha inválida</td></tr></table>',
+    });
+    fixture.detectChanges();
+    expect(root.querySelector('[role="alert"]')?.textContent).toContain('Fecha inválida');
+    expect(root.querySelector('[role="alert"]')?.textContent).toContain('Fila #2');
+    expect(root.textContent).not.toContain('validado correctamente');
     expect(button.disabled).toBe(false);
+    input.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(root.querySelector('[role="alert"]')).toBeNull();
+    http.verify();
+  });
+
+  it('detiene la validación si falla la comprobación del archivo', () => {
+    const fixture = TestBed.createComponent(Enfoque);
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const input = root.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const button = root.querySelector<HTMLButtonElement>('.import-button')!;
+    const http = TestBed.inject(HttpTestingController);
+    Object.defineProperty(input, 'files', {
+      configurable: true, value: { item: () => new File(['datos'], 'enfoque.csv') },
+    });
+    input.dispatchEvent(new Event('change'));
+    button.click();
+    http.expectOne('/api/files/upload').flush({ d: true });
+    http.expectOne('/api/files/checkexists').flush({ d: '<table><tr><td>Delimitador incorrecto</td></tr></table>' });
+    fixture.detectChanges();
+    expect(root.querySelector('[role="alert"]')?.textContent).toContain('Delimitador incorrecto');
+    http.expectNone('/api/files/validate');
+    http.verify();
+  });
+
+  it('muestra errores del servidor y no intenta subir archivos inválidos', () => {
+    const fixture = TestBed.createComponent(Enfoque);
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const input = root.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const button = root.querySelector<HTMLButtonElement>('.import-button')!;
+    const http = TestBed.inject(HttpTestingController);
+    Object.defineProperty(input, 'files', {
+      configurable: true, value: { item: () => new File(['datos'], 'enfoque.txt') },
+    });
+    input.dispatchEvent(new Event('change'));
+    button.click();
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Solo se permiten archivos CSV o XLSX.');
+    http.expectNone('/api/files/upload');
+
+    Object.defineProperty(input, 'files', {
+      configurable: true, value: { item: () => new File(['datos'], 'enfoque.csv') },
+    });
+    input.dispatchEvent(new Event('change'));
+    button.click();
+    http.expectOne('/api/files/upload').flush({ d: false, m: 'No se pudo guardar el archivo.' });
+    fixture.detectChanges();
+    expect(root.querySelector('[role="alert"]')?.textContent).toContain('No se pudo guardar el archivo.');
 
     button.click();
-    harness.detectChanges();
-    expect(root.textContent).toContain('La importación de Enfoque aún no está disponible.');
-
-    Object.defineProperty(input, 'files', {
-      configurable: true,
-      value: { item: () => new File(['contenido'], 'enfoque.txt') },
-    });
-    input.dispatchEvent(new Event('change'));
-    harness.detectChanges();
-    expect(button.disabled).toBe(true);
-    expect(root.textContent).toContain('Solo se permiten archivos CSV o XLSX.');
-    expect(root.textContent).not.toContain('La importación de Enfoque aún no está disponible.');
+    http.expectOne('/api/files/upload').flush(null, { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+    expect(root.querySelector('[role="alert"]')?.textContent).toContain('Verifica que el backend esté disponible.');
+    http.verify();
   });
 });

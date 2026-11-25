@@ -45,6 +45,7 @@
         class="file-input"
         type="file"
         accept=".csv,.xlsx"
+        [disabled]="cargando"
         (change)="onArchivoSeleccionado($event)"
       />
       <p class="file-restrictions">
@@ -71,11 +72,11 @@
       <span>Descargar Plantilla</span>
     </button>
 
-    <button type="button" class="action-button import-button" (click)="iniciarImportacion()">
+    <button type="button" class="action-button import-button" [disabled]="cargando" (click)="iniciarImportacion()">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 16V4m0 0 5 5m-5-5-5 5M5 20h14"></path>
       </svg>
-      <span>Iniciar Importación</span>
+      <span>{{ cargando ? 'Procesando archivo...' : etiquetaImportar }}</span>
     </button>
   </footer>
 </section>

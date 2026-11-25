@@ -4,6 +4,7 @@ import { Observable, firstValueFrom } from 'rxjs';
 import {
   CatalogOption,
   FileCheckRequest,
+  FileValidationResponse,
   ImportResponse,
   PageConfig,
   PersonnelDivisionResponse,
@@ -46,12 +47,19 @@ export class SharedService {
     return this.http.get<PersonnelDivisionResponse>('/api/shared/allpersonneldivisionsex', { params });
   }
 
-  checkFileExists(request: FileCheckRequest): Observable<{ d: boolean; m?: string }> {
-    return this.http.post<{ d: boolean; m?: string }>('/api/files/checkexists', request);
+  checkFileExists(request: FileCheckRequest): Observable<FileValidationResponse> {
+    return this.http.post<FileValidationResponse>('/api/files/checkexists', request);
   }
 
-  validateExcel(request: ValidateExcelRequest): Observable<{ d: boolean }> {
-    return this.http.post<{ d: boolean }>('/api/files/validate', request);
+  uploadFile(file: File, fileType: string): Observable<{ d: boolean; m?: string }> {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('fileType', fileType);
+    return this.http.post<{ d: boolean; m?: string }>('/api/files/upload', form);
+  }
+
+  validateExcel(request: ValidateExcelRequest): Observable<FileValidationResponse> {
+    return this.http.post<FileValidationResponse>('/api/files/validate', request);
   }
 
   insertData(apiUrl: string): Observable<ImportResponse> {

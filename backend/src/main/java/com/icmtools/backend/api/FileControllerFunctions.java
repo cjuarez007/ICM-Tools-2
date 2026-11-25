@@ -1,6 +1,9 @@
 package com.icmtools.backend.api;
 
 import org.apache.poi.ss.usermodel.DataFormatter;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellType;
+import org.apache.poi.ss.usermodel.DateUtil;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
@@ -248,6 +251,41 @@ public class FileControllerFunctions {
         return filePath.toString();
     }
 
+    /**
+     * Genera un xlsx a partir de filas clave/valor (como las regresadas por las
+     * funciones de PostgreSQL); la fila 0 es el encabezado con las claves.
+     */
+    public String buildXlsx(List<Map<String, Object>> rows, String screenName) throws IOException {
+        List<Map<String, Object>> safeRows = rows == null ? List.of() : rows;
+        List<String> columns = safeRows.isEmpty()
+                ? List.of()
+                : new ArrayList<>(safeRows.get(0).keySet());
+
+        Object[][] data = new Object[safeRows.size() + 1][Math.max(columns.size(), 1)];
+        for (int col = 0; col < columns.size(); col++) {
+            data[0][col] = columns.get(col);
+        }
+        for (int row = 0; row < safeRows.size(); row++) {
+            Map<String, Object> rowData = safeRows.get(row);
+            for (int col = 0; col < columns.size(); col++) {
+                data[row + 1][col] = rowData.get(columns.get(col));
+            }
+        }
+        return buildXlsx(data, screenName);
+    }
+
+    /** Regresa el archivo cargado para el modulo y extension indicados, o null si no existe. */
+    public Path findUploadedFile(String modulo, String extension) throws IOException {
+        String safeModulo = limpiarNombreDirectorio(modulo);
+        String safeExtension = obtenerExtension(extension);
+
+        Path directory = uploadRoot.resolve(safeModulo).normalize();
+        if (!directory.startsWith(uploadRoot) || !Files.isDirectory(directory)) {
+            return null;
+        }
+        return buscarArchivo(directory, null, safeExtension);
+    }
+
     public String getSafeFileName(String fileName) {
         if (fileName == null) {
             return "";
@@ -305,7 +343,14 @@ public class FileControllerFunctions {
                 String[] values = new String[Math.max(numCols, 1)];
                 boolean hasValue = false;
                 for (int i = 0; i < values.length; i++) {
-                    String formatted = formatter.formatCellValue(row.getCell(i));
+                    Cell cell = row.getCell(i);
+                    boolean numeric = cell != null && (cell.getCellType() == CellType.NUMERIC
+                            || (cell.getCellType() == CellType.FORMULA
+                            && cell.getCachedFormulaResultType() == CellType.NUMERIC));
+                    String formatted = numeric && DateUtil.isCellDateFormatted(cell)
+                            ? cell.getLocalDateTimeCellValue().toLocalDate()
+                                    .format(DateTimeFormatter.ofPattern("dd/MM/uuuu"))
+                            : formatter.formatCellValue(cell);
                     values[i] = formatted == null ? "" : formatted;
                     if (!values[i].isBlank()) {
                         hasValue = true;
@@ -329,6 +374,11 @@ public class FileControllerFunctions {
                 if (Files.isRegularFile(userFile)) {
                     return userFile;
                 }
+            }
+
+            Path uploadedFile = directory.resolve(directory.getFileName().toString() + extension);
+            if (Files.isRegularFile(uploadedFile)) {
+                return uploadedFile;
             }
 
             return files

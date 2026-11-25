@@ -11,15 +11,19 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.Locale;
 import java.util.Map;
 
@@ -27,8 +31,53 @@ import java.util.Map;
 @RequestMapping("/api/files")
 public class FileControllerAPI {
 
-    private final FileControllerFunctions fileFunctions = new FileControllerFunctions();
-    private final Path uploadRoot = Path.of("UploadedFiles").toAbsolutePath().normalize();
+    private final FileControllerFunctions fileFunctions;
+    private final Path uploadRoot;
+
+    public FileControllerAPI() {
+        this(Path.of("UploadedFiles"));
+    }
+
+    FileControllerAPI(Path uploadRoot) {
+        this.uploadRoot = uploadRoot.toAbsolutePath().normalize();
+        this.fileFunctions = new FileControllerFunctions(this.uploadRoot);
+    }
+
+    @PostMapping("/upload")
+    public Map<String, Object> uploadFile(@RequestPart("file") MultipartFile file,
+                                          @RequestParam("fileType") String fileType) {
+        if (file == null || file.isEmpty()) {
+            return Map.of("d", false, "m", "No se recibió ningún archivo.");
+        }
+
+        String safeModulo = sanitizeModulo(fileType);
+        if (safeModulo == null) {
+            return Map.of("d", false, "m", "Parámetros Módulo o Extensión no permitidos.");
+        }
+
+        String original = file.getOriginalFilename() == null ? "" : file.getOriginalFilename();
+        int dot = original.lastIndexOf('.');
+        String safeExtension = dot >= 0 ? sanitizeExtension(original.substring(dot)) : null;
+        if (safeExtension == null) {
+            return Map.of("d", false, "m", "Tipo de archivo inválido (Solo .xlsx y .csv).");
+        }
+
+        Path directory = uploadRoot.resolve(safeModulo).normalize();
+        if (!directory.startsWith(uploadRoot)) {
+            return Map.of("d", false, "m", "Intento de Path Traversal bloqueado.");
+        }
+
+        try {
+            Files.createDirectories(directory);
+            Path target = directory.resolve(safeModulo + safeExtension);
+            try (var input = file.getInputStream()) {
+                Files.copy(input, target, StandardCopyOption.REPLACE_EXISTING);
+            }
+            return Map.of("d", true, "m", target.getFileName().toString());
+        } catch (IOException ex) {
+            return Map.of("d", false, "m", "No se pudo guardar el archivo.");
+        }
+    }
 
     @PostMapping("/validate")
     public Map<String, Object> validateExcelFile(@RequestBody ValidateFileRequest request) {
@@ -356,11 +405,11 @@ public class FileControllerAPI {
     }
 
     private boolean isValidDate(String value) {
-        String[] patterns = {"dd/MM/yyyy", "dd-MM-yyyy", "yyyy-MM-dd", "yyyy/MM/dd"};
+        String[] patterns = {"dd/MM/uuuu", "dd-MM-uuuu", "uuuu-MM-dd", "uuuu/MM/dd"};
         for (String pattern : patterns) {
             try {
                 LocalDate.parse(value,
-                        DateTimeFormatter.ofPattern(pattern, Locale.ROOT));
+                        DateTimeFormatter.ofPattern(pattern, Locale.ROOT).withResolverStyle(ResolverStyle.STRICT));
                 return true;
             } catch (DateTimeParseException ignored) {
             }
@@ -371,6 +420,11 @@ public class FileControllerAPI {
     private Path findFile(Path directory, String extension) {
         if (!Files.isDirectory(directory)) {
             return null;
+        }
+
+        Path uploadedFile = directory.resolve(directory.getFileName().toString() + extension);
+        if (Files.isRegularFile(uploadedFile)) {
+            return uploadedFile;
         }
 
         try (var files = Files.list(directory)) {

@@ -1,0 +1,26 @@
+:host {
+  display: block;
+}
+
+.resultado {
+  box-sizing: border-box;
+  max-width: var(--panel-carga-max-width, 1000px);
+  margin: 12px auto;
+  padding: 12px 16px;
+  border: 1px solid #a9d2b5;
+  border-radius: 3px;
+  background: #f0faf3;
+  color: #275b36;
+  font: 14px Arial, Helvetica, sans-serif;
+  overflow-x: auto;
+}
+
+.resultado--error {
+  border-color: #e2b4b4;
+  background: #fff5f5;
+  color: #8b2929;
+}
+
+.resultado p {
+  margin: 0;
+}

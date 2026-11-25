@@ -46,6 +46,11 @@ export interface ValidateExcelRequest {
   LogBody: string;
 }
 
+export interface FileValidationResponse {
+  d: boolean | string;
+  m?: string;
+}
+
 export interface ImportResponse {
   d: number | boolean;
   r?: string;
