@@ -132,4 +132,27 @@ describe('Enfoque', () => {
     expect(root.querySelector('[role="alert"]')?.textContent).toContain('Verifica que el backend esté disponible.');
     http.verify();
   });
+
+  it('acepta hasta 100 MB y rechaza archivos mayores', () => {
+    const fixture = TestBed.createComponent(Enfoque);
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const input = root.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const button = root.querySelector<HTMLButtonElement>('.import-button')!;
+    const file = new File(['datos'], 'enfoque.csv');
+    Object.defineProperty(input, 'files', { configurable: true, value: { item: () => file } });
+
+    Object.defineProperty(file, 'size', { configurable: true, value: 100 * 1024 * 1024 });
+    input.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Tamaño máximo: 100 MB');
+    expect(root.textContent).toContain('Archivo válido.');
+
+    Object.defineProperty(file, 'size', { configurable: true, value: 100 * 1024 * 1024 + 1 });
+    input.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(root.textContent).toContain('El archivo supera el límite de 100 MB.');
+    button.click();
+    TestBed.inject(HttpTestingController).expectNone('/api/files/upload');
+  });
 });

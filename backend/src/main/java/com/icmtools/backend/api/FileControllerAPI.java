@@ -55,6 +55,11 @@ public class FileControllerAPI {
             return Map.of("d", false, "m", "Parámetros Módulo o Extensión no permitidos.");
         }
 
+        int maxSizeMb = "Enfoque".equals(safeModulo) ? 100 : 10;
+        if (file.getSize() > maxSizeMb * 1024L * 1024L) {
+            return Map.of("d", false, "m", "El archivo supera el límite de " + maxSizeMb + " MB.");
+        }
+
         String original = file.getOriginalFilename() == null ? "" : file.getOriginalFilename();
         int dot = original.lastIndexOf('.');
         String safeExtension = dot >= 0 ? sanitizeExtension(original.substring(dot)) : null;

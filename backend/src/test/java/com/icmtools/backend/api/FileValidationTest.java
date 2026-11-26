@@ -2,7 +2,10 @@ package com.icmtools.backend.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+import java.io.ByteArrayInputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -14,6 +17,7 @@ import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.web.multipart.MultipartFile;
 
 class FileValidationTest {
     @TempDir
@@ -62,6 +66,26 @@ class FileValidationTest {
         Files.writeString(directory.resolve("Enfoque.csv"),
                 "IDStore,Date,Value\nTienda,28/02/2025,Enfoque Cliente\n");
         assertEquals(true, api.validateExcelFile(request(".csv")).get("d"));
+    }
+
+    @Test
+    void appliesUploadLimitsPerModule() throws Exception {
+        MultipartFile file = mock(MultipartFile.class);
+        when(file.getOriginalFilename()).thenReturn("archivo.csv");
+        when(file.getInputStream()).thenAnswer(invocation -> new ByteArrayInputStream(new byte[] {1}));
+        FileControllerAPI api = new FileControllerAPI(root);
+
+        when(file.getSize()).thenReturn(100L * 1024 * 1024);
+        assertEquals(true, api.uploadFile(file, "Enfoque").get("d"));
+        assertEquals(false, api.uploadFile(file, "Tiendas").get("d"));
+
+        when(file.getSize()).thenReturn(100L * 1024 * 1024 + 1);
+        assertEquals("El archivo supera el límite de 100 MB.", api.uploadFile(file, "Enfoque").get("m"));
+
+        when(file.getSize()).thenReturn(10L * 1024 * 1024);
+        assertEquals(true, api.uploadFile(file, "Tiendas").get("d"));
+        when(file.getSize()).thenReturn(10L * 1024 * 1024 + 1);
+        assertEquals("El archivo supera el límite de 10 MB.", api.uploadFile(file, "Tiendas").get("m"));
     }
 
     private ValidateFileRequest request(String extension) {
