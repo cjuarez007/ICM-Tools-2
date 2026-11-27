@@ -34,3 +34,5 @@ backend/
 ```
 
 Los endpoints consumidos por el frontend deben implementarse en el backend bajo `/api/shared/*` y `/api/files/*`.
+
+Los archivos CSV temporales de `Log` se guardan por defecto en `data/UploadedFiles`, relativo al directorio desde el que se inicia el backend. El directorio se crea cuando se escribe el primer archivo. Se puede cambiar con la propiedad `app.uploaded-files-dir` (o la variable de entorno `APP_UPLOADED_FILES_DIR`). Los archivos no se eliminan automaticamente.

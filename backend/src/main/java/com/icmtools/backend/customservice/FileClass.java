@@ -1,4 +1,4 @@
-package com.icmtools.backend.customclass;
+package com.icmtools.backend.customservice;
 
 import java.io.IOException;
 import java.io.InputStream;
