@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-import com.icmtools.backend.customclass.FileClass;
+import com.icmtools.backend.customservice.FileClass;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

@@ -10,6 +10,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
+import com.icmtools.backend.config.PostgresConnectionFactory;
+
 /**
  * Equivalente a BulkInserts del legado: copia los catalogos del modelo ICM
  * (CatEnfoqueTipos y CfgStoreHierarchy) hacia las tablas de PostgreSQL
@@ -23,9 +25,9 @@ public class CatalogImportService {
     private final JdbcTemplate pgsql;
     private final JdbcTemplate icm;
 
-    public CatalogImportService(@Qualifier("pgsqlJdbcTemplate") JdbcTemplate pgsql,
+    public CatalogImportService(PostgresConnectionFactory connectionFactory,
                                 @Nullable @Qualifier("icmJdbcTemplate") JdbcTemplate icm) {
-        this.pgsql = pgsql;
+        this.pgsql = new JdbcTemplate(connectionFactory.createDataSource());
         this.icm = icm;
     }
 

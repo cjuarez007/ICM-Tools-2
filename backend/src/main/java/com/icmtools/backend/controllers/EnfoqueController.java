@@ -5,6 +5,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -13,13 +16,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.icmtools.backend.api.FileControllerFunctions;
+import com.icmtools.backend.appcode.Log;
+import com.icmtools.backend.appcode.PlantillaCorreo;
+import com.icmtools.backend.appcode.User;
 import com.icmtools.backend.config.IcmToolsProperties;
-import com.icmtools.backend.models.UserSession;
 import com.icmtools.backend.security.CsrfTokenValidator;
 import com.icmtools.backend.services.CatalogImportService;
 import com.icmtools.backend.services.EnfoqueService;
-import com.icmtools.backend.services.LogService;
-import com.icmtools.backend.services.MailService;
 import com.icmtools.backend.services.MessageService;
 import com.icmtools.backend.services.SanitizationService;
 import com.icmtools.backend.services.SftpService;
@@ -35,6 +38,9 @@ import jakarta.servlet.http.HttpSession;
 public class EnfoqueController {
 
     private static final String NOMBRE_PANTALLA = "Enfoque";
+    private static final Logger LOGGER = LoggerFactory.getLogger(EnfoqueController.class);
+    /** Plantilla del correo de confirmacion de carga (misma del legado). */
+    private static final int PLANTILLA_CONFIRMACION = 12;
 
     private final IcmToolsProperties props;
     private final CsrfTokenValidator csrfValidator;
@@ -43,8 +49,8 @@ public class EnfoqueController {
     private final CatalogImportService catalogImport;
     private final EnfoqueService enfoqueService;
     private final MessageService messageService;
-    private final LogService logService;
-    private final MailService mailService;
+    private final Log log;
+    private final ObjectProvider<PlantillaCorreo> plantillas;
     private final SftpService sftpService;
 
     public EnfoqueController(IcmToolsProperties props,
@@ -53,8 +59,8 @@ public class EnfoqueController {
                              CatalogImportService catalogImport,
                              EnfoqueService enfoqueService,
                              MessageService messageService,
-                             LogService logService,
-                             MailService mailService,
+                             Log log,
+                             ObjectProvider<PlantillaCorreo> plantillas,
                              SftpService sftpService) {
         this.props = props;
         this.csrfValidator = csrfValidator;
@@ -62,8 +68,8 @@ public class EnfoqueController {
         this.catalogImport = catalogImport;
         this.enfoqueService = enfoqueService;
         this.messageService = messageService;
-        this.logService = logService;
-        this.mailService = mailService;
+        this.log = log;
+        this.plantillas = plantillas;
         this.sftpService = sftpService;
     }
 
@@ -78,7 +84,7 @@ public class EnfoqueController {
     public ResponseEntity<?> insertar(@RequestBody ConfirmExceptionsRequest request,
                                       HttpServletRequest httpRequest,
                                       HttpSession session) {
-        UserSession user = currentUser(session);
+        User user = currentUser(session);
         if (user == null) {
             return ResponseEntity.badRequest().body("Session Expired or User Not Authenticated");
         }
@@ -126,67 +132,108 @@ public class EnfoqueController {
             if (cantidadTotal == 0) {
                 codigoRespuesta = 0;
                 mensaje = messageService.getMessage(NOMBRE_PANTALLA, "SinImportacion");
-                logService.insertLog(NOMBRE_PANTALLA, "Insertar",
-                        "No se encontraron registros por importar", user.getEmail());
+                log.insertLog(NOMBRE_PANTALLA, "Insertar",
+                        "No se encontraron registros por importar");
             } else if (countIncorrectos == cantidadTotal) {
                 codigoRespuesta = 0;
                 mensaje = messageService.getMessage(NOMBRE_PANTALLA, "SinImportacion", cantidadTotal, countIncorrectos);
-                logService.insertLog(NOMBRE_PANTALLA, "Insertar",
-                        "No se encontraron registros válidos por importar. Inválidos: " + cantidadTotal, user.getEmail());
+                log.insertLog(NOMBRE_PANTALLA, "Insertar",
+                        "No se encontraron registros válidos por importar. Inválidos: " + cantidadTotal);
             } else if (countIncorrectos > 0) {
                 codigoRespuesta = 2;
                 mensaje = messageService.getMessage(NOMBRE_PANTALLA, "CargaParcial", cantidadTotal, countIncorrectos);
                 sendSuccessResponse(user);
                 sendSftp(safeFileType, safeExtension);
-                logService.insertLog(NOMBRE_PANTALLA, "Insertar",
+                log.insertLog(NOMBRE_PANTALLA, "Insertar",
                         "Se realizó una carga parcial. Enviados: " + cantidadTotal
                                 + ". Insertados: " + countCorrectos
-                                + ". Inválidos: " + countIncorrectos, user.getEmail());
+                                + ". Inválidos: " + countIncorrectos);
             } else {
                 codigoRespuesta = 1;
                 mensaje = messageService.getMessage(NOMBRE_PANTALLA, "CargaCompleta", cantidadTotal);
                 sendSuccessResponse(user);
                 sendSftp(safeFileType, safeExtension);
-                logService.insertLog(NOMBRE_PANTALLA, "Insertar",
-                        "Se realizó una carga exitosa. Insertados: " + cantidadTotal, user.getEmail());
+                log.insertLog(NOMBRE_PANTALLA, "Insertar",
+                        "Se realizó una carga exitosa. Insertados: " + cantidadTotal);
             }
 
             return ResponseEntity.ok(Map.of("d", codigoRespuesta, "f", filePath, "r", mensaje));
 
         } catch (Exception ex) {
-            logService.insertLog(NOMBRE_PANTALLA, "Insertar", String.valueOf(ex.getMessage()), user.getEmail());
-            logService.notificacionError(ex, NOMBRE_PANTALLA);
+            registrarError(ex);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Map.of("error", String.valueOf(ex.getMessage())));
         }
     }
 
     /** Usuario de la sesion HTTP; mientras no exista login, permite el usuario de desarrollo configurado. */
-    private UserSession currentUser(HttpSession session) {
+    private User currentUser(HttpSession session) {
         Object attribute = session.getAttribute("User");
-        if (attribute instanceof UserSession user) {
+        if (attribute instanceof User user) {
             return user;
         }
         String devEmail = props.getDevUser().getEmail();
         if (devEmail != null && !devEmail.isBlank()) {
-            return new UserSession(devEmail, props.getDevUser().getModel());
+            User devUser = new User();
+            devUser.setEmail(devEmail);
+            devUser.setModel(props.getDevUser().getModel());
+            devUser.setAuthenticated(true);
+            // Se guarda en sesion para que Log registre la actividad con este usuario.
+            session.setAttribute("User", devUser);
+            return devUser;
         }
         return null;
     }
 
     /** Modelo del usuario; si es DEBUG regresa el modelo por defecto configurado. */
-    private String getModel(UserSession user) {
+    private String getModel(User user) {
         if ("DEBUG".equals(user.getModel())) {
             return props.getDebugModel();
         }
         return user.getModel();
     }
 
-    /** Envia el correo de confirmacion con el Excel de Enfoque_InformacionCorreo adjunto. */
-    private void sendSuccessResponse(UserSession user) throws Exception {
-        List<Map<String, Object>> informacion = enfoqueService.informacionCorreo();
-        String archivoXlsx = fileFunctions.buildXlsx(informacion, NOMBRE_PANTALLA);
-        mailService.enviar(user.getEmail(), archivoXlsx);
+    /**
+     * Envia el correo de confirmacion (PlantillaCorreo 12) con el Excel de
+     * Enfoque_InformacionCorreo adjunto. Si el envio falla, la carga continua
+     * y el incidente queda registrado.
+     */
+    private void sendSuccessResponse(User user) {
+        try {
+            List<Map<String, Object>> informacion = enfoqueService.informacionCorreo();
+            String archivoXlsx = fileFunctions.buildXlsx(informacion, NOMBRE_PANTALLA);
+            PlantillaCorreo correo = plantillas.getObject();
+            correo.setDestinatarios(user.getEmail());
+            correo.setArchivoAdjunto(archivoXlsx);
+            correo.enviar(PLANTILLA_CONFIRMACION);
+        } catch (Exception ex) {
+            registrarFalloCorreo(ex);
+        }
+    }
+
+    /** Registra en el log de la aplicacion que no se pudo enviar el correo de confirmacion. */
+    private void registrarFalloCorreo(Exception ex) {
+        try {
+            log.insertApplicationLog(NOMBRE_PANTALLA, "EnvioCorreo", "Error",
+                    "No se pudo enviar el correo de confirmación: " + ex.getMessage());
+        } catch (Exception logError) {
+            LOGGER.error("No se pudo registrar el fallo del correo de confirmación", logError);
+        }
+        LOGGER.warn("Correo de confirmación de Enfoque no enviado: {}", ex.getMessage());
+    }
+
+    /** Registra y notifica el error sin interrumpir la respuesta al cliente. */
+    private void registrarError(Exception ex) {
+        try {
+            log.insertLog(NOMBRE_PANTALLA, "Insertar", String.valueOf(ex.getMessage()));
+        } catch (Exception logError) {
+            LOGGER.error("No se pudo registrar el error en el log de actividad", logError);
+        }
+        try {
+            log.notificacionError(ex, NOMBRE_PANTALLA);
+        } catch (Exception notificationError) {
+            LOGGER.error("No se pudo enviar la notificación de error", notificationError);
+        }
     }
 
     /** Envia el archivo cargado por SFTP (EnvioPGPClass del legado). */

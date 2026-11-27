@@ -9,13 +9,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.icmtools.backend.config.PostgresConnectionFactory;
 
 /**
  * Logica de Enfoque: convierte el Excel a JSON y ejecuta las funciones de
@@ -35,8 +35,8 @@ public class EnfoqueService {
     private final JdbcTemplate pgsql;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    public EnfoqueService(@Qualifier("pgsqlJdbcTemplate") JdbcTemplate pgsql) {
-        this.pgsql = pgsql;
+    public EnfoqueService(PostgresConnectionFactory connectionFactory) {
+        this.pgsql = new JdbcTemplate(connectionFactory.createDataSource());
     }
 
     /** Registro de Enfoque serializado con los mismos nombres que el legado. */
