@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.icmtools.backend.customclass.FileClass;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -33,6 +35,7 @@ public class FileControllerAPI {
 
     private final FileControllerFunctions fileFunctions;
     private final Path uploadRoot;
+    private final FileClass fileClass = new FileClass();
 
     public FileControllerAPI() {
         this(Path.of("UploadedFiles"));
@@ -73,10 +76,14 @@ public class FileControllerAPI {
         }
 
         try {
-            Files.createDirectories(directory);
             Path target = directory.resolve(safeModulo + safeExtension);
-            try (var input = file.getInputStream()) {
-                Files.copy(input, target, StandardCopyOption.REPLACE_EXISTING);
+            if ("Enfoque".equals(safeModulo)) {
+                fileClass.saveUploadedFile(file, directory.toString(), safeModulo);
+            } else {
+                Files.createDirectories(directory);
+                try (var input = file.getInputStream()) {
+                    Files.copy(input, target, StandardCopyOption.REPLACE_EXISTING);
+                }
             }
             return Map.of("d", true, "m", target.getFileName().toString());
         } catch (IOException ex) {

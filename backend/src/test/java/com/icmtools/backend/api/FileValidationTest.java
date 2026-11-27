@@ -77,6 +77,7 @@ class FileValidationTest {
 
         when(file.getSize()).thenReturn(100L * 1024 * 1024);
         assertEquals(true, api.uploadFile(file, "Enfoque").get("d"));
+        assertTrue(Files.exists(root.resolve("Enfoque").resolve("Enfoque.csv")));
         assertEquals(false, api.uploadFile(file, "Tiendas").get("d"));
 
         when(file.getSize()).thenReturn(100L * 1024 * 1024 + 1);
