@@ -113,7 +113,7 @@ Los endpoints consumidos por el frontend deben implementarse en el backend bajo 
 ### Conexión a PostgreSQL
 
 La configuración del backend utiliza `PGSQL_CONNECTION`, `PGSQL_USERNAME` y
-`PGSQL_PASSWORD`, definidas en `backend/src/main/resources/application.properties`
+`PGSQL_PASSWORD`, definidas en `backend/src/main/resources/application.yml`
 o proporcionadas como variables de entorno. No agregues credenciales reales al
 repositorio; usa variables de entorno o un almacén de secretos para los valores
 sensibles.
@@ -232,7 +232,7 @@ contraseña. Para igualar el comportamiento de la aplicación anterior, la conex
 SFTP no verifica la identidad del servidor; esto permite que un servidor
 suplantado intercepte los datos. El servicio registra una advertencia al conectar.
 
-En `backend/src/main/resources/application.properties` hay una plantilla con
+En `backend/src/main/resources/application.yml` hay una plantilla con
 las secciones de claves y los destinos QA, DEV, PRD y DEBUG de la configuración
 original. Las claves Base64 y contraseñas se proporcionan mediante las variables
 de entorno indicadas, no deben guardarse en el repositorio. El modelo `DEBUG`
