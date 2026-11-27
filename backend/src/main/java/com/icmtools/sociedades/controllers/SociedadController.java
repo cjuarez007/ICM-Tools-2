@@ -1,8 +1,10 @@
 package com.icmtools.sociedades.controllers;
 
+import com.icmtools.integrations.infrastructure.config.IcmProperties;
 import com.icmtools.sociedades.application.dto.SociedadDto;
 import com.icmtools.sociedades.application.services.SociedadService;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -16,25 +18,41 @@ import java.util.Locale;
 public class SociedadController {
 
     private final SociedadService sociedadService;
+    private final IcmProperties icmProperties;
+    private final String defaultEmail;
 
     public SociedadController(
-            SociedadService sociedadService) {
+            SociedadService sociedadService,
+            IcmProperties icmProperties,
+            @Value("${icmtools.dev-user.email:}") String defaultEmail) {
 
         this.sociedadService = sociedadService;
+        this.icmProperties = icmProperties;
+        this.defaultEmail = defaultEmail;
     }
 
     @GetMapping
     public List<SociedadDto> getSocieties(
-            @RequestParam String email,  @RequestParam String model) {
+            @RequestParam(required = false) String email,
+            @RequestParam(required = false) String model) {
 
-        if (email.isBlank() || model.isBlank()) {
+        // Mientras no exista login, se usan el usuario y modelo configurados
+        String effectiveEmail = (email == null || email.isBlank())
+                ? defaultEmail
+                : email;
+        String effectiveModel = (model == null || model.isBlank())
+                ? icmProperties.femcoep()
+                : model;
+
+        if (effectiveEmail == null || effectiveEmail.isBlank()
+                || effectiveModel == null || effectiveModel.isBlank()) {
             throw new IllegalArgumentException(
                     "Los parámetros email y model son obligatorios."
             );
         }
 
-        String normalizedEmail = email.toLowerCase(Locale.ROOT);
-        String normalizedModel = model.toLowerCase(Locale.ROOT);
+        String normalizedEmail = effectiveEmail.toLowerCase(Locale.ROOT);
+        String normalizedModel = effectiveModel.toLowerCase(Locale.ROOT);
 
         return sociedadService.getSocietiesExternalTables(
                 normalizedEmail,

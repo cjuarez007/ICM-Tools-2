@@ -2,6 +2,7 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { of, switchMap } from 'rxjs';
 import { SharedService } from '../../../shared/shared.service';
+import { PanelCargaOption } from '../../components/panel-carga/panel-carga';
 
 @Component({
   selector: 'app-enfoque',
@@ -20,6 +21,47 @@ export class Enfoque {
   readonly mostrarProgreso = signal(false);
   readonly progreso = signal(0);
   readonly estadoProgreso = signal('');
+  readonly sociedades = signal<PanelCargaOption[]>([]);
+  readonly divisiones = signal<PanelCargaOption[]>([]);
+
+  constructor() {
+    this.cargarSociedades();
+  }
+
+  /** Llena el combo Sociedad desde ICM (equivalente al loadSocieties del legado). */
+  private cargarSociedades(): void {
+    this.shared.loadSocieties()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (opciones) => {
+          this.sociedades.set(
+            opciones.map((opcion) => ({ value: opcion.value, label: opcion.text })),
+          );
+        },
+        error: () => this.sociedades.set([]),
+      });
+  }
+
+  /** Llena el combo División de Personal según la sociedad elegida. */
+  cambioSociedad(sociedad: string | number | null): void {
+    this.divisiones.set([]);
+    if (sociedad === null || sociedad === '') {
+      return;
+    }
+    this.shared.loadPersonnelDivisions(String(sociedad))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (respuesta) => {
+          this.divisiones.set(
+            (respuesta.l ?? []).map((division) => ({
+              value: division.PersonnelDivisionValue,
+              label: division.PersonnelDivisionName,
+            })),
+          );
+        },
+        error: () => this.divisiones.set([]),
+      });
+  }
 
   limpiarResultado(): void {
     this.mensaje.set('');

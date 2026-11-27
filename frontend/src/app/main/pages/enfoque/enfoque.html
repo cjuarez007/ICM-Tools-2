@@ -2,6 +2,8 @@
   etiquetaSociedad="Sociedad"
   etiquetaDivision="División de Personal"
   etiquetaArchivo="Archivo de Enfoque"
+  [sociedades]="sociedades()"
+  [divisiones]="divisiones()"
   [limiteMb]="100"
   [mostrarTercerFiltro]="false"
   [cargando]="cargando()"
@@ -9,6 +11,7 @@
   [progreso]="progreso()"
   [estadoProgreso]="estadoProgreso()"
   [progresoError]="error()"
+  (sociedadChange)="cambioSociedad($event)"
   (archivoChange)="limpiarResultado()"
   (importar)="subirArchivo($event)">
 </component-panel-carga>

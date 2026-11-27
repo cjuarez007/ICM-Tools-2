@@ -25,6 +25,6 @@ public class PeriodController {
 
     @GetMapping
     public PeriodsDto getPeriods() {
-        return periodService.getPeriods(icmProperties.femco());
+        return periodService.getPeriods(icmProperties.femcoep());
     }
 }
