@@ -12,6 +12,7 @@
   [estadoProgreso]="estadoProgreso()"
   [progresoError]="error()"
   (sociedadChange)="cambioSociedad($event)"
+  (divisionChange)="cambioDivision($event)"
   (archivoChange)="limpiarResultado()"
   (importar)="subirArchivo($event)">
 </component-panel-carga>
@@ -20,6 +21,9 @@
     <p>{{ mensaje() }}</p>
     @if (detalles()) {
       <div [innerHTML]="detalles()"></div>
+    }
+    @if (archivoResultado()) {
+      <button type="button" (click)="descargarResultado()">Descargar registros inválidos</button>
     }
   </div>
 }

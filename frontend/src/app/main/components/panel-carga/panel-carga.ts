@@ -116,6 +116,7 @@ export class PanelCarga implements OnChanges, OnDestroy {
       .subscribe(() => this.actualizarPlantillaPorRuta());
 
     this.formulario.controls.sociedad.valueChanges.subscribe((value) => {
+      this.formulario.controls.division.setValue(null);
       this.sociedadChange.emit(value);
     });
 

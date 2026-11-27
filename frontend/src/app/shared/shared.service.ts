@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import { Observable, firstValueFrom, map } from 'rxjs';
 import {
   CatalogOption,
+  EnfoqueImportRequest,
   FileCheckRequest,
   FileValidationResponse,
   ImportResponse,
@@ -73,6 +74,16 @@ export class SharedService {
 
   insertData(apiUrl: string): Observable<ImportResponse> {
     return this.http.post<ImportResponse>(apiUrl, {});
+  }
+
+  getEnfoqueCsrfToken(): Observable<{ token: string }> {
+    return this.http.get<{ token: string }>('/api/enfoque/csrf');
+  }
+
+  importarEnfoque(request: EnfoqueImportRequest, token: string): Observable<ImportResponse> {
+    return this.http.post<ImportResponse>('/api/enfoque/insertar', request, {
+      headers: { 'X-XSRF-Token': token },
+    });
   }
 
   deleteFile(filePath: string): Observable<void> {

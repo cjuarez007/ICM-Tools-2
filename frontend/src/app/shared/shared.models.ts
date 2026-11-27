@@ -58,6 +58,11 @@ export interface ImportResponse {
   m?: string;
 }
 
+export interface EnfoqueImportRequest extends FileCheckRequest {
+  Society: string;
+  PersonnelDivision: string;
+}
+
 export type FormStatus = 'newfile' | 'processing' | 'error' | 'fail' | 'success' | 'partial';
 
 export interface FileValidationResult {

@@ -10,7 +10,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -29,6 +32,7 @@ import com.icmtools.backend.services.SanitizationService;
 import com.icmtools.backend.services.SftpService;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 /**
@@ -82,6 +86,18 @@ public class EnfoqueController {
             String Society,
             String PersonnelDivision
     ) {}
+
+    @GetMapping("/csrf")
+    public ResponseEntity<Map<String, String>> csrf(HttpServletRequest request, HttpServletResponse response,
+                                                     HttpSession session) {
+        String token = csrfValidator.tokenForSession(session);
+        ResponseCookie cookie = ResponseCookie.from(CsrfTokenValidator.COOKIE_NAME, token)
+                .httpOnly(true).secure(request.isSecure()).sameSite("Lax").path("/").build();
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .body(Map.of("token", token));
+    }
 
     @PostMapping("/insertar")
     public ResponseEntity<?> insertar(@RequestBody ConfirmExceptionsRequest request,

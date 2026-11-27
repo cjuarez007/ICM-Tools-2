@@ -14,8 +14,14 @@ describe('Enfoque', () => {
     }).compileComponents();
   });
 
-  it('sube y valida un archivo antes de mostrar éxito', () => {
+  function createEnfoque() {
     const fixture = TestBed.createComponent(Enfoque);
+    TestBed.inject(HttpTestingController).expectOne('/api/shared/societies').flush([]);
+    return fixture;
+  }
+
+  it('sube, valida e importa antes de mostrar éxito', () => {
+    const fixture = createEnfoque();
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
     const file = new File(['IDStore,Date,Value'], 'enfoque.csv', { type: 'text/csv' });
@@ -47,14 +53,24 @@ describe('Enfoque', () => {
     expect(root.textContent).not.toContain('validado correctamente');
     validation.flush({ d: true });
     fixture.detectChanges();
+    expect(button.disabled).toBe(true);
+    const csrf = http.expectOne('/api/enfoque/csrf');
+    csrf.flush({ token: 'token-prueba' });
+    const importacion = http.expectOne('/api/enfoque/insertar');
+    expect(importacion.request.body).toEqual({
+      FileType: 'Enfoque', Extension: '.csv', Society: '', PersonnelDivision: '',
+    });
+    expect(importacion.request.headers.get('X-XSRF-Token')).toBe('token-prueba');
+    expect(button.disabled).toBe(true);
+    importacion.flush({ d: 1, r: 'Importación completa' });
+    fixture.detectChanges();
     expect(button.disabled).toBe(false);
-    expect(root.textContent).toContain('Archivo subido y validado correctamente');
-    expect(root.textContent).toContain('importación a la base de datos aún está pendiente');
+    expect(root.textContent).toContain('Importación completa');
     http.verify();
   });
 
   it('muestra la barra de progreso con los hitos de la carga y la marca en error al fallar', () => {
-    const fixture = TestBed.createComponent(Enfoque);
+    const fixture = createEnfoque();
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
     const input = root.querySelector<HTMLInputElement>('input[type="file"]')!;
@@ -83,6 +99,10 @@ describe('Enfoque', () => {
     expect(bar().textContent).toContain('Validando formato de Excel 50%');
 
     http.expectOne('/api/files/validate').flush({ d: true });
+    http.expectOne('/api/enfoque/csrf').flush({ token: 'token-prueba' });
+    fixture.detectChanges();
+    expect(bar().textContent).toContain('Importando a la base de datos... 85%');
+    http.expectOne('/api/enfoque/insertar').flush({ d: 1, r: 'Importación completa' });
     fixture.detectChanges();
     expect(bar().textContent).toContain('¡Completado! 100%');
     expect(bar().style.width).toBe('100%');
@@ -105,8 +125,47 @@ describe('Enfoque', () => {
     http.verify();
   });
 
+  it('envía los filtros seleccionados y muestra el resultado parcial', () => {
+    const fixture = createEnfoque();
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    fixture.componentInstance.cambioSociedad('SOC1');
+    http.expectOne((request) => request.url === '/api/shared/personneldivisions')
+      .flush({ l: [] });
+    fixture.componentInstance.cambioDivision('DIV1');
+    fixture.componentInstance.subirArchivo(new File(['datos'], 'enfoque.csv'));
+    http.expectOne('/api/files/upload').flush({ d: true });
+    http.expectOne('/api/files/checkexists').flush({ d: true });
+    http.expectOne('/api/files/validate').flush({ d: true });
+    http.expectOne('/api/enfoque/csrf').flush({ token: 'token-prueba' });
+    const importacion = http.expectOne('/api/enfoque/insertar');
+    expect(importacion.request.body.Society).toBe('SOC1');
+    expect(importacion.request.body.PersonnelDivision).toBe('DIV1');
+    importacion.flush({ d: 2, r: 'Carga parcial', f: 'resultado.xlsx' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Carga parcial');
+    expect(fixture.nativeElement.textContent).toContain('Descargar registros inválidos');
+    http.verify();
+  });
+
+  it('no presenta éxito cuando falla la importación', () => {
+    const fixture = createEnfoque();
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    fixture.componentInstance.subirArchivo(new File(['datos'], 'enfoque.csv'));
+    http.expectOne('/api/files/upload').flush({ d: true });
+    http.expectOne('/api/files/checkexists').flush({ d: true });
+    http.expectOne('/api/files/validate').flush({ d: true });
+    http.expectOne('/api/enfoque/csrf').flush({ token: 'token-prueba' });
+    http.expectOne('/api/enfoque/insertar').flush({ error: 'Error' }, { status: 500, statusText: 'Error' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Verifica los datos antes de reintentar');
+    expect(fixture.nativeElement.textContent).not.toContain('¡Completado!');
+    http.verify();
+  });
+
   it('muestra el detalle de errores del archivo y permite intentar de nuevo', () => {
-    const fixture = TestBed.createComponent(Enfoque);
+    const fixture = createEnfoque();
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
     const input = root.querySelector<HTMLInputElement>('input[type="file"]')!;
@@ -134,7 +193,7 @@ describe('Enfoque', () => {
   });
 
   it('detiene la validación si falla la comprobación del archivo', () => {
-    const fixture = TestBed.createComponent(Enfoque);
+    const fixture = createEnfoque();
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
     const input = root.querySelector<HTMLInputElement>('input[type="file"]')!;
@@ -154,7 +213,7 @@ describe('Enfoque', () => {
   });
 
   it('muestra errores del servidor y no intenta subir archivos inválidos', () => {
-    const fixture = TestBed.createComponent(Enfoque);
+    const fixture = createEnfoque();
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
     const input = root.querySelector<HTMLInputElement>('input[type="file"]')!;
@@ -186,7 +245,7 @@ describe('Enfoque', () => {
   });
 
   it('acepta hasta 100 MB y rechaza archivos mayores', () => {
-    const fixture = TestBed.createComponent(Enfoque);
+    const fixture = createEnfoque();
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
     const input = root.querySelector<HTMLInputElement>('input[type="file"]')!;

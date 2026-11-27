@@ -113,14 +113,31 @@ Los endpoints consumidos por el frontend deben implementarse en el backend bajo 
 Los archivos de carga se guardan por defecto en `backend/UploadedFiles` al
 ejecutar el backend desde su directorio. La propiedad `app.uploaded-files-dir`
 permite cambiar ese directorio tanto para los archivos como para Enfoque.
+En Enfoque, después de validar el archivo se inicia automáticamente la
+importación; el resultado puede ser completo, parcial o sin registros importados.
+Para importar se requiere una sesión autenticada o el usuario de desarrollo
+configurado. Si se configura `icmtools.icm`, la importación también vacía y
+recarga los catálogos de Enfoque en PostgreSQL.
 
 ### Conexión a PostgreSQL
 
-La configuración del backend utiliza `PGSQL_CONNECTION`, `PGSQL_USERNAME` y
-`PGSQL_PASSWORD`, definidas en `backend/src/main/resources/application.yml`
-o proporcionadas como variables de entorno. No agregues credenciales reales al
-repositorio; usa variables de entorno o un almacén de secretos para los valores
-sensibles.
+Al ejecutar el backend desde `backend`, se puede configurar PostgreSQL en
+`backend/.env` como propiedades separadas:
+
+```properties
+Host=servidor
+Port=5432
+Database=base
+Username=usuario
+Password=contraseña
+SslMode=Require
+```
+
+También se admite una sola línea `Host=servidor;Port=5432;Database=base;Username=usuario;Password=contraseña;SslMode=Require`.
+En ese formato, los valores no pueden contener punto y coma; usa propiedades
+separadas si la contraseña contiene ese carácter. Si no se define `Host`, se
+mantiene la configuración anterior `PGSQL_CONNECTION`, `PGSQL_USERNAME` y
+`PGSQL_PASSWORD`. No agregues credenciales reales al repositorio.
 
 Para ejecutar consultas, reutiliza `PostgresConnectionFactory`, que es un
 componente de Spring y crea el `DataSource` a partir de esas propiedades.
