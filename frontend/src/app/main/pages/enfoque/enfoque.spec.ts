@@ -53,6 +53,58 @@ describe('Enfoque', () => {
     http.verify();
   });
 
+  it('muestra la barra de progreso con los hitos de la carga y la marca en error al fallar', () => {
+    const fixture = TestBed.createComponent(Enfoque);
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const input = root.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const button = root.querySelector<HTMLButtonElement>('.import-button')!;
+    const http = TestBed.inject(HttpTestingController);
+    Object.defineProperty(input, 'files', {
+      configurable: true, value: { item: () => new File(['datos'], 'enfoque.csv') },
+    });
+    input.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(root.querySelector('.progress')).toBeNull();
+
+    button.click();
+    fixture.detectChanges();
+    const bar = () => root.querySelector<HTMLElement>('.progress__bar')!;
+    expect(bar().textContent).toContain('Subiendo archivo... 10%');
+    expect(bar().style.width).toBe('10%');
+    expect(bar().classList).toContain('progress__bar--animada');
+
+    http.expectOne('/api/files/upload').flush({ d: true });
+    fixture.detectChanges();
+    expect(bar().textContent).toContain('Verificando archivo... 25%');
+
+    http.expectOne('/api/files/checkexists').flush({ d: true });
+    fixture.detectChanges();
+    expect(bar().textContent).toContain('Validando formato de Excel 50%');
+
+    http.expectOne('/api/files/validate').flush({ d: true });
+    fixture.detectChanges();
+    expect(bar().textContent).toContain('¡Completado! 100%');
+    expect(bar().style.width).toBe('100%');
+    expect(bar().classList).not.toContain('progress__bar--animada');
+    expect(bar().classList).not.toContain('progress__bar--error');
+
+    // Reintento con error: la barra se conserva en el último hito y se marca en rojo.
+    button.click();
+    http.expectOne('/api/files/upload').flush({ d: true });
+    http.expectOne('/api/files/checkexists').flush({ d: '<table><tr><td>Delimitador incorrecto</td></tr></table>' });
+    fixture.detectChanges();
+    expect(bar().textContent).toContain('Verificando archivo... 25%');
+    expect(bar().classList).toContain('progress__bar--error');
+    expect(bar().classList).not.toContain('progress__bar--animada');
+
+    // Elegir un archivo nuevo oculta la barra (estado "newfile" del legado).
+    input.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(root.querySelector('.progress')).toBeNull();
+    http.verify();
+  });
+
   it('muestra el detalle de errores del archivo y permite intentar de nuevo', () => {
     const fixture = TestBed.createComponent(Enfoque);
     fixture.detectChanges();

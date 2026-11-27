@@ -17,11 +17,24 @@ export class Enfoque {
   readonly mensaje = signal('');
   readonly error = signal(false);
   readonly detalles = signal('');
+  readonly mostrarProgreso = signal(false);
+  readonly progreso = signal(0);
+  readonly estadoProgreso = signal('');
 
   limpiarResultado(): void {
     this.mensaje.set('');
     this.detalles.set('');
     this.error.set(false);
+    if (!this.cargando()) {
+      this.mostrarProgreso.set(false);
+      this.setLoadingBar('', 0);
+    }
+  }
+
+  /** Actualiza la barra de progreso (equivalente al setLoadingBar del legado). */
+  private setLoadingBar(estado: string, valor: number): void {
+    this.estadoProgreso.set(estado);
+    this.progreso.set(valor);
   }
 
   subirArchivo(archivo: File): void {
@@ -31,32 +44,41 @@ export class Enfoque {
 
     this.cargando.set(true);
     this.limpiarResultado();
+    this.mostrarProgreso.set(true);
+    this.setLoadingBar('Subiendo archivo...', 10);
     const extension = archivo.name.substring(archivo.name.lastIndexOf('.')).toLowerCase();
     const file = { FileType: 'Enfoque', Extension: extension };
     this.shared.uploadFile(archivo, 'Enfoque')
       .pipe(
-        switchMap((respuesta) =>
-          respuesta.d === true ? this.shared.checkFileExists(file) : of(respuesta),
-        ),
-        switchMap((respuesta) =>
-          respuesta.d === true
-            ? this.shared.validateExcel({
-                ...file,
-                columns: ['IDStore', 'Date', 'Value'],
-                types: ['String', 'Date', 'String'],
-                nulleable_columns: [],
-                LogPage: 'Enfoque',
-                LogType: 'Validar',
-                LogBody: '',
-              })
-            : of(respuesta),
-        ),
+        switchMap((respuesta) => {
+          if (respuesta.d === true) {
+            this.setLoadingBar('Verificando archivo...', 25);
+            return this.shared.checkFileExists(file);
+          }
+          return of(respuesta);
+        }),
+        switchMap((respuesta) => {
+          if (respuesta.d === true) {
+            this.setLoadingBar('Validando formato de Excel', 50);
+            return this.shared.validateExcel({
+              ...file,
+              columns: ['IDStore', 'Date', 'Value'],
+              types: ['String', 'Date', 'String'],
+              nulleable_columns: [],
+              LogPage: 'Enfoque',
+              LogType: 'Validar',
+              LogBody: '',
+            });
+          }
+          return of(respuesta);
+        }),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
         next: (respuesta) => {
           this.cargando.set(false);
           if (respuesta.d === true) {
+            this.setLoadingBar('¡Completado!', 100);
             this.mensaje.set('Archivo subido y validado correctamente. La importación a la base de datos aún está pendiente.');
           } else {
             this.error.set(true);
