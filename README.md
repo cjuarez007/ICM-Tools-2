@@ -110,6 +110,10 @@ La configuración seleccionada activa el perfil Spring correspondiente
 
 Los endpoints consumidos por el frontend deben implementarse en el backend bajo `/api/shared/*` y `/api/files/*`.
 
+Los archivos de carga se guardan por defecto en `backend/UploadedFiles` al
+ejecutar el backend desde su directorio. La propiedad `app.uploaded-files-dir`
+permite cambiar ese directorio tanto para los archivos como para Enfoque.
+
 ### Conexión a PostgreSQL
 
 La configuración del backend utiliza `PGSQL_CONNECTION`, `PGSQL_USERNAME` y

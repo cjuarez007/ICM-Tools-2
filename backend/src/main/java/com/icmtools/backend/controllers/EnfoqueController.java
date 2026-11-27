@@ -8,6 +8,7 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -45,7 +46,7 @@ public class EnfoqueController {
     private final IcmToolsProperties props;
     private final CsrfTokenValidator csrfValidator;
     private final SanitizationService sanitization;
-    private final FileControllerFunctions fileFunctions = new FileControllerFunctions();
+    private final FileControllerFunctions fileFunctions;
     private final CatalogImportService catalogImport;
     private final EnfoqueService enfoqueService;
     private final MessageService messageService;
@@ -61,7 +62,8 @@ public class EnfoqueController {
                              MessageService messageService,
                              Log log,
                              ObjectProvider<PlantillaCorreo> plantillas,
-                             SftpService sftpService) {
+                             SftpService sftpService,
+                             @Value("${app.uploaded-files-dir:./UploadedFiles}") String uploadedFilesDirectory) {
         this.props = props;
         this.csrfValidator = csrfValidator;
         this.sanitization = sanitization;
@@ -71,6 +73,7 @@ public class EnfoqueController {
         this.log = log;
         this.plantillas = plantillas;
         this.sftpService = sftpService;
+        this.fileFunctions = new FileControllerFunctions(Path.of(uploadedFilesDirectory));
     }
 
     public record ConfirmExceptionsRequest(
