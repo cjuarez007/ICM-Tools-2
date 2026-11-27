@@ -1,0 +1,9 @@
+icm:
+  femco: femcodev
+  femcovs: femcovsdev
+  femcoep: femcoepdev
+
+logging:
+  level:
+    root: INFO
+    com.icmtools: DEBUG

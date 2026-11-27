@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: backend-icmtools
+
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+
+icm:
+  base-url: https://api.cloud.varicent.com/api/v1
+  token: ${ICM_TOKEN}
