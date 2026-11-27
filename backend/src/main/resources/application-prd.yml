@@ -1,0 +1,9 @@
+icm:
+  femco: femcoprd
+  femcovs: femcovsprd
+  femcoep: femcoepprd
+
+logging:
+  level:
+    root: WARN
+    com.icmtools: INFO
