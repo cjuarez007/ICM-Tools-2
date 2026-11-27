@@ -2,5 +2,6 @@
     "java.compile.nullAnalysis.mode": "automatic",
     "files.associations": {
         "plyconfig.json": "jsonc"
-    }
+    },
+    "java.configuration.updateBuildConfiguration": "interactive"
 }
