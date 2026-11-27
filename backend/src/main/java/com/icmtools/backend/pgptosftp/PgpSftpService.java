@@ -36,9 +36,16 @@ import org.springframework.stereotype.Service;
 @Service
 public class PgpSftpService {
     private final PgpSftpTransport transport;
+    private final PgpSftpSettingsFactory settingsFactory;
 
-    public PgpSftpService(PgpSftpTransport transport) {
+    public PgpSftpService(PgpSftpTransport transport, PgpSftpSettingsFactory settingsFactory) {
         this.transport = transport;
+        this.settingsFactory = settingsFactory;
+    }
+
+    public void send(String name, List<String> headers, Iterable<? extends List<String>> rows,
+            String model) throws IOException, PGPException {
+        send(name, headers, rows, settingsFactory.forModel(model));
     }
 
     /**
