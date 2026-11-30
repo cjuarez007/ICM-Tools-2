@@ -25,7 +25,6 @@ import com.icmtools.backend.appcode.PlantillaCorreo;
 import com.icmtools.backend.appcode.User;
 import com.icmtools.backend.config.IcmToolsProperties;
 import com.icmtools.backend.security.CsrfTokenValidator;
-import com.icmtools.backend.services.CatalogImportService;
 import com.icmtools.backend.services.EnfoqueService;
 import com.icmtools.backend.services.MessageService;
 import com.icmtools.backend.services.SanitizationService;
@@ -51,7 +50,6 @@ public class EnfoqueController {
     private final CsrfTokenValidator csrfValidator;
     private final SanitizationService sanitization;
     private final FileControllerFunctions fileFunctions;
-    private final CatalogImportService catalogImport;
     private final EnfoqueService enfoqueService;
     private final MessageService messageService;
     private final Log log;
@@ -61,7 +59,6 @@ public class EnfoqueController {
     public EnfoqueController(IcmToolsProperties props,
                              CsrfTokenValidator csrfValidator,
                              SanitizationService sanitization,
-                             CatalogImportService catalogImport,
                              EnfoqueService enfoqueService,
                              MessageService messageService,
                              Log log,
@@ -71,7 +68,6 @@ public class EnfoqueController {
         this.props = props;
         this.csrfValidator = csrfValidator;
         this.sanitization = sanitization;
-        this.catalogImport = catalogImport;
         this.enfoqueService = enfoqueService;
         this.messageService = messageService;
         this.log = log;
@@ -129,7 +125,7 @@ public class EnfoqueController {
             int countIncorrectos = 0;
             List<Map<String, Object>> registrosInvalidos = List.of();
 
-            catalogImport.importarCatalogosEnfoque(getModel(user));
+            enfoqueService.importarCatalogosEnfoque(getModel(user));
 
             if (excelArray != null) {
                 String fileDataJson = enfoqueService.procesarExcelEnfoque(excelArray);

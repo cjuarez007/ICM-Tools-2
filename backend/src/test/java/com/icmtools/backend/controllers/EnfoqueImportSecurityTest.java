@@ -25,7 +25,6 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import com.icmtools.backend.appcode.Log;
 import com.icmtools.backend.config.IcmToolsProperties;
 import com.icmtools.backend.security.CsrfTokenValidator;
-import com.icmtools.backend.services.CatalogImportService;
 import com.icmtools.backend.services.EnfoqueService;
 import com.icmtools.backend.services.MessageService;
 import com.icmtools.backend.services.SanitizationService;
@@ -42,14 +41,13 @@ class EnfoqueImportSecurityTest {
         IcmToolsProperties props = new IcmToolsProperties();
         props.getDevUser().setEmail("user@example.test");
         CsrfTokenValidator csrf = new CsrfTokenValidator();
-        CatalogImportService catalog = mock(CatalogImportService.class);
         EnfoqueService enfoque = mock(EnfoqueService.class);
         Path directory = Files.createDirectory(root.resolve("Enfoque"));
         Files.writeString(directory.resolve("Enfoque.csv"),
                 "IDStore,Date,Value\nTienda,28/02/2025,Cliente\n");
         when(enfoque.procesarExcelEnfoque(any(Object[][].class))).thenReturn("[]");
         EnfoqueController controller = new EnfoqueController(props, csrf, new SanitizationService(),
-                catalog, enfoque, new MessageService(props), mock(Log.class),
+                enfoque, new MessageService(props), mock(Log.class),
                 null, mock(SftpService.class), root.toString());
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
         MockHttpSession session = new MockHttpSession();
@@ -69,7 +67,7 @@ class EnfoqueImportSecurityTest {
                         .header(CsrfTokenValidator.HEADER_NAME, token)
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.d").value(0));
-        verify(catalog).importarCatalogosEnfoque("femcoepdev");
+        verify(enfoque).importarCatalogosEnfoque("femcoepdev");
         verify(enfoque).ejecutarValidaciones(eq("user@example.test"), eq("femcoepdev"),
                 any(LocalDateTime.class), eq("SOC1"), eq("DIV1"), eq("[]"));
     }

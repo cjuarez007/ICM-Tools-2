@@ -9,7 +9,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -18,12 +22,15 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.icmtools.backend.config.PostgresConnectionFactory;
 
 /**
- * Logica de Enfoque: convierte el Excel a JSON y ejecuta las funciones de
- * PostgreSQL Enfoque_Validaciones, Enfoque_RegistrosInvalidos y
- * Enfoque_InformacionCorreo (mismas que el controller legado).
+ * Logica de Enfoque: importa los catalogos del modelo ICM (BulkInserts del
+ * legado), convierte el Excel a JSON y ejecuta las funciones de PostgreSQL
+ * Enfoque_Validaciones, Enfoque_RegistrosInvalidos y Enfoque_InformacionCorreo
+ * (mismas que el controller legado).
  */
 @Service
 public class EnfoqueService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(EnfoqueService.class);
 
     private static final List<DateTimeFormatter> DATE_FORMATS = List.of(
             DateTimeFormatter.ofPattern("dd/MM/uuuu", Locale.ROOT).withResolverStyle(ResolverStyle.STRICT),
@@ -33,10 +40,43 @@ public class EnfoqueService {
     private static final DateTimeFormatter JSON_DATE = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss");
 
     private final JdbcTemplate pgsql;
+    private final JdbcTemplate icm;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    public EnfoqueService(PostgresConnectionFactory connectionFactory) {
+    public EnfoqueService(PostgresConnectionFactory connectionFactory,
+                          @Nullable @Qualifier("icmJdbcTemplate") JdbcTemplate icm) {
         this.pgsql = new JdbcTemplate(connectionFactory.createDataSource());
+        this.icm = icm;
+    }
+
+    /**
+     * Copia los catalogos del modelo ICM hacia PostgreSQL (BulkInserts del
+     * legado): CatEnfoqueTipos -> Enfoque_CatEnfoqueTipos y
+     * CfgStoreHierarchy -> Enfoque_CfgStoreHierarchy.
+     */
+    public void importarCatalogosEnfoque(String modelo) {
+        if (icm == null) {
+            LOGGER.warn("Base ICM no configurada (icmtools.icm.url); se omite la importacion de catalogos.");
+            return;
+        }
+
+        List<Map<String, Object>> tipos = icm.queryForList(
+                "SELECT Codigo, Descripcion FROM " + modelo + ".CatEnfoqueTipos");
+        pgsql.update("TRUNCATE TABLE public.\"Enfoque_CatEnfoqueTipos\"");
+        pgsql.batchUpdate(
+                "INSERT INTO public.\"Enfoque_CatEnfoqueTipos\" (\"Codigo\", \"Descripcion\") VALUES (?, ?)",
+                tipos.stream()
+                        .map(row -> new Object[] { row.get("Codigo"), row.get("Descripcion") })
+                        .toList());
+
+        List<Map<String, Object>> tiendas = icm.queryForList(
+                "SELECT IDStore, IDSociety, IDPersonalDivision FROM " + modelo + ".CfgStoreHierarchy");
+        pgsql.update("TRUNCATE TABLE public.\"Enfoque_CfgStoreHierarchy\"");
+        pgsql.batchUpdate(
+                "INSERT INTO public.\"Enfoque_CfgStoreHierarchy\" (\"IDStore\", \"IDSociety\", \"IDPersonalDivision\") VALUES (?, ?, ?)",
+                tiendas.stream()
+                        .map(row -> new Object[] { row.get("IDStore"), row.get("IDSociety"), row.get("IDPersonalDivision") })
+                        .toList());
     }
 
     /** Registro de Enfoque serializado con los mismos nombres que el legado. */
