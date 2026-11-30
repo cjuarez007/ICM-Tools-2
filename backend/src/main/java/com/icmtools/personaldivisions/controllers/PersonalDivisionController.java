@@ -1,22 +1,20 @@
 package com.icmtools.personaldivisions.controllers;
 
 import com.icmtools.personaldivisions.application.dto.PersonalDivisionDto;
-import com.icmtools.personaldivisions.application.services.PersonalDivisionService;
+import com.icmtools.backend.customservice.CustomService;
 
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Locale;
 
 @RestController
 @RequestMapping("/shared/personneldivisions")
 public class PersonalDivisionController {
 
-    private final PersonalDivisionService personalDivisionService;
+    private final CustomService customService;
 
-    public PersonalDivisionController(
-            PersonalDivisionService personalDivisionService) {
-        this.personalDivisionService = personalDivisionService;
+    public PersonalDivisionController(CustomService customService) {
+        this.customService = customService;
     }
 
     @GetMapping
@@ -31,10 +29,6 @@ public class PersonalDivisionController {
             );
         }
 
-        return personalDivisionService.getPersonnelDExternalTables(
-                email,
-                model.toLowerCase(Locale.ROOT),
-                society
-        );
+        return customService.getPersonnelDivisions(model, email, society);
     }
 }
