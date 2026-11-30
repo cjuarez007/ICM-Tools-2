@@ -158,15 +158,7 @@ icmtools:
   # Usuario de desarrollo mientras no exista el login (dejar email vacio para exigir sesion)
   dev-user:
     email: generico@oxxo.com
-    model: DEBUG
-  # SFTP / PGP (misma conexion que el legado; llenar con los valores reales)
-  sftp:
-    enabled: false
-    host: ""
-    port: 22
-    username: ""
-    password: ""
-    remote-dir: /
+    model: femcoepdev
   # Correo de confirmacion provisional (la pantalla Enfoque ya usa PlantillaCorreo 12)
   mail:
     enabled: false

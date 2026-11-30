@@ -24,11 +24,11 @@ import com.icmtools.backend.appcode.Log;
 import com.icmtools.backend.appcode.PlantillaCorreo;
 import com.icmtools.backend.appcode.User;
 import com.icmtools.backend.config.IcmToolsProperties;
+import com.icmtools.backend.customservice.EnvioPGPClass;
 import com.icmtools.backend.security.CsrfTokenValidator;
 import com.icmtools.backend.services.EnfoqueService;
 import com.icmtools.backend.services.MessageService;
 import com.icmtools.backend.services.SanitizationService;
-import com.icmtools.backend.services.SftpService;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -54,7 +54,7 @@ public class EnfoqueController {
     private final MessageService messageService;
     private final Log log;
     private final ObjectProvider<PlantillaCorreo> plantillas;
-    private final SftpService sftpService;
+    private final ObjectProvider<EnvioPGPClass> enviosPgp;
 
     public EnfoqueController(IcmToolsProperties props,
                              CsrfTokenValidator csrfValidator,
@@ -63,7 +63,7 @@ public class EnfoqueController {
                              MessageService messageService,
                              Log log,
                              ObjectProvider<PlantillaCorreo> plantillas,
-                             SftpService sftpService,
+                             ObjectProvider<EnvioPGPClass> enviosPgp,
                              @Value("${app.uploaded-files-dir:./UploadedFiles}") String uploadedFilesDirectory) {
         this.props = props;
         this.csrfValidator = csrfValidator;
@@ -72,7 +72,7 @@ public class EnfoqueController {
         this.messageService = messageService;
         this.log = log;
         this.plantillas = plantillas;
-        this.sftpService = sftpService;
+        this.enviosPgp = enviosPgp;
         this.fileFunctions = new FileControllerFunctions(Path.of(uploadedFilesDirectory));
     }
 
@@ -158,7 +158,7 @@ public class EnfoqueController {
                 codigoRespuesta = 2;
                 mensaje = messageService.getMessage(NOMBRE_PANTALLA, "CargaParcial", cantidadTotal, countIncorrectos);
                 sendSuccessResponse(user);
-                sendSftp(safeFileType, safeExtension);
+                sendSftp();
                 log.insertLog(NOMBRE_PANTALLA, "Insertar",
                         "Se realizó una carga parcial. Enviados: " + cantidadTotal
                                 + ". Insertados: " + countCorrectos
@@ -167,7 +167,7 @@ public class EnfoqueController {
                 codigoRespuesta = 1;
                 mensaje = messageService.getMessage(NOMBRE_PANTALLA, "CargaCompleta", cantidadTotal);
                 sendSuccessResponse(user);
-                sendSftp(safeFileType, safeExtension);
+                sendSftp();
                 log.insertLog(NOMBRE_PANTALLA, "Insertar",
                         "Se realizó una carga exitosa. Insertados: " + cantidadTotal);
             }
@@ -251,11 +251,13 @@ public class EnfoqueController {
         }
     }
 
-    /** Envia el archivo cargado por SFTP (EnvioPGPClass del legado). */
-    private void sendSftp(String fileType, String extension) throws Exception {
-        Path archivo = fileFunctions.findUploadedFile(fileType, extension);
-        if (archivo != null) {
-            sftpService.enviar(archivo);
-        }
+    /**
+     * Envia el archivo PGP de la pantalla Enfoque por SFTP mediante
+     * EnvioPGPClass (instancia nueva por operacion, alcance prototype).
+     */
+    private void sendSftp() throws Exception {
+        EnvioPGPClass envio = enviosPgp.getObject();
+        envio.setPantalla(EnvioPGPClass.enuPantalla.Enfoque);
+        envio.enviar();
     }
 }

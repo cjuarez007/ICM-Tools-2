@@ -28,7 +28,6 @@ import com.icmtools.backend.security.CsrfTokenValidator;
 import com.icmtools.backend.services.EnfoqueService;
 import com.icmtools.backend.services.MessageService;
 import com.icmtools.backend.services.SanitizationService;
-import com.icmtools.backend.services.SftpService;
 
 import jakarta.servlet.http.Cookie;
 
@@ -48,7 +47,7 @@ class EnfoqueImportSecurityTest {
         when(enfoque.procesarExcelEnfoque(any(Object[][].class))).thenReturn("[]");
         EnfoqueController controller = new EnfoqueController(props, csrf, new SanitizationService(),
                 enfoque, new MessageService(props), mock(Log.class),
-                null, mock(SftpService.class), root.toString());
+                null, null, root.toString());
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
         MockHttpSession session = new MockHttpSession();
         mvc.perform(get("/api/enfoque/csrf").session(session))

@@ -31,7 +31,6 @@ import com.icmtools.backend.security.CsrfTokenValidator;
 import com.icmtools.backend.services.EnfoqueService;
 import com.icmtools.backend.services.MessageService;
 import com.icmtools.backend.services.SanitizationService;
-import com.icmtools.backend.services.SftpService;
 
 class EnfoqueSessionCookieTest {
     @TempDir
@@ -91,7 +90,7 @@ class EnfoqueSessionCookieTest {
             props.getDevUser().setEmail("user@example.test");
             return new EnfoqueController(props, new CsrfTokenValidator(), new SanitizationService(),
                     mock(EnfoqueService.class),
-                    new MessageService(props), mock(Log.class), null, mock(SftpService.class),
+                    new MessageService(props), mock(Log.class), null, null,
                     uploadRoot);
         }
     }

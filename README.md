@@ -280,4 +280,5 @@ una consulta sin registros no se considera un error.
 Obtén una instancia nueva para cada operación, por ejemplo inyectando
 `ObjectProvider<EnvioPGPClass>` y llamando a `getObject()`; no la compartas
 entre solicitudes ni inyectes una única instancia en un servicio singleton
-para reutilizarla. Aún no está conectada a un controlador.
+para reutilizarla. La pantalla Enfoque la utiliza tras una carga exitosa o
+parcial (`EnfoqueController.sendSftp`).
