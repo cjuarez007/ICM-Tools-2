@@ -227,7 +227,7 @@ public class EnvioPGPClass {
                 modeloOmision = "femcovsprd";
             }
             case Enfoque -> {
-                archivo = "Clasificaciones";
+                archivo = "Enfoque";
                 consultaSql = "SELECT * FROM DataObjetivesClasificaciones;";
                 modeloOmision = "femcoepdev";
             }
