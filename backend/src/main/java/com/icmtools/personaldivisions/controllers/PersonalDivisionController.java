@@ -1,6 +1,6 @@
 package com.icmtools.personaldivisions.controllers;
 
-import com.icmtools.personaldivisions.application.dto.PersonalDivisionDto;
+import com.icmtools.shared.personaldivisions.application.dto.PersonalDivisionDto;
 import com.icmtools.backend.customservice.CustomService;
 import com.icmtools.backend.appcode.User;
 
@@ -22,37 +22,6 @@ public class PersonalDivisionController {
 
     public PersonalDivisionController(CustomService customService) {
         this.customService = customService;
-    }
-
-    @GetMapping("/personneldivisions")
-    public Map<String, Object> getPersonnelDivisions(
-            @RequestParam(required = false) String Society,
-            @RequestParam(required = false) String society,
-            @RequestParam(required = false) String email,
-            @RequestParam(required = false) String model) {
-
-        String selectedSociety = Society == null ? society : Society;
-        if (selectedSociety == null || selectedSociety.isBlank()) {
-            throw new IllegalArgumentException("El parámetro Society es obligatorio.");
-        }
-
-        // TODO: Integracion de autenticacion pendiente. El email y model aun no se deben tomar
-        // como datos definitivos: mientras no exista autenticacion real, pueden recibir parametros
-        // o resolverse temporalmente desde la sesion "User".
-        if (email == null || email.isBlank() || model == null || model.isBlank()) {
-            User currentUser = currentUser();
-            if (currentUser != null) {
-                email = currentUser.getEmail();
-                model = currentUser.getModel();
-            }
-        }
-
-        List<PersonalDivisionDto> divisions = customService.getPersonnelDivisions(
-                model,
-                email,
-                selectedSociety);
-
-        return Map.of("l", mapDivisions(divisions));
     }
 
     @GetMapping("/personneldivisionsex")

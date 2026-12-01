@@ -1,10 +1,10 @@
 package com.icmtools.backend.customservice;
 
 import com.icmtools.payees.application.services.PayeeService;
-import com.icmtools.personaldivisions.application.dto.PersonalDivisionDto;
-import com.icmtools.personaldivisions.application.services.PersonalDivisionService;
-import com.icmtools.sociedades.application.dto.SociedadDto;
-import com.icmtools.sociedades.application.services.SociedadService;
+import com.icmtools.shared.personaldivisions.application.dto.PersonalDivisionDto;
+import com.icmtools.shared.personaldivisions.application.services.PersonalDivisionService;
+import com.icmtools.shared.sociedades.application.dto.SociedadDto;
+import com.icmtools.shared.sociedades.application.services.SociedadService;
 
 import org.springframework.stereotype.Service;
 

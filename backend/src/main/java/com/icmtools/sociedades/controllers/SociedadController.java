@@ -3,7 +3,7 @@ package com.icmtools.sociedades.controllers;
 import com.icmtools.backend.appcode.User;
 import com.icmtools.backend.customservice.CustomService;
 import com.icmtools.integrations.infrastructure.config.IcmProperties;
-import com.icmtools.sociedades.application.dto.SociedadDto;
+import com.icmtools.shared.sociedades.application.dto.SociedadDto;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
