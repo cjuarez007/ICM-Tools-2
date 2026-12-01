@@ -18,6 +18,12 @@ export interface PersonnelDivisionResponse {
   l: PersonnelDivisionOption[];
 }
 
+export interface PeriodResponse {
+  periodId: string;
+  periodName: string;
+}
+
+
 export interface PageConfig {
   Society: string;
   FileType: string;

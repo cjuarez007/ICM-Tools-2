@@ -11,6 +11,7 @@ import {
   ValidateExcelRequest,
   FormStatus,
   ImportFormState,
+  PeriodResponse,
 } from './shared.models';
 
 @Injectable({ providedIn: 'root' })
@@ -57,6 +58,16 @@ export class SharedService {
     const params = new HttpParams().set('Society', society);
     return this.http.get<PersonnelDivisionResponse>('/api/shared/personneldivisionsex', { params });
   }
+
+loadPeriods(model: string, limit?: number): Observable<PeriodResponse[]> {
+  let params = new HttpParams().set('model', model);
+
+  if (limit !== undefined) {
+    params = params.set('limit', limit);
+  }
+
+  return this.http.get<PeriodResponse[]>('/api/shared/periods', { params });
+}
 
   loadAllPersonnelDivisionsEx(society: string): Observable<PersonnelDivisionResponse> {
     const params = new HttpParams().set('Society', society);
