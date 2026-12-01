@@ -7,6 +7,9 @@ import com.icmtools.files.application.dto.DeleteFileRequest;
 import com.icmtools.files.application.dto.ValidateFileRequest;
 
 import org.apache.poi.ss.usermodel.DataFormatter;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellType;
+import org.apache.poi.ss.usermodel.DateUtil;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
@@ -14,6 +17,7 @@ import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
@@ -32,6 +36,7 @@ import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -45,7 +50,7 @@ public class FileService {
     private final Path uploadRoot;
 
     public FileService(FileClass fileClass,
-            @Value("${app.uploaded-files-dir:./data/UploadedFiles}") String uploadedFilesDirectory) {
+            @Value("${app.uploaded-files-dir:./UploadedFiles}") String uploadedFilesDirectory) {
         this.fileClass = fileClass;
         this.uploadRoot = Path.of(uploadedFilesDirectory).toAbsolutePath().normalize();
     }
@@ -119,7 +124,7 @@ public class FileService {
         }
 
         Object[][] excelArray = getExcelArray(request.fileType(), request.extension(),
-                null, request.allowDuplicateEntries());
+                null, Boolean.TRUE.equals(request.allowDuplicateEntries()));
         if (excelArray == null || excelArray.length == 0) {
             return validationError("<tr><td>Archivo vacío</td><td>El archivo está vacío.</td></tr>");
         }
@@ -209,12 +214,9 @@ public class FileService {
         }
 
         try (var files = Files.list(directory)) {
-            files.filter(Files::isRegularFile).forEach(path -> {
-                try {
-                    Files.deleteIfExists(path);
-                } catch (IOException ignored) {
-                }
-            });
+            for (Path path : files.filter(Files::isRegularFile).toList()) {
+                Files.deleteIfExists(path);
+            }
         }
         return Map.of("d", true);
     }
@@ -438,7 +440,14 @@ public class FileService {
                 String[] values = new String[Math.max(columns, 3)];
                 boolean hasValue = false;
                 for (int column = 0; column < values.length; column++) {
-                    String formatted = formatter.formatCellValue(row.getCell(column));
+                    Cell cell = row.getCell(column);
+                    boolean numeric = cell != null && (cell.getCellType() == CellType.NUMERIC
+                            || (cell.getCellType() == CellType.FORMULA
+                            && cell.getCachedFormulaResultType() == CellType.NUMERIC));
+                    String formatted = numeric && DateUtil.isCellDateFormatted(cell)
+                            ? cell.getLocalDateTimeCellValue().toLocalDate()
+                                    .format(DateTimeFormatter.ofPattern("dd/MM/uuuu"))
+                            : formatter.formatCellValue(cell);
                     values[column] = formatted == null ? "" : formatted;
                     if (!values[column].isBlank()) {
                         hasValue = true;
@@ -481,6 +490,11 @@ public class FileService {
             return null;
         }
 
+        Path moduleFile = directory.resolve(directory.getFileName().toString() + extension);
+        if (blank(userEmail) && Files.isRegularFile(moduleFile, LinkOption.NOFOLLOW_LINKS)) {
+            return moduleFile;
+        }
+
         String email = userEmail != null && !userEmail.isBlank() ? userEmail : sessionEmail();
         if (!blank(email)) {
             try {
@@ -491,6 +505,10 @@ public class FileService {
                 }
             } catch (IllegalArgumentException ignored) {
             }
+        }
+
+        if (Files.isRegularFile(moduleFile, LinkOption.NOFOLLOW_LINKS)) {
+            return moduleFile;
         }
 
         try (var files = Files.list(directory)) {
@@ -571,9 +589,10 @@ public class FileService {
     }
 
     private boolean isValidDate(String value) {
-        for (String pattern : new String[]{"dd/MM/yyyy", "dd-MM-yyyy", "yyyy-MM-dd", "yyyy/MM/dd"}) {
+        for (String pattern : new String[]{"dd/MM/uuuu", "dd-MM-uuuu", "uuuu-MM-dd", "uuuu/MM/dd"}) {
             try {
-                LocalDate.parse(value, DateTimeFormatter.ofPattern(pattern, Locale.ROOT));
+                LocalDate.parse(value, DateTimeFormatter.ofPattern(pattern, Locale.ROOT)
+                        .withResolverStyle(ResolverStyle.STRICT));
                 return true;
             } catch (DateTimeParseException ignored) {
             }
@@ -702,4 +721,7 @@ public class FileService {
             }
         }
     }
+
+    // TODO: Integracion de autenticacion pendiente. La resolucion del email desde la
+    // sesion "User" es temporal y debe ser sustituida por el usuario autenticado oficial.
 }

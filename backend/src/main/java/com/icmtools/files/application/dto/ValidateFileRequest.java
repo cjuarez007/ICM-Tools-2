@@ -13,5 +13,5 @@ public record ValidateFileRequest(
         @JsonAlias({"LogType", "log_type"}) String logType,
         @JsonAlias({"LogBody", "log_body"}) String logBody,
         @JsonAlias({"AllowDuplicateEntries", "allow_duplicate_entries"})
-        boolean allowDuplicateEntries
+        Boolean allowDuplicateEntries
 ) {}

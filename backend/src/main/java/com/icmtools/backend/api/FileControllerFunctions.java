@@ -1,12 +1,14 @@
 package com.icmtools.backend.api;
 
 import org.apache.poi.ss.usermodel.DataFormatter;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellType;
+import org.apache.poi.ss.usermodel.DateUtil;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import org.springframework.stereotype.Component;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -28,7 +30,6 @@ import java.util.Map;
  * Funciones reutilizables para leer, procesar y generar archivos.
  * Esta clase no contiene endpoints HTTP.
  */
-@Component
 public class FileControllerFunctions {
 
     private final Path uploadRoot;
@@ -273,6 +274,18 @@ public class FileControllerFunctions {
         return buildXlsx(data, screenName);
     }
 
+    /** Regresa el archivo cargado para el modulo y extension indicados, o null si no existe. */
+    public Path findUploadedFile(String modulo, String extension) throws IOException {
+        String safeModulo = limpiarNombreDirectorio(modulo);
+        String safeExtension = obtenerExtension(extension);
+
+        Path directory = uploadRoot.resolve(safeModulo).normalize();
+        if (!directory.startsWith(uploadRoot) || !Files.isDirectory(directory)) {
+            return null;
+        }
+        return buscarArchivo(directory, null, safeExtension);
+    }
+
     public String getSafeFileName(String fileName) {
         if (fileName == null) {
             return "";
@@ -330,7 +343,14 @@ public class FileControllerFunctions {
                 String[] values = new String[Math.max(numCols, 1)];
                 boolean hasValue = false;
                 for (int i = 0; i < values.length; i++) {
-                    String formatted = formatter.formatCellValue(row.getCell(i));
+                    Cell cell = row.getCell(i);
+                    boolean numeric = cell != null && (cell.getCellType() == CellType.NUMERIC
+                            || (cell.getCellType() == CellType.FORMULA
+                            && cell.getCachedFormulaResultType() == CellType.NUMERIC));
+                    String formatted = numeric && DateUtil.isCellDateFormatted(cell)
+                            ? cell.getLocalDateTimeCellValue().toLocalDate()
+                                    .format(DateTimeFormatter.ofPattern("dd/MM/uuuu"))
+                            : formatter.formatCellValue(cell);
                     values[i] = formatted == null ? "" : formatted;
                     if (!values[i].isBlank()) {
                         hasValue = true;
@@ -354,6 +374,11 @@ public class FileControllerFunctions {
                 if (Files.isRegularFile(userFile)) {
                     return userFile;
                 }
+            }
+
+            Path uploadedFile = directory.resolve(directory.getFileName().toString() + extension);
+            if (Files.isRegularFile(uploadedFile)) {
+                return uploadedFile;
             }
 
             return files
@@ -431,17 +456,5 @@ public class FileControllerFunctions {
             key.append(value == null ? "" : value.toString()).append('\u001f');
         }
         return key.toString();
-    }
-
-    /** Regresa el archivo cargado para el modulo y extension indicados, o null si no existe. */
-    public Path findUploadedFile(String modulo, String extension) throws IOException {
-        String safeModulo = limpiarNombreDirectorio(modulo);
-        String safeExtension = obtenerExtension(extension);
-
-        Path directory = uploadRoot.resolve(safeModulo).normalize();
-        if (!directory.startsWith(uploadRoot) || !Files.isDirectory(directory)) {
-            return null;
-        }
-        return buscarArchivo(directory, null, safeExtension);
     }
 }

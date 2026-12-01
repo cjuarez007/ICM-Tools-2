@@ -16,7 +16,6 @@ public class IcmToolsProperties {
     private final Datasource pgsql = new Datasource();
     private final Datasource icm = new Datasource();
     private final DevUser devUser = new DevUser();
-    private final Sftp sftp = new Sftp();
     private final Mail mail = new Mail();
     private Map<String, Map<String, String>> messages = new LinkedHashMap<>();
 
@@ -25,7 +24,6 @@ public class IcmToolsProperties {
     public Datasource getPgsql() { return pgsql; }
     public Datasource getIcm() { return icm; }
     public DevUser getDevUser() { return devUser; }
-    public Sftp getSftp() { return sftp; }
     public Mail getMail() { return mail; }
     public Map<String, Map<String, String>> getMessages() { return messages; }
     public void setMessages(Map<String, Map<String, String>> messages) { this.messages = messages; }
@@ -57,31 +55,11 @@ public class IcmToolsProperties {
         public void setModel(String model) { this.model = model; }
     }
 
-    public static class Sftp {
-        private boolean enabled;
-        private String host = "";
-        private int port = 22;
-        private String username = "";
-        private String password = "";
-        private String remoteDir = "/";
-
-        public boolean isEnabled() { return enabled; }
-        public void setEnabled(boolean enabled) { this.enabled = enabled; }
-        public String getHost() { return host; }
-        public void setHost(String host) { this.host = host; }
-        public int getPort() { return port; }
-        public void setPort(int port) { this.port = port; }
-        public String getUsername() { return username; }
-        public void setUsername(String username) { this.username = username; }
-        public String getPassword() { return password; }
-        public void setPassword(String password) { this.password = password; }
-        public String getRemoteDir() { return remoteDir; }
-        public void setRemoteDir(String remoteDir) { this.remoteDir = remoteDir; }
-    }
-
     public static class Mail {
         private boolean enabled;
         private String from = "icmtools@localhost";
+        /** Destinatario adicional que siempre recibe el correo de confirmacion. */
+        private String to = "";
         private String subject = "ICM Tools";
         private String body = "";
 
@@ -89,6 +67,8 @@ public class IcmToolsProperties {
         public void setEnabled(boolean enabled) { this.enabled = enabled; }
         public String getFrom() { return from; }
         public void setFrom(String from) { this.from = from; }
+        public String getTo() { return to; }
+        public void setTo(String to) { this.to = to; }
         public String getSubject() { return subject; }
         public void setSubject(String subject) { this.subject = subject; }
         public String getBody() { return body; }

@@ -4,23 +4,14 @@ export interface CatalogOption {
   Text?: string;
 
   // Angular normalized response
-  value?: string | number;
-  text?: string;
+  value: string | number;
+  text: string;
   label?: string;
 }
 
-export interface FileValidationResponse {
-  d: boolean | string;
-  m?: string;
-}
-
-export interface PersonnelDivisionOption {
-  PersonnelDivisionValue: string | number;
-  PersonnelDivisionName: string;
-}
-
-export interface PersonnelDivisionResponse {
-  l: PersonnelDivisionOption[];
+export interface SharedPersonnelDivision {
+  personalDivision: string;
+  description: string;
 }
 
 export interface PageConfig {
@@ -57,6 +48,11 @@ export interface ValidateExcelRequest {
   LogBody: string;
 }
 
+export interface FileValidationResponse {
+  d: boolean | string;
+  m?: string;
+}
+
 export interface ImportResponse {
   d: number | boolean;
   r?: string;
@@ -64,7 +60,7 @@ export interface ImportResponse {
   m?: string;
 }
 
-export interface ExcepcionesImportRequest extends FileCheckRequest {
+export interface EnfoqueImportRequest extends FileCheckRequest {
   Society: string;
   PersonnelDivision: string;
 }

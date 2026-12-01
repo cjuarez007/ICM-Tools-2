@@ -26,7 +26,7 @@ import java.nio.file.Path;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/files")
+@RequestMapping({"/files", "/api/files"})
 public class FileController {
 
     private final FileService fileService;

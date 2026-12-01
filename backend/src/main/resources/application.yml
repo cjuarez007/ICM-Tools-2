@@ -1,6 +1,12 @@
 spring:
   application:
     name: ICMToolsBackend
+  # Carga variables locales desde backend/.env (no versionado)
+  config:
+    import: "optional:file:.env[.properties]"
+  # Perfil local por defecto (carga application-dev.yml con los modelos ICM de dev)
+  profiles:
+    active: dev
   datasource:
     url: "jdbc:h2:file:./data/icmtools;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE"
     driver-class-name: org.h2.Driver
@@ -10,11 +16,13 @@ spring:
     hibernate:
       ddl-auto: update
     open-in-view: false
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 102MB
 
 server:
   port: 8080
-  servlet:
-    context-path: /api
 
 PGSQL_CONNECTION: jdbc:postgresql://oxzposicmd01.postgres.database.azure.com:5432/icm?sslmode=require
 PGSQL_USERNAME: ffparher
@@ -131,3 +139,37 @@ springdoc:
     enabled: false
   swagger-ui:
     enabled: false
+
+icmtools:
+  # Conexion provisional a PostgreSQL (la pantalla Enfoque ya usa PGSQL_CONNECTION)
+  pgsql:
+    url: jdbc:postgresql://localhost:5432/icmtools
+    username: postgres
+    password: ""
+  # Conexion opcional a la base ICM origen de los catalogos (BulkInserts del legado).
+  # Si se deja vacia, la importacion de catalogos se omite con una advertencia.
+  icm:
+    url: ""
+    username: ""
+    password: ""
+    driver-class-name: ""
+  # Modelo usado cuando el usuario tiene modelo DEBUG
+  debug-model: femcoepdev
+  # Usuario de desarrollo mientras no exista el login (dejar email vacio para exigir sesion)
+  dev-user:
+    email: generico@oxxo.com
+    model: femcoepdev
+  # Correo de confirmacion provisional (la pantalla Enfoque ya usa PlantillaCorreo 12)
+  mail:
+    enabled: false
+    from: icmtools@localhost
+    # Destinatario adicional que siempre recibe el correo de confirmacion
+    to: dsuazo@exsoinf.com
+    subject: ICM Tools - Importacion de Enfoque
+    body: Se adjunta el resultado de la importacion de Enfoque.
+  # Mensajes por pantalla y clave (mismos del legado; {0}=total, {1}=invalidos)
+  messages:
+    enfoque:
+      sinimportacion: "No se encontraron registros por importar. Total: {0}. Invalidos: {1}."
+      cargaparcial: "Se realizo una carga parcial. Total: {0}. Invalidos: {1}."
+      cargacompleta: "Se realizo una carga exitosa. Total: {0}."

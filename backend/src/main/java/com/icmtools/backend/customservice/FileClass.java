@@ -109,7 +109,7 @@ public class FileClass {
         name = name.substring(name.lastIndexOf('/') + 1);
         int dot = name.lastIndexOf('.');
         String extension = dot >= 0 && dot < name.length() - 1
-                ? name.substring(dot).toLowerCase(Locale.ROOT) : "";
+                ? name.substring(dot).strip().toLowerCase(Locale.ROOT) : "";
 
         if (email == null || email.isBlank() || !email.equals(getSafeFileName(email))
                 || email.equals(".") || email.equals("..") || email.indexOf('/') >= 0

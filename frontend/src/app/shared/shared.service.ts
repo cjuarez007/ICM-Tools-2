@@ -3,16 +3,16 @@ import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable, firstValueFrom, map } from 'rxjs';
 import {
   CatalogOption,
-  ExcepcionesImportRequest,
+  EnfoqueImportRequest,
   FileCheckRequest,
+  FileValidationResponse,
   ImportResponse,
   ImportResult,
   PageConfig,
-  PersonnelDivisionResponse,
+  SharedPersonnelDivision,
   ValidateExcelRequest,
   FormStatus,
   ImportFormState,
-  FileValidationResponse,
 } from './shared.models';
 
 @Injectable({ providedIn: 'root' })
@@ -39,43 +39,38 @@ export class SharedService {
   }
 
   loadSocieties(): Observable<CatalogOption[]> {
-    return this.http.get<CatalogOption[]>('/api/shared/societies').pipe(
-      map((societies) =>
-        societies.map((society) => {
-          const value = society.Value ?? society.value;
-          const text = society.Text ?? society.text ?? society.label ?? '';
-          return { value, text, label: society.label ?? text };
-        }),
-      ),
-    );
+    return this.http
+      .get<{ IDSociety: string; Description: string }[]>('/shared/societies')
+      .pipe(
+        map((items) =>
+          (items ?? []).map((item) => ({
+            value: item.IDSociety,
+            text: item.Description,
+            label: item.Description,
+          })),
+        ),
+      );
   }
 
-  loadPersonnelDivisions(society: string): Observable<PersonnelDivisionResponse> {
-    const params = new HttpParams().set('Society', society);
-    return this.http.get<PersonnelDivisionResponse>('/api/shared/personneldivisions', { params });
+  loadPersonnelDivisions(society: string): Observable<SharedPersonnelDivision[]> {
+    const params = new HttpParams().set('society', society);
+    return this.http.get<SharedPersonnelDivision[]>('/shared/personneldivisions', { params });
   }
 
-  loadPersonnelDivisionsEx(society: string): Observable<PersonnelDivisionResponse> {
-    const params = new HttpParams().set('Society', society);
-    return this.http.get<PersonnelDivisionResponse>('/api/shared/personneldivisionsex', { params });
-  }
-
-  loadAllPersonnelDivisionsEx(society: string): Observable<PersonnelDivisionResponse> {
-    const params = new HttpParams().set('Society', society);
-    return this.http.get<PersonnelDivisionResponse>('/api/shared/allpersonneldivisionsex', { params });
-  }
-
-  checkFileExists(request: FileCheckRequest): Observable<{ d: boolean; m?: string }> {
+  checkFileExists(request: FileCheckRequest): Observable<FileValidationResponse> {
     this.courseFlag = true;
-    return this.http.post<{ d: boolean; m?: string }>('/api/files/checkexists', request);
+    return this.http.post<FileValidationResponse>('/api/files/checkexists', request);
   }
 
-  validateExcel(request: ValidateExcelRequest): Observable<{ d: boolean }> {
-    this.courseFlag = true;
-    return this.http.post<{ d: boolean }>('/api/files/validate', request);
+  uploadFile(file: File, fileType: string): Observable<{ d: boolean; m?: string }> {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('fileType', fileType);
+    return this.http.post<{ d: boolean; m?: string }>('/api/files/upload', form);
   }
 
   validateExcel(request: ValidateExcelRequest): Observable<FileValidationResponse> {
+    this.courseFlag = true;
     return this.http.post<FileValidationResponse>('/api/files/validate', request);
   }
 
@@ -84,12 +79,12 @@ export class SharedService {
     return this.http.post<ImportResponse>(apiUrl, {});
   }
 
-  getExcepcionesCsrfToken(): Observable<{ token: string }> {
-    return this.http.get<{ token: string }>('/api/excepciones/csrf');
+  getEnfoqueCsrfToken(): Observable<{ token: string }> {
+    return this.http.get<{ token: string }>('/api/enfoque/csrf');
   }
 
-  importarExcepciones(request: ExcepcionesImportRequest, token: string): Observable<ImportResponse> {
-    return this.http.post<ImportResponse>('/api/excepciones/insertar', request, {
+  importarEnfoque(request: EnfoqueImportRequest, token: string): Observable<ImportResponse> {
+    return this.http.post<ImportResponse>('/api/enfoque/insertar', request, {
       headers: { 'X-XSRF-Token': token },
     });
   }

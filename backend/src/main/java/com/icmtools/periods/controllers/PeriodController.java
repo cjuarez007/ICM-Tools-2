@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/periods")
+@RequestMapping("/api/periods")
 public class PeriodController {
 
     private final PeriodService periodService;
@@ -25,6 +25,6 @@ public class PeriodController {
 
     @GetMapping
     public PeriodsDto getPeriods() {
-        return periodService.getPeriods(icmProperties.femco());
+        return periodService.getPeriods(icmProperties.femcoep());
     }
 }
