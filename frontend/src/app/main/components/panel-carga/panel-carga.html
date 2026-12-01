@@ -1,6 +1,6 @@
 <section class="upload-panel" aria-labelledby="upload-panel-title">
   <header class="upload-panel__header">
-    <h1 id="upload-panel-title">Seleccione archivo a cargar (Opcional)</h1>
+    <h1 id="upload-panel-title">{{ titulo }}</h1>
   </header>
 
   <form class="upload-panel__body" [formGroup]="formulario" novalidate>
@@ -45,6 +45,7 @@
         class="file-input"
         type="file"
         accept=".csv,.xlsx"
+        [disabled]="cargando"
         (change)="onArchivoSeleccionado($event)"
       />
       <p class="file-restrictions">
@@ -64,6 +65,25 @@
   </form>
 
   <footer class="upload-panel__footer">
+    @if (mostrarProgreso) {
+      <div
+        class="progress"
+        role="progressbar"
+        [attr.aria-valuenow]="progreso"
+        aria-valuemin="0"
+        aria-valuemax="100"
+      >
+        <div
+          class="progress__bar"
+          [class.progress__bar--animada]="cargando && !progresoError"
+          [class.progress__bar--error]="progresoError"
+          [style.width.%]="progreso"
+        >
+          <span class="progress__texto">{{ estadoProgreso }} {{ progreso }}%</span>
+        </div>
+      </div>
+    }
+
     <button type="button" class="action-button download-button" (click)="descargarPlantilla()">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 3v12m0 0 5-5m-5 5-5-5M5 20h14"></path>
@@ -71,11 +91,11 @@
       <span>Descargar Plantilla</span>
     </button>
 
-    <button type="button" class="action-button import-button" (click)="iniciarImportacion()">
+    <button type="button" class="action-button import-button" [disabled]="cargando" (click)="iniciarImportacion()">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 16V4m0 0 5 5m-5-5-5 5M5 20h14"></path>
       </svg>
-      <span>Iniciar Importación</span>
+      <span>{{ cargando ? 'Procesando archivo...' : etiquetaImportar }}</span>
     </button>
   </footer>
 </section>

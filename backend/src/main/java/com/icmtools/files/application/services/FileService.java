@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+import org.springframework.web.multipart.MultipartFile;
 
 import jakarta.servlet.http.HttpSession;
 
@@ -46,6 +47,29 @@ public class FileService {
             @Value("${app.uploaded-files-dir:./data/UploadedFiles}") String uploadedFilesDirectory) {
         this.fileClass = fileClass;
         this.uploadRoot = Path.of(uploadedFilesDirectory).toAbsolutePath().normalize();
+    }
+
+    public Map<String, Object> upload(MultipartFile file, String fileType) throws IOException {
+        if (file == null || file.isEmpty()) {
+            return Map.of("d", false, "m", "No se recibió ningún archivo.");
+        }
+        String module = sanitizeModule(fileType);
+        if (module == null) {
+            return Map.of("d", false, "m", "Parámetros Módulo o Extensión no permitidos.");
+        }
+        int maxSizeMb = "Enfoque".equals(module) ? 100 : 10;
+        if (file.getSize() > maxSizeMb * 1024L * 1024L) {
+            return Map.of("d", false, "m", "El archivo supera el límite de " + maxSizeMb + " MB.");
+        }
+        String original = file.getOriginalFilename();
+        int dot = original == null ? -1 : original.lastIndexOf('.');
+        String extension = dot < 0 ? null : sanitizeExtension(original.substring(dot));
+        if (extension == null) {
+            return Map.of("d", false, "m", "Tipo de archivo inválido (Solo .xlsx y .csv).");
+        }
+        Path directory = uploadRoot.resolve(module).normalize();
+        fileClass.saveUploadedFile(file, directory.toString(), module);
+        return Map.of("d", true, "m", module + extension);
     }
 
     public Map<String, Object> checkExists(CheckFileRequest request) throws IOException {

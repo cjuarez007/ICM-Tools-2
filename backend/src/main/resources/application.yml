@@ -124,7 +124,7 @@ management:
 
 icm:
   base-url: https://api.cloud.varicent.com/api/v1
-  token: ${ICM_TOKEN}
+  token: icm-VQ1qp8Ls6dDwN+6aW2R+7+j4i3BzqMb64Bd6ygZB1Vs=
 
 springdoc:
   api-docs:

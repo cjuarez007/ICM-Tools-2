@@ -4,6 +4,11 @@ export interface CatalogOption {
   label?: string;
 }
 
+export interface FileValidationResponse {
+  d: boolean | string;
+  m?: string;
+}
+
 export interface PersonnelDivisionOption {
   PersonnelDivisionValue: string | number;
   PersonnelDivisionName: string;
@@ -51,6 +56,11 @@ export interface ImportResponse {
   r?: string;
   f?: string;
   m?: string;
+}
+
+export interface ExcepcionesImportRequest extends FileCheckRequest {
+  Society: string;
+  PersonnelDivision: string;
 }
 
 export type FormStatus = 'newfile' | 'processing' | 'error' | 'fail' | 'success' | 'partial';

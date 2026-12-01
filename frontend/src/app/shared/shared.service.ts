@@ -1,13 +1,15 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable, firstValueFrom } from 'rxjs';
+import { Observable, firstValueFrom, map } from 'rxjs';
 import {
   CatalogOption,
+  ExcepcionesImportRequest,
   FileCheckRequest,
   ImportResponse,
   PageConfig,
   PersonnelDivisionResponse,
   ValidateExcelRequest,
+  FileValidationResponse,
 } from './shared.models';
 
 @Injectable({ providedIn: 'root' })
@@ -28,7 +30,17 @@ export class SharedService {
   }
 
   loadSocieties(): Observable<CatalogOption[]> {
-    return this.http.get<CatalogOption[]>('/api/shared/societies');
+    // return this.http.get<CatalogOption[]>('/api/shared/societies');
+    return this.http
+      .get<{ IDSociety: string; Description: string }[]>('/api/shared/societies')
+      .pipe(
+        map((items) =>
+          (items ?? []).map((item) => ({
+            value: item.IDSociety,
+            text: item.Description,
+          })),
+        ),
+      );
   }
 
   loadPersonnelDivisions(society: string): Observable<PersonnelDivisionResponse> {
@@ -46,16 +58,33 @@ export class SharedService {
     return this.http.get<PersonnelDivisionResponse>('/api/shared/allpersonneldivisionsex', { params });
   }
 
-  checkFileExists(request: FileCheckRequest): Observable<{ d: boolean; m?: string }> {
-    return this.http.post<{ d: boolean; m?: string }>('/api/files/checkexists', request);
+  checkFileExists(request: FileCheckRequest): Observable<FileValidationResponse> {
+    return this.http.post<FileValidationResponse>('/api/files/checkexists', request);
   }
 
-  validateExcel(request: ValidateExcelRequest): Observable<{ d: boolean }> {
-    return this.http.post<{ d: boolean }>('/api/files/validate', request);
+  uploadFile(file: File, fileType: string): Observable<{ d: boolean; m?: string }> {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('fileType', fileType);
+    return this.http.post<{ d: boolean; m?: string }>('/api/files/upload', form);
+  }
+
+  validateExcel(request: ValidateExcelRequest): Observable<FileValidationResponse> {
+    return this.http.post<FileValidationResponse>('/api/files/validate', request);
   }
 
   insertData(apiUrl: string): Observable<ImportResponse> {
     return this.http.post<ImportResponse>(apiUrl, {});
+  }
+
+  getExcepcionesCsrfToken(): Observable<{ token: string }> {
+    return this.http.get<{ token: string }>('/api/excepciones/csrf');
+  }
+
+  importarExcepciones(request: ExcepcionesImportRequest, token: string): Observable<ImportResponse> {
+    return this.http.post<ImportResponse>('/api/excepciones/insertar', request, {
+      headers: { 'X-XSRF-Token': token },
+    });
   }
 
   deleteFile(filePath: string): Observable<void> {

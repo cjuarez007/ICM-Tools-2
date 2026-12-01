@@ -1,14 +1,32 @@
 package com.icmtools.backend.api;
 
 import com.fasterxml.jackson.annotation.JsonAlias;
+import com.icmtools.backend.api.ExcepcionesController.ConfirmExceptionsRequest;
 import com.icmtools.backend.api.ExcepcionesController.ExcepcionesIntegraciones.FalloIntegracion;
 import com.icmtools.backend.api.ExcepcionesController.ExcepcionesIntegraciones.Usuario;
+import com.icmtools.backend.appcode.User;
+import com.icmtools.backend.appcode.Log;
+import com.icmtools.backend.appcode.PlantillaCorreo;
+import com.icmtools.backend.config.IcmToolsProperties;
+import com.icmtools.backend.security.CsrfTokenValidator;
+import com.icmtools.backend.services.CatalogImportService;
+import com.icmtools.backend.services.ExcepcionesService;
+import com.icmtools.backend.services.MessageService;
+import com.icmtools.backend.services.SftpService;
+
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataAccessException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -23,8 +41,10 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.util.HtmlUtils;
 
 import java.math.BigDecimal;
+import java.nio.file.Path;
 import java.sql.Date;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
@@ -40,9 +60,10 @@ import static java.sql.Types.BIGINT;
 import static java.sql.Types.VARCHAR;
 
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/excepciones")
 public class ExcepcionesController {
-    private static final Logger LOG = LoggerFactory.getLogger(ExcepcionesController.class);
+    private static final String NOMBRE_PANTALLA = "Excepciones";
+    private static final Logger LOGGER = LoggerFactory.getLogger(ExcepcionesController.class);
     private static final String MODULO = "Excepciones";
     private static final String LOTE_SESION = "Excepciones.Lote";
     private static final String UPLOAD_LOG = "\"ICMToolsExceptionsUploadLog\"";
@@ -52,22 +73,71 @@ public class ExcepcionesController {
             "dd/MM/uuuu", "dd-MM-uuuu", "uuuu-MM-dd", "uuuu/MM/dd").stream()
             .map(formato -> DateTimeFormatter.ofPattern(formato, Locale.ROOT).withResolverStyle(ResolverStyle.STRICT))
             .toList();
+    /** Plantilla del correo de confirmacion de carga (misma del legado). */
+    private static final int PLANTILLA_CONFIRMACION = 12; //Ajustar
 
     private final JdbcTemplate jdbc;
     private final TransactionTemplate transaccion;
     private final Optional<ExcepcionesIntegraciones> integraciones;
+    private final CsrfTokenValidator csrfValidator;
+    private final IcmToolsProperties props;
+    private final FileControllerFunctions fileFunctions;
+    private final CatalogImportService catalogImport;
+    private final ExcepcionesService excepcionesService;
+    private final MessageService messageService;
+    private final Log log;
+    private final ObjectProvider<PlantillaCorreo> plantillas;
+    private final SftpService sftpService;
     private final int limiteIntentos;
 
-    public ExcepcionesController(JdbcTemplate jdbc, PlatformTransactionManager transactionManager,
+    public ExcepcionesController(@Qualifier("pgsqlJdbcTemplate") JdbcTemplate jdbc,
+                                 PlatformTransactionManager transactionManager,
                                  Optional<ExcepcionesIntegraciones> integraciones,
-                                 @Value("${icmtools.excepciones.attempt-limit:3}") int limiteIntentos) {
+                                 CsrfTokenValidator csrfValidator,
+                                 IcmToolsProperties props,
+                                 FileControllerFunctions fileFunctions,
+                                 CatalogImportService catalogImport,
+                                 @Value("${icmtools.excepciones.attempt-limit:3}") int limiteIntentos,
+                                 ExcepcionesService excepcionesService,
+                                 MessageService messageService,
+                                 Log log,
+                                 ObjectProvider<PlantillaCorreo> plantillas,
+                                 SftpService sftpService) {
         this.jdbc = jdbc;
         this.transaccion = new TransactionTemplate(transactionManager);
+        this.csrfValidator = csrfValidator;
         this.integraciones = integraciones;
         this.limiteIntentos = limiteIntentos;
+        this.props = props;
+        this.fileFunctions = fileFunctions;
+        this.catalogImport = catalogImport;
+        this.excepcionesService = excepcionesService;
+        this.messageService = messageService;
+        this.log = log;
+        this.plantillas = plantillas;
+        this.sftpService = sftpService;
     }
 
-    @GetMapping("/Excepciones")
+    public record ConfirmExceptionsRequest(
+            String FileType,
+            String Extension,
+            String Society,
+            String PersonnelDivision
+    ) {}
+
+    @GetMapping("/csrf")
+    public ResponseEntity<Map<String, String>> csrf(HttpServletRequest request, HttpServletResponse response,
+                                                     HttpSession session) {
+        String token = csrfValidator.tokenForSession(session);
+        ResponseCookie cookie = ResponseCookie.from(CsrfTokenValidator.COOKIE_NAME, token)
+                .httpOnly(true).secure(request.isSecure()).sameSite("Lax").path("/").build();
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .body(Map.of("token", token));
+    }
+
+    @GetMapping("/Test")
     public Map<String, Object> health() {
         return Map.of(
                 "Module", "Exceptions",
@@ -76,13 +146,148 @@ public class ExcepcionesController {
         );
     }
 
+    @PostMapping("/insertar")
+    public ResponseEntity<?> insertar(@RequestBody ConfirmExceptionsRequest request,
+                                      HttpServletRequest httpRequest,
+                                      HttpSession session) {
+        User user = currentUser(session);
+        if (user == null) {
+            return ResponseEntity.badRequest().body("Session Expired or User Not Authenticated");
+        }
+        try {
+            if (!csrfValidator.isValid(httpRequest)) {
+                return ResponseEntity.badRequest().body("Token de Seguridad Inválido");
+            }
+
+            String safeFileType = snitize_Texto(request.FileType());
+            String safeExtension = snitize_Texto(request.Extension());
+            String personnelDivision = snitize_Texto(request.PersonnelDivision());
+            String society = snitize_Texto(request.Society());
+
+            if (personnelDivision == null || personnelDivision.isBlank()) {
+                personnelDivision = "-1";
+            }
+            if (society == null || society.isBlank()) {
+                society = "-1";
+            }
+
+            Object[][] excelArray = fileFunctions.getExcelArray(safeFileType, safeExtension);
+            int countCorrectos = 0;
+            int countIncorrectos = 0;
+            List<Map<String, Object>> registrosInvalidos = List.of();
+
+            catalogImport.importarCatalogosEnfoque(getModel(user));
+
+            if (excelArray != null) {
+                String fileDataJson = excepcionesService.procesarExcelEnfoque(excelArray);
+                countCorrectos = excepcionesService.ejecutarValidaciones(
+                        user.getEmail(), getModel(user), LocalDateTime.now(),
+                        society, personnelDivision, fileDataJson);
+                registrosInvalidos = excepcionesService.registrosInvalidos();
+                countIncorrectos = registrosInvalidos.size();
+            }
+
+            String filePath = countIncorrectos > 0
+                    ? fileFunctions.buildXlsx(registrosInvalidos, NOMBRE_PANTALLA)
+                    : "";
+
+            int codigoRespuesta;
+            String mensaje;
+            int cantidadTotal = countCorrectos + countIncorrectos;
+
+            if (cantidadTotal == 0) {
+                codigoRespuesta = 0;
+                mensaje = messageService.getMessage(NOMBRE_PANTALLA, "SinImportacion");
+                log.insertLog(NOMBRE_PANTALLA, "Insertar",
+                        "No se encontraron registros por importar");
+            } else if (countIncorrectos == cantidadTotal) {
+                codigoRespuesta = 0;
+                mensaje = messageService.getMessage(NOMBRE_PANTALLA, "SinImportacion", cantidadTotal, countIncorrectos);
+                log.insertLog(NOMBRE_PANTALLA, "Insertar",
+                        "No se encontraron registros válidos por importar. Inválidos: " + cantidadTotal);
+            } else if (countIncorrectos > 0) {
+                codigoRespuesta = 2;
+                mensaje = messageService.getMessage(NOMBRE_PANTALLA, "CargaParcial", cantidadTotal, countIncorrectos);
+                sendSuccessResponse(user);
+                sendSftp(safeFileType, safeExtension);
+                log.insertLog(NOMBRE_PANTALLA, "Insertar",
+                        "Se realizó una carga parcial. Enviados: " + cantidadTotal
+                                + ". Insertados: " + countCorrectos
+                                + ". Inválidos: " + countIncorrectos);
+            } else {
+                codigoRespuesta = 1;
+                mensaje = messageService.getMessage(NOMBRE_PANTALLA, "CargaCompleta", cantidadTotal);
+                sendSuccessResponse(user);
+                sendSftp(safeFileType, safeExtension);
+                log.insertLog(NOMBRE_PANTALLA, "Insertar",
+                        "Se realizó una carga exitosa. Insertados: " + cantidadTotal);
+            }
+
+            return ResponseEntity.ok(Map.of("d", codigoRespuesta, "f", filePath, "r", mensaje));
+
+        } catch (Exception ex) {
+            registrarError(ex);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", String.valueOf(ex.getMessage())));
+        }
+    }
+
+    /** Modelo del usuario; si es DEBUG regresa el modelo por defecto configurado. */
+    private String getModel(User user) {
+        if ("DEBUG".equals(user.getModel())) {
+            return props.getDebugModel();
+        }
+        return user.getModel();
+    }
+
+    /** Usuario de la sesion HTTP; mientras no exista login, permite el usuario de desarrollo configurado. */
+    private User currentUser(HttpSession session) {
+        Object attribute = session.getAttribute("User");
+        if (attribute instanceof User user) {
+            return user;
+        }
+        String devEmail = props.getDevUser().getEmail();
+        if (devEmail != null && !devEmail.isBlank()) {
+            User devUser = new User();
+            devUser.setEmail(devEmail);
+            devUser.setModel(props.getDevUser().getModel());
+            devUser.setAuthenticated(true);
+            // Se guarda en sesion para que Log registre la actividad con este usuario.
+            session.setAttribute("User", devUser);
+            return devUser;
+        }
+        return null;
+    }
+
+    /** Envia el archivo cargado por SFTP (EnvioPGPClass del legado). */
+    private void sendSftp(String fileType, String extension) throws Exception {
+        Path archivo = fileFunctions.findUploadedFile(fileType, extension);
+        if (archivo != null) {
+            sftpService.enviar(archivo);
+        }
+    }
+
+    /** Registra y notifica el error sin interrumpir la respuesta al cliente. */
+    private void registrarError(Exception ex) {
+        try {
+            log.insertLog(NOMBRE_PANTALLA, "Insertar", String.valueOf(ex.getMessage()));
+        } catch (Exception logError) {
+            LOGGER.error("No se pudo registrar el error en el log de actividad", logError);
+        }
+        try {
+            log.notificacionError(ex, NOMBRE_PANTALLA);
+        } catch (Exception notificationError) {
+            LOGGER.error("No se pudo enviar la notificación de error", notificationError);
+        }
+    }
+
     // Compatibilidad con el endpoint legado, que no consulta catalogos.
-    @PostMapping("/excepciones/validacatalogo")
+    @PostMapping("/validacatalogo")
     public Map<String, Boolean> validaCatalogos() {
         return Map.of("d", true);
     }
 
-    @PostMapping("/excepciones/configuracion/exceptionconfig")
+    @PostMapping("/configuracion/exceptionconfig")
     public Map<String, Object> listExceptionsConfiguration(@RequestBody ConfigRequest datos, HttpServletRequest request) {
         Usuario usuario = usuario(request);
         String modelo = usuario.modeloIcm();
@@ -106,7 +311,7 @@ public class ExcepcionesController {
         return respuesta(filas.isEmpty() ? false : tablaConfiguracion(filas));
     }
 
-    @PostMapping("/excepciones/SelectExceptionsHistory")
+    @PostMapping("/SelectExceptionsHistory")
     public Map<String, Object> selectExceptionsHistory(@RequestBody HistorialRequest datos, HttpServletRequest request) {
         Usuario usuario = usuario(request);
         String modelo = usuario.modeloIcm();
@@ -127,7 +332,7 @@ public class ExcepcionesController {
         return respuesta(filas.isEmpty() ? false : tablaHistorial(filas));
     }
 
-    @PostMapping("/excepciones/SelectExceptionsHistoryDetails")
+    @PostMapping("/SelectExceptionsHistoryDetails")
     public Map<String, Object> selectExceptionsHistoryDetails(@RequestBody DetalleRequest datos,
                                                                HttpServletRequest request) {
         Usuario usuario = usuario(request);
@@ -144,7 +349,7 @@ public class ExcepcionesController {
         return respuesta(filas.isEmpty() ? false : tablaDetalle(filas, false));
     }
 
-    @PostMapping("/excepciones/InsertInfoBD")
+    @PostMapping("/InsertInfoBD")
     public Map<String, Object> insertInfoBD(@RequestBody ImportarRequest datos, HttpServletRequest request) {
         exigirCsrf(request);
         Usuario usuario = usuario(request);
@@ -246,6 +451,18 @@ public class ExcepcionesController {
         }
     }
 
+    public String snitize_Texto(String value) {
+        if (value == null) {
+            return null;
+        }
+        String clean = value
+                .replaceAll("<[^>]*>", "")
+                .replaceAll("[\\p{Cntrl}]", "")
+                .replaceAll("[<>\"'`;\\\\]", "")
+                .trim();
+        return clean;
+    }
+
     private long importar(Usuario usuario, String sociedad, String division, String periodo, List<FilaExcel> filas) {
         return transaccion.execute(estado -> {
             // Serializa la asignacion MAX + 1 mientras no exista una secuencia para los lotes.
@@ -283,9 +500,38 @@ public class ExcepcionesController {
 
     private void exigirCsrf(HttpServletRequest request) {
         if (integraciones.isEmpty() || !integraciones.get().csrfValido(request)) {
-            LOG.warn("Solicitud de excepciones rechazada por CSRF");
+            LOGGER.warn("Solicitud de excepciones rechazada por CSRF");
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
+    }
+
+    /**
+     * Envia el correo de confirmacion (PlantillaCorreo 12) con el Excel de
+     * Enfoque_InformacionCorreo adjunto. Si el envio falla, la carga continua
+     * y el incidente queda registrado.
+     */
+    private void sendSuccessResponse(User user) {
+        try {
+            List<Map<String, Object>> informacion = excepcionesService.informacionCorreo();
+            String archivoXlsx = fileFunctions.buildXlsx(informacion, NOMBRE_PANTALLA);
+            PlantillaCorreo correo = plantillas.getObject();
+            correo.setDestinatarios(user.getEmail());
+            correo.setArchivoAdjunto(archivoXlsx);
+            correo.enviar(PLANTILLA_CONFIRMACION);
+        } catch (Exception ex) {
+            registrarFalloCorreo(ex);
+        }
+    }
+
+     /** Registra en el log de la aplicacion que no se pudo enviar el correo de confirmacion. */
+    private void registrarFalloCorreo(Exception ex) {
+        try {
+            log.insertApplicationLog(NOMBRE_PANTALLA, "EnvioCorreo", "Error",
+                    "No se pudo enviar el correo de confirmación: " + ex.getMessage());
+        } catch (Exception logError) {
+            LOGGER.error("No se pudo registrar el fallo del correo de confirmación", logError);
+        }
+        LOGGER.warn("Correo de confirmación de Enfoque no enviado: {}", ex.getMessage());
     }
 
     private String catalogo(String modelo, String tabla, String identificador) {
@@ -304,20 +550,20 @@ public class ExcepcionesController {
         try {
             accion.run();
         } catch (FalloIntegracion | DataAccessException e) {
-            LOG.error("No se pudo completar la limpieza de una carga fallida: {}", e.getClass().getSimpleName());
+            LOGGER.error("No se pudo completar la limpieza de una carga fallida: {}", e.getClass().getSimpleName());
         }
     }
 
     @ExceptionHandler({DataAccessException.class, FalloIntegracion.class})
     ResponseEntity<Map<String, String>> errorDeOperacion(RuntimeException e) {
         // TODO: Conectar las notificaciones de Log sin exponer datos de nomina ni parametros.
-        LOG.error("Fallo en el modulo de excepciones: {}", e.getClass().getSimpleName());
+        LOGGER.error("Fallo en el modulo de excepciones: {}", e.getClass().getSimpleName());
         return ResponseEntity.internalServerError().body(Map.of("Message", "Error en el modulo de excepciones"));
     }
 
     @ExceptionHandler(ExcelInvalido.class)
     ResponseEntity<Map<String, String>> excelInvalido() {
-        LOG.warn("Se rechazo un Excel de excepciones con filas invalidas");
+        LOGGER.warn("Se rechazo un Excel de excepciones con filas invalidas");
         return ResponseEntity.badRequest().body(Map.of("Message", "El Excel contiene filas invalidas"));
     }
 
@@ -327,7 +573,7 @@ public class ExcepcionesController {
     }
 
     private static SolicitudInvalida solicitudInvalida(String motivo) {
-        LOG.warn("Solicitud de excepciones rechazada: {}", motivo);
+        LOGGER.warn("Solicitud de excepciones rechazada: {}", motivo);
         return new SolicitudInvalida(motivo);
     }
 

@@ -25,17 +25,33 @@ public class SociedadController {
 
     @GetMapping
     public List<SociedadDto> getSocieties(
-            @RequestParam String email,  @RequestParam String model) {
+            @RequestParam(required = false) String email,  @RequestParam(required = false) String model) {
 
-        if (email.isBlank() || model.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Los parámetros email y model son obligatorios."
-            );
-        }
+        // if (email.isBlank() || model.isBlank()) {
+        //     throw new IllegalArgumentException(
+        //             "Los parámetros email y model son obligatorios."
+        //     );
+        // }
+        // Mientras no exista login, se usan el usuario y modelo configurados
+        String effectiveEmail = (email == null || email.isBlank())
+                ? "generico@oxxo.com"
+                : email;
+        String effectiveModel = (model == null || model.isBlank())
+                ? "femcoepdev"
+                : model;
 
-        String normalizedEmail = email.toLowerCase(Locale.ROOT);
-        String normalizedModel = model.toLowerCase(Locale.ROOT);
+        System.out.println("Email: " + email + ", Model: " + model);
 
+        // String normalizedEmail = email.toLowerCase(Locale.ROOT);
+        // String normalizedModel = model.toLowerCase(Locale.ROOT);
+
+        String normalizedEmail = effectiveEmail.toLowerCase(Locale.ROOT);
+        String normalizedModel = effectiveModel.toLowerCase(Locale.ROOT);
+
+        // return sociedadService.getSocietiesExternalTables(
+        //         effectiveEmail,
+        //         effectiveModel
+        // );
         return sociedadService.getSocietiesExternalTables(
                 normalizedEmail,
                 normalizedModel

@@ -21,19 +21,43 @@ public class PersonalDivisionController {
 
     @GetMapping
     public List<PersonalDivisionDto> getPersonnelDivisions(
-            @RequestParam String email,
-            @RequestParam String model,
-            @RequestParam String society) {
+            @RequestParam(required = false) String email,
+            @RequestParam(required = false) String model,
+            @RequestParam("Society") String society) {
 
-        if (email.isBlank() || model.isBlank() || society.isBlank()) {
+        // if (email.isBlank() || model.isBlank() || society.isBlank()) {
+        //     throw new IllegalArgumentException(
+        //             "Los parámetros email, model y society son obligatorios."
+        //     );
+        // }
+
+        if (society == null || society.isBlank()) {
             throw new IllegalArgumentException(
-                    "Los parámetros email, model y society son obligatorios."
+                    "El parámetro Society es obligatorio."
             );
         }
 
+        // Mientras no exista login, se usan el usuario y modelo configurados
+        String effectiveEmail = (email == null || email.isBlank())
+                ? "generico@oxxo.com"
+                : email;
+        String effectiveModel = (model == null || model.isBlank())
+                ? "femcoepdev"
+                : model;
+
+        if (effectiveEmail == null || effectiveEmail.isBlank()
+                || effectiveModel == null || effectiveModel.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Los parámetros email y model son obligatorios."
+            );
+        }
+
+        String normalizedEmail = effectiveEmail.toLowerCase(Locale.ROOT);
+        String normalizedModel = effectiveModel.toLowerCase(Locale.ROOT);
+
         return personalDivisionService.getPersonnelDExternalTables(
-                email,
-                model.toLowerCase(Locale.ROOT),
+                normalizedEmail,
+                normalizedModel,
                 society
         );
     }

@@ -4,5 +4,29 @@
   [etiquetaArchivo]="etiquetaArchivo"
   [mostrarTercerFiltro]="true"
   [etiquetaTercerFiltro]="etiquetaTercerFiltro"
-  [tercerFiltroOpciones]="tercerFiltroOpciones">
+  [tercerFiltroOpciones]="tercerFiltroOpciones"
+  [sociedades]="sociedades()"
+  [divisiones]="divisiones()"
+  [limiteMb]="100"
+  [mostrarTercerFiltro]="false"
+  [cargando]="cargando()"
+  [mostrarProgreso]="mostrarProgreso()"
+  [progreso]="progreso()"
+  [estadoProgreso]="estadoProgreso()"
+  [progresoError]="error()"
+  (sociedadChange)="cambioSociedad($event)"
+  (divisionChange)="cambioDivision($event)"
+  (archivoChange)="limpiarResultado()"
+  (importar)="subirArchivo($event)">
 </component-panel-carga>
+@if (mensaje()) {
+  <div class="resultado" [class.resultado--error]="error()" [attr.role]="error() ? 'alert' : 'status'">
+    <p>{{ mensaje() }}</p>
+    @if (detalles()) {
+      <div [innerHTML]="detalles()"></div>
+    }
+    @if (archivoResultado()) {
+      <button type="button" (click)="descargarResultado()">Descargar registros inválidos</button>
+    }
+  </div>
+}

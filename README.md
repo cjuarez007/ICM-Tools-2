@@ -78,6 +78,11 @@ La configuración se distribuye de la siguiente manera:
 -   `application-qa.yml`: configuración específica de calidad.
 -   `application-prd.yml`: configuración específica de producción.
 
+La configuración base de JPA usa H2 y guarda la base en
+`./data/icmtools.mv.db`, relativo al directorio desde donde se inicia el
+backend. Para usar la base local existente, inicia la aplicación desde
+`backend`. Maven incluye el controlador H2 en tiempo de ejecución.
+
 El perfil activo determina los valores específicos que utilizará la
 aplicación, incluyendo el modelo de ICM correspondiente al ambiente.
 

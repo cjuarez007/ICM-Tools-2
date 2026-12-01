@@ -16,7 +16,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -31,6 +33,12 @@ public class FileController {
 
     public FileController(FileService fileService) {
         this.fileService = fileService;
+    }
+
+    @PostMapping("/upload")
+    public Map<String, Object> upload(@RequestPart("file") MultipartFile file,
+                                      @RequestParam("fileType") String fileType) throws IOException {
+        return fileService.upload(file, fileType);
     }
 
     @PostMapping("/validate")

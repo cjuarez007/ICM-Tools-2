@@ -34,9 +34,16 @@ export class PanelCarga implements OnChanges, OnDestroy {
   @Input() divisiones: PanelCargaOption[] = [];
   @Input() limiteMb = 10;
   @Input() plantilla: string | null = null;
+  @Input() titulo = 'Seleccione archivo a cargar (Opcional)';
   @Input() etiquetaSociedad = 'Sociedad';
   @Input() etiquetaDivision = 'División de Personal';
   @Input() etiquetaArchivo = 'Archivo';
+  @Input() etiquetaImportar = 'Iniciar Importación';
+  @Input() cargando = false;
+  @Input() mostrarProgreso = false;
+  @Input() progreso = 0;
+  @Input() estadoProgreso = '';
+  @Input() progresoError = false;
   @Input() mostrarTercerFiltro = false;
   @Input() etiquetaTercerFiltro = 'Filtro adicional';
   @Input() tercerFiltroOpciones: PanelCargaOption[] = [];
@@ -51,6 +58,7 @@ export class PanelCarga implements OnChanges, OnDestroy {
   @Output() divisionChange = new EventEmitter<string | number | null>();
   @Output() tercerFiltroChange = new EventEmitter<string | number | null>();
   @Output() importar = new EventEmitter<File>();
+  @Output() archivoChange = new EventEmitter<void>();
 
   readonly formulario: FormGroup<{
     sociedad: FormControl<string | number | null>;
@@ -108,6 +116,7 @@ export class PanelCarga implements OnChanges, OnDestroy {
       .subscribe(() => this.actualizarPlantillaPorRuta());
 
     this.formulario.controls.sociedad.valueChanges.subscribe((value) => {
+      this.formulario.controls.division.setValue(null);
       this.sociedadChange.emit(value);
     });
 
@@ -158,6 +167,7 @@ export class PanelCarga implements OnChanges, OnDestroy {
   }
 
   onArchivoSeleccionado(event: Event): void {
+    this.archivoChange.emit();
     const input = event.target as HTMLInputElement;
     const archivo = input.files?.item(0) ?? null;
 
