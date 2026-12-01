@@ -68,4 +68,7 @@ public class CustomService {
                 normalizedModel,
                 society);
     }
+
+    // TODO: Integracion de autenticacion pendiente. El email recibido aun puede venir
+    // temporalmente por parametro o desde la sesion; no es una fuente final autenticada.
 }

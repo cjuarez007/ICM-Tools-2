@@ -636,4 +636,7 @@ public class FileService {
                 .replace("\"", "&quot;")
                 .replace("'", "&#39;");
     }
+
+    // TODO: Integracion de autenticacion pendiente. La resolucion del email desde la
+    // sesion "User" es temporal y debe ser sustituida por el usuario autenticado oficial.
 }

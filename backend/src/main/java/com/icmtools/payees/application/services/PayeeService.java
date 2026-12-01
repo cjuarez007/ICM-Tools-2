@@ -44,4 +44,7 @@ public class PayeeService {
                 .findFirst()
                 .map(PayeeDto::PayeeID_);
     }
+
+    // TODO: Integracion de autenticacion pendiente. El email recibido es temporal hasta
+    // que exista una fuente oficial de usuario autenticado.
 }
