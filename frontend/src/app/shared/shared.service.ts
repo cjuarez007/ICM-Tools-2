@@ -13,6 +13,7 @@ import {
   ValidateExcelRequest,
   FormStatus,
   ImportFormState,
+  ExcepcionesImportRequest,
 } from './shared.models';
 
 @Injectable({ providedIn: 'root' })
@@ -83,8 +84,18 @@ export class SharedService {
     return this.http.get<{ token: string }>('/api/enfoque/csrf');
   }
 
+  getExcepcionesCsrfToken(): Observable<{ token: string }> {
+    return this.http.get<{ token: string }>('/api/excepciones/csrf');
+  }
+
   importarEnfoque(request: EnfoqueImportRequest, token: string): Observable<ImportResponse> {
     return this.http.post<ImportResponse>('/api/enfoque/insertar', request, {
+      headers: { 'X-XSRF-Token': token },
+    });
+  }
+
+  importarExcepciones(request: ExcepcionesImportRequest, token: string): Observable<ImportResponse> {
+    return this.http.post<ImportResponse>('/api/excepciones/insertar', request, {
       headers: { 'X-XSRF-Token': token },
     });
   }

@@ -30,7 +30,7 @@ import com.icmtools.backend.config.PostgresConnectionFactory;
 @Service
 public class EnfoqueService {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(EnfoqueService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(ExceptionsService.class);
 
     private static final List<DateTimeFormatter> DATE_FORMATS = List.of(
             DateTimeFormatter.ofPattern("dd/MM/uuuu", Locale.ROOT).withResolverStyle(ResolverStyle.STRICT),

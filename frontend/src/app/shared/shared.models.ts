@@ -65,6 +65,11 @@ export interface EnfoqueImportRequest extends FileCheckRequest {
   PersonnelDivision: string;
 }
 
+export interface ExcepcionesImportRequest extends FileCheckRequest {
+  Society: string;
+  PersonnelDivision: string;
+}
+
 export type FormStatus = 'newfile' | 'processing' | 'error' | 'fail' | 'success' | 'partial';
 
 export interface FileValidationResult {

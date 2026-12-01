@@ -26,7 +26,7 @@ import com.icmtools.backend.appcode.User;
 import com.icmtools.backend.config.IcmToolsProperties;
 import com.icmtools.backend.customservice.EnvioPGPClass;
 import com.icmtools.backend.security.CsrfTokenValidator;
-import com.icmtools.backend.services.EnfoqueService;
+import com.icmtools.backend.services.ExceptionsService;
 import com.icmtools.backend.services.MessageService;
 import com.icmtools.backend.services.SanitizationService;
 
@@ -50,7 +50,7 @@ public class EnfoqueController {
     private final CsrfTokenValidator csrfValidator;
     private final SanitizationService sanitization;
     private final FileControllerFunctions fileFunctions;
-    private final EnfoqueService enfoqueService;
+    private final ExceptionsService enfoqueService;
     private final MessageService messageService;
     private final Log log;
     private final ObjectProvider<PlantillaCorreo> plantillas;
@@ -59,7 +59,7 @@ public class EnfoqueController {
     public EnfoqueController(IcmToolsProperties props,
                              CsrfTokenValidator csrfValidator,
                              SanitizationService sanitization,
-                             EnfoqueService enfoqueService,
+                             ExceptionsService enfoqueService,
                              MessageService messageService,
                              Log log,
                              ObjectProvider<PlantillaCorreo> plantillas,

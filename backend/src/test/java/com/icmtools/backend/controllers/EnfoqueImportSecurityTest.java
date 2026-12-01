@@ -25,7 +25,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import com.icmtools.backend.appcode.Log;
 import com.icmtools.backend.config.IcmToolsProperties;
 import com.icmtools.backend.security.CsrfTokenValidator;
-import com.icmtools.backend.services.EnfoqueService;
+import com.icmtools.backend.services.ExceptionsService;
 import com.icmtools.backend.services.MessageService;
 import com.icmtools.backend.services.SanitizationService;
 
@@ -40,7 +40,7 @@ class EnfoqueImportSecurityTest {
         IcmToolsProperties props = new IcmToolsProperties();
         props.getDevUser().setEmail("user@example.test");
         CsrfTokenValidator csrf = new CsrfTokenValidator();
-        EnfoqueService enfoque = mock(EnfoqueService.class);
+        ExceptionsService enfoque = mock(ExceptionsService.class);
         Path directory = Files.createDirectory(root.resolve("Enfoque"));
         Files.writeString(directory.resolve("Enfoque.csv"),
                 "IDStore,Date,Value\nTienda,28/02/2025,Cliente\n");
