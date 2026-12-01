@@ -218,12 +218,25 @@ public class EnfoqueController {
             List<Map<String, Object>> informacion = enfoqueService.informacionCorreo();
             String archivoXlsx = fileFunctions.buildXlsx(informacion, NOMBRE_PANTALLA);
             PlantillaCorreo correo = plantillas.getObject();
-            correo.setDestinatarios(user.getEmail());
+            correo.setDestinatarios(destinatariosConfirmacion(user));
             correo.setArchivoAdjunto(archivoXlsx);
             correo.enviar(PLANTILLA_CONFIRMACION);
         } catch (Exception ex) {
             registrarFalloCorreo(ex);
         }
+    }
+
+    /** Destinatarios del correo de confirmacion: usuario de la carga mas el adicional configurado. */
+    private String destinatariosConfirmacion(User user) {
+        String destinatarios = user.getEmail();
+        String adicional = props.getMail().getTo();
+        if (adicional == null || adicional.isBlank()) {
+            return destinatarios;
+        }
+        if (destinatarios == null || destinatarios.isBlank()) {
+            return adicional;
+        }
+        return destinatarios + ";" + adicional;
     }
 
     /** Registra en el log de la aplicacion que no se pudo enviar el correo de confirmacion. */

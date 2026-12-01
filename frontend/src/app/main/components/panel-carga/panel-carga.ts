@@ -1,12 +1,16 @@
 import {
   Component,
+  DestroyRef,
   EventEmitter,
+  inject,
   Input,
   OnChanges,
   OnDestroy,
+  OnInit,
   Output,
   SimpleChanges,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   FormBuilder,
@@ -17,6 +21,7 @@ import {
 } from '@angular/forms';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, Subscription } from 'rxjs';
+import { SharedService } from '../../../shared/shared.service';
 
 export interface PanelCargaOption {
   value: string | number;
@@ -29,7 +34,14 @@ export interface PanelCargaOption {
   styleUrl: './panel-carga.css',
   templateUrl: './panel-carga.html',
 })
-export class PanelCarga implements OnChanges, OnDestroy {
+export class PanelCarga implements OnChanges, OnDestroy, OnInit {
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly shared = inject(SharedService);
+
+  // Indican si la página contenedora provee los catálogos mediante bindings.
+  private sociedadesProvistas = false;
+  private divisionesProvistas = false;
+
   @Input() sociedades: PanelCargaOption[] = [];
   @Input() divisiones: PanelCargaOption[] = [];
   @Input() limiteMb = 10;
@@ -118,6 +130,7 @@ export class PanelCarga implements OnChanges, OnDestroy {
     this.formulario.controls.sociedad.valueChanges.subscribe((value) => {
       this.formulario.controls.division.setValue(null);
       this.sociedadChange.emit(value);
+      this.cargarDivisiones(value);
     });
 
     this.formulario.controls.division.valueChanges.subscribe((value) => {
@@ -132,6 +145,14 @@ export class PanelCarga implements OnChanges, OnDestroy {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (changes['sociedades']) {
+      this.sociedadesProvistas = true;
+    }
+
+    if (changes['divisiones']) {
+      this.divisionesProvistas = true;
+    }
+
     if (changes['plantilla']) {
       this.actualizarPlantillaPorRuta();
     }
@@ -145,8 +166,55 @@ export class PanelCarga implements OnChanges, OnDestroy {
     }
   }
 
+  ngOnInit(): void {
+    // Si la página no provee las sociedades, el panel las carga por sí mismo.
+    if (!this.sociedadesProvistas) {
+      this.shared
+        .loadSocieties()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (opciones) => {
+            this.sociedades = opciones.map((opcion) => ({
+              value: opcion.value,
+              label: opcion.text,
+            }));
+          },
+          error: () => {
+            this.sociedades = [];
+          },
+        });
+    }
+  }
+
   ngOnDestroy(): void {
     this.routerSubscription.unsubscribe();
+  }
+
+  private cargarDivisiones(sociedad: string | number | null): void {
+    if (this.divisionesProvistas) {
+      return;
+    }
+
+    this.divisiones = [];
+
+    if (sociedad === null || sociedad === '') {
+      return;
+    }
+
+    this.shared
+      .loadPersonnelDivisions(String(sociedad))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (divisiones) => {
+          this.divisiones = divisiones.map((division) => ({
+            value: division.personalDivision,
+            label: division.description,
+          }));
+        },
+        error: () => {
+          this.divisiones = [];
+        },
+      });
   }
 
   private actualizarPlantillaPorRuta(): void {

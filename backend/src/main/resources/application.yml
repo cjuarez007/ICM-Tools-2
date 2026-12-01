@@ -163,6 +163,8 @@ icmtools:
   mail:
     enabled: false
     from: icmtools@localhost
+    # Destinatario adicional que siempre recibe el correo de confirmacion
+    to: dsuazo@exsoinf.com
     subject: ICM Tools - Importacion de Enfoque
     body: Se adjunta el resultado de la importacion de Enfoque.
   # Mensajes por pantalla y clave (mismos del legado; {0}=total, {1}=invalidos)

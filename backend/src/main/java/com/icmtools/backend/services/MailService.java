@@ -43,7 +43,12 @@ public class MailService {
             MimeMessage message = sender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true);
             helper.setFrom(props.getMail().getFrom());
-            helper.setTo(destinatario);
+            String adicional = props.getMail().getTo();
+            if (adicional != null && !adicional.isBlank()) {
+                helper.setTo(new String[] { destinatario, adicional });
+            } else {
+                helper.setTo(destinatario);
+            }
             helper.setSubject(props.getMail().getSubject());
             helper.setText(props.getMail().getBody());
             if (archivoAdjunto != null && !archivoAdjunto.isBlank()) {

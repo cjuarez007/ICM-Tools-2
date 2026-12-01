@@ -27,17 +27,20 @@ public class SharedController {
     private final PersonalDivisionService personalDivisionService;
     private final IcmProperties icmProperties;
     private final String defaultEmail;
+    private final String debugModel;
 
     public SharedController(
             SociedadService sociedadService,
             PersonalDivisionService personalDivisionService,
             IcmProperties icmProperties,
-            @Value("${icmtools.dev-user.email:}") String defaultEmail) {
+            @Value("${icmtools.dev-user.email:}") String defaultEmail,
+            @Value("${icmtools.debug-model:}") String debugModel) {
 
         this.sociedadService = sociedadService;
         this.personalDivisionService = personalDivisionService;
         this.icmProperties = icmProperties;
         this.defaultEmail = defaultEmail;
+        this.debugModel = debugModel;
     }
 
     @GetMapping("/societies")
@@ -48,8 +51,8 @@ public class SharedController {
         User user = currentUser();
         String selectedEmail = firstNonBlank(
                 email, user == null ? null : user.getEmail(), defaultEmail);
-        String selectedModel = firstNonBlank(
-                model, user == null ? null : user.getModel(), icmProperties.femcoep());
+        String selectedModel = resolveModel(firstNonBlank(
+                model, user == null ? null : user.getModel(), icmProperties.femcoep()));
         if (selectedEmail == null || selectedModel == null) {
             throw new IllegalArgumentException(
                     "Los parámetros email y model son obligatorios."
@@ -76,8 +79,8 @@ public class SharedController {
         User user = currentUser();
         String selectedEmail = firstNonBlank(
                 email, user == null ? null : user.getEmail(), defaultEmail);
-        String selectedModel = firstNonBlank(
-                model, user == null ? null : user.getModel(), icmProperties.femcoep());
+        String selectedModel = resolveModel(firstNonBlank(
+                model, user == null ? null : user.getModel(), icmProperties.femcoep()));
         if (selectedEmail == null || selectedModel == null || society.isBlank()) {
             throw new IllegalArgumentException(
                     "Los parámetros email, model y society son obligatorios."
@@ -91,6 +94,14 @@ public class SharedController {
         );
 
         return ResponseEntity.ok(result);
+    }
+
+    /** Modelo efectivo; DEBUG se traduce al modelo por defecto configurado. */
+    private String resolveModel(String model) {
+        if ("DEBUG".equalsIgnoreCase(model)) {
+            return firstNonBlank(debugModel, icmProperties.femcoep());
+        }
+        return model;
     }
 
     private static String firstNonBlank(String... values) {
