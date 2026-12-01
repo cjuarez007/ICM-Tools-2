@@ -157,37 +157,6 @@ public class ShareController {
         return tableBuilder(mensaje.toString(), seccion);
     }
 
-    public List<String> getListaExcel(Object[][] excelArray) {
-        if (excelArray == null || excelArray.length < 2) {
-            return List.of();
-        }
-
-        List<String> result = new java.util.ArrayList<>();
-        for (int row = 1; row < excelArray.length; row++) {
-            if (excelArray[row].length > 0 && excelArray[row][0] != null) {
-                result.add(excelArray[row][0].toString());
-            }
-        }
-        return result;
-    }
-
-    public String tableBuilder(String elementList, int section) {
-        String elementTable;
-        switch (section) {
-            case 1 -> elementTable = "<table id='Table' class='table table-sm table-hover'>"
-                    + "<thead><tr><th>Problema</th><th>Detalles</th></tr></thead>"
-                    + "<tbody>" + elementList + "</tbody></table>";
-            case 2 -> elementTable = "<table id='Table' class='table table-sm table-hover'>"
-                    + "<thead><tr><th>Problema</th><th>IDStore</th><th>Date</th><th>Value</th></tr></thead>"
-                    + "<tbody>" + elementList + "</tbody></table>";
-            case 3 -> elementTable = "<table id='Table' class='table table-sm table-hover'>"
-                    + "<thead><tr><th>Estatus</th><th>Mensaje</th></tr></thead>"
-                    + "<tbody>" + elementList + "</tbody></table>";
-            default -> elementTable = null;
-        }
-        return elementTable;
-    }
-
     private void appendInvalidRecords(StringBuilder mensaje, String pantalla,
                                       List<String> columnas, List<String> valores,
                                       int cantidadRegistros) {
@@ -239,6 +208,21 @@ public class ShareController {
             }
         }
         mensaje.append("</tr></table></ul></td></tr>");
+    }
+
+    public String tableBuilder(String elementList, int section) {
+        return switch (section) {
+            case 1 -> "<table id='Table' class='table table-sm table-hover'>"
+                    + "<thead><tr><th>Problema</th><th>Detalles</th></tr></thead>"
+                    + "<tbody>" + elementList + "</tbody></table>";
+            case 2 -> "<table id='Table' class='table table-sm table-hover'>"
+                    + "<thead><tr><th>Problema</th><th>IDStore</th><th>Date</th><th>Value</th></tr></thead>"
+                    + "<tbody>" + elementList + "</tbody></table>";
+            case 3 -> "<table id='Table' class='table table-sm table-hover'>"
+                    + "<thead><tr><th>Estatus</th><th>Mensaje</th></tr></thead>"
+                    + "<tbody>" + elementList + "</tbody></table>";
+            default -> null;
+        };
     }
 
     private String formattedNumber(int value) {
