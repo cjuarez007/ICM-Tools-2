@@ -21,8 +21,10 @@ Once the server is running, open your browser and navigate to `http://localhost:
 
 Para probar la subida de Enfoque, inicia también el backend en el puerto 8080
 con `.\mvnw.cmd spring-boot:run` desde `backend`. El servidor de desarrollo
-redirige `/api` al backend. La pantalla sube y valida el formato y contenido
-del archivo con FileController, pero todavía no lo importa a la base de datos.
+redirige `/api` y `/shared` al backend. Al iniciar la importación, Enfoque
+sube y valida el archivo antes de enviarlo a la base de datos. El componente
+`component-import-status` muestra el progreso y la tabla de resultados o errores.
+Si el servidor genera un archivo de registros inválidos, se puede descargar desde la misma pantalla.
 
 ## Code scaffolding
 

@@ -85,7 +85,7 @@ describe('Enfoque', () => {
 
     button.click();
     fixture.detectChanges();
-    const status = root.querySelector('app-import-status')!;
+    const status = root.querySelector('component-import-status')!;
     const bar = () => status.querySelector<HTMLElement>('.import-status__progress-bar')!;
     expect(root.querySelector('.import-status__alert')?.textContent).toContain('no actualice la página');
     expect(root.querySelectorAll('[role="progressbar"]').length).toBe(1);
@@ -186,8 +186,9 @@ describe('Enfoque', () => {
       d: '<table><tr><td>Formato incorrecto en Fila #2</td><td>Fecha inválida</td></tr></table>',
     });
     fixture.detectChanges();
-    expect(root.querySelector('.resultado[role="alert"]')?.textContent).toContain('Fecha inválida');
-    expect(root.querySelector('.resultado[role="alert"]')?.textContent).toContain('Fila #2');
+    const tabla = root.querySelector('component-import-status [role="alert"] table');
+    expect(tabla?.textContent).toContain('Fecha inválida');
+    expect(tabla?.textContent).toContain('Fila #2');
     expect(root.textContent).not.toContain('validado correctamente');
     expect(button.disabled).toBe(false);
     input.dispatchEvent(new Event('change'));
@@ -211,7 +212,7 @@ describe('Enfoque', () => {
     http.expectOne('/api/files/upload').flush({ d: true });
     http.expectOne('/api/files/checkexists').flush({ d: '<table><tr><td>Delimitador incorrecto</td></tr></table>' });
     fixture.detectChanges();
-    expect(root.querySelector('.resultado[role="alert"]')?.textContent).toContain('Delimitador incorrecto');
+    expect(root.querySelector('component-import-status [role="alert"] table')?.textContent).toContain('Delimitador incorrecto');
     http.expectNone('/api/files/validate');
     http.verify();
   });

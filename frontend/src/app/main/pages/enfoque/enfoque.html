@@ -13,13 +13,8 @@
   (archivoChange)="limpiarResultado()"
   (importar)="subirArchivo($event)">
 </component-panel-carga>
-@if (detalles() || archivoResultado()) {
+@if (archivoResultado()) {
   <div class="resultado" [class.resultado--error]="estado().status === 'error'" [attr.role]="estado().status === 'error' ? 'alert' : 'status'">
-    @if (detalles()) {
-      <div [innerHTML]="detalles()"></div>
-    }
-    @if (archivoResultado()) {
-      <button type="button" (click)="descargarResultado()">Descargar registros inválidos</button>
-    }
+    <button type="button" (click)="descargarResultado()">Descargar registros inválidos</button>
   </div>
 }

@@ -18,7 +18,6 @@ export class Enfoque {
 
   readonly cargando = signal(false);
   readonly estado = toSignal(this.shared.formState$, { requireSync: true });
-  readonly detalles = signal('');
   readonly archivoResultado = signal('');
   readonly estadoProgreso = signal('');
   readonly sociedades = signal<PanelCargaOption[]>([]);
@@ -72,7 +71,6 @@ export class Enfoque {
   }
 
   limpiarResultado(): void {
-    this.detalles.set('');
     this.archivoResultado.set('');
     this.shared.setFormStatus('newfile');
     this.estadoProgreso.set('');
@@ -144,10 +142,10 @@ export class Enfoque {
         next: ({ tipo, respuesta }) => {
           this.cargando.set(false);
           if (tipo === 'validacion') {
-            this.shared.setFormStatus('error', { message: respuesta.m || 'No se pudo validar el archivo.' });
-            if (typeof respuesta.d === 'string') {
-              this.detalles.set(respuesta.d);
-            }
+            const resumen = respuesta.m || 'No se pudo validar el archivo.';
+            this.shared.setFormStatus('error', {
+              message: typeof respuesta.d === 'string' ? `${resumen}<br>${respuesta.d}` : resumen,
+            });
             return;
           }
           this.archivoResultado.set(respuesta.f || '');

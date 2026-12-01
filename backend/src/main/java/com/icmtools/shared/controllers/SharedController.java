@@ -88,6 +88,22 @@ public class SharedController {
             @RequestParam(required = false) String model,
             @RequestParam String society) {
 
+        return ResponseEntity.ok(loadPersonnelDivisions(email, model, society));
+    }
+
+    @GetMapping("/personneldivisionsex")
+    public Map<String, Object> getPersonnelDivisionsEx(
+            @RequestParam(required = false) String email,
+            @RequestParam(required = false) String model,
+            @RequestParam String society) {
+        var divisions = loadPersonnelDivisions(email, model, society).stream()
+                .map(division -> Map.of("PersonnelDivisionValue", division.personalDivision(),
+                        "PersonnelDivisionName", division.description()))
+                .toList();
+        return Map.of("l", divisions);
+    }
+
+    private List<PersonalDivisionDto> loadPersonnelDivisions(String email, String model, String society) {
         User user = currentUser();
         String selectedEmail = firstNonBlank(
                 email, user == null ? null : user.getEmail(), defaultEmail);
@@ -99,13 +115,12 @@ public class SharedController {
             );
         }
 
-        var result = personalDivisionService.getPersonnelDExternalTables(
+        return personalDivisionService.getPersonnelDExternalTables(
                 selectedEmail,
                 selectedModel.toLowerCase(Locale.ROOT),
                 society
         );
 
-        return ResponseEntity.ok(result);
     }
 
     /** Modelo efectivo; DEBUG se traduce al modelo por defecto configurado. */

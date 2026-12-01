@@ -35,26 +35,31 @@ export class SharedService {
     const params = new HttpParams()
       .set('pantalla', page)
       .set('cantidadTotal', String(cantidadTotal));
-    return this.http.get<ImportResponse>('/api/shared/successmessage', { params });
+    return this.http.get<ImportResponse>('/shared/successmessage', { params });
   }
 
   loadSocieties(): Observable<CatalogOption[]> {
-    return this.http
-      .get<{ IDSociety: string; Description: string }[]>('/shared/societies')
-      .pipe(
-        map((items) =>
-          (items ?? []).map((item) => ({
-            value: item.IDSociety,
-            text: item.Description,
-            label: item.Description,
-          })),
-        ),
-      );
+    return this.http.get<Array<{ Value: string | number; Text: string } | { IDSociety: string | number; Description: string }>>(
+      '/shared/societies',
+    ).pipe(
+      map((societies) => societies.map((society) => {
+        const value = 'Value' in society ? society.Value : society.IDSociety;
+        const text = 'Text' in society ? society.Text : society.Description;
+        return { value, text, label: text };
+      })),
+    );
   }
 
   loadPersonnelDivisions(society: string): Observable<SharedPersonnelDivision[]> {
     const params = new HttpParams().set('society', society);
     return this.http.get<SharedPersonnelDivision[]>('/shared/personneldivisions', { params });
+  }
+
+  loadPersonnelDivisionsEx(society: string) {
+    const params = new HttpParams().set('society', society);
+    return this.http.get<{ l: { PersonnelDivisionValue: string; PersonnelDivisionName: string }[] }>(
+      '/shared/personneldivisionsex', { params },
+    );
   }
 
   checkFileExists(request: FileCheckRequest): Observable<FileValidationResponse> {
@@ -245,5 +250,57 @@ export class SharedService {
       message: response.r,
       file: response.f,
     };
+  }
+
+  async mostrarConfirmacionCargaIncompleta(pantalla: string): Promise<boolean> {
+    const { isConfirmed } = await import('sweetalert2').then((module) =>
+      module.default.fire({
+        icon: 'warning',
+        iconColor: '#FFA500',
+        title: 'Registros inválidos encontrados',
+        html: `<p>No fue posible concluir la carga de <strong>${pantalla}</strong>.<br>`
+          + '¿Deseas cargar únicamente la información válida o corregir el archivo para una nueva importación?<br><br>'
+          + '<small>Recuerda que cada importación reemplaza la información existente; asegúrate de incluir todos los registros.</small></p>',
+        showCancelButton: true,
+        confirmButtonText: 'Continuar con la carga',
+        cancelButtonText: 'Corregir archivo y reintentar',
+        confirmButtonColor: '#28a745',
+        cancelButtonColor: '#dc3545',
+        reverseButtons: true,
+        width: '600px',
+        background: '#fefefe',
+      })
+    );
+    return isConfirmed;
+  }
+
+  async activarTabla(tableSelector: string, filename: string, success: boolean = false): Promise<void> {
+    const tableElement = document.querySelector<HTMLTableElement>(tableSelector);
+    if (!tableElement) {
+      return;
+    }
+
+    const module = await import('datatables.net-dt');
+    const DataTable = module.default;
+
+    // TODO: Confirmar en una tabla Angular real qué botones HTML5/Print/Copy
+    // deben habilitarse, antes de agregar configuration avanzada.
+    void success;
+    void filename;
+
+    new DataTable(tableElement, {
+      lengthMenu: [[10, 20, 30, -1], [10, 20, 30, -1]],
+      language: {
+        decimal: '',
+        emptyTable: 'No hay información disponible',
+        info: 'Mostrando de _START_ a _END_ de _TOTAL_ registros',
+        infoEmpty: 'Mostrando 0 a 0 de 0 registros',
+        lengthMenu: 'Mostrar _MENU_ registros',
+        loadingRecords: 'Cargando...',
+        processing: 'Procesando...',
+        search: 'Buscar',
+        zeroRecords: 'No se encontraron coincidencias',
+      },
+    });
   }
 }

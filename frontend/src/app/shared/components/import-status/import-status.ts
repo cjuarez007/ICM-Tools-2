@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { SharedService } from '../../shared.service';
 
 @Component({
-  selector: 'app-import-status',
+  selector: 'component-import-status',
   standalone: false,
   templateUrl: './import-status.html',
   styleUrl: './import-status.css',
