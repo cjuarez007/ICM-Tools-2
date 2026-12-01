@@ -16,7 +16,7 @@ describe('Enfoque', () => {
 
   function createEnfoque() {
     const fixture = TestBed.createComponent(Enfoque);
-    TestBed.inject(HttpTestingController).expectOne('/api/shared/societies').flush([]);
+    TestBed.inject(HttpTestingController).expectOne('/shared/societies').flush([]);
     return fixture;
   }
 
@@ -130,8 +130,11 @@ describe('Enfoque', () => {
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
     fixture.componentInstance.cambioSociedad('SOC1');
-    http.expectOne((request) => request.url === '/api/shared/personneldivisions')
-      .flush({ l: [] });
+    const divisionsRequest = http.expectOne((request) =>
+      request.url === '/shared/personneldivisions',
+    );
+    expect(divisionsRequest.request.params.get('society')).toBe('SOC1');
+    divisionsRequest.flush([]);
     fixture.componentInstance.cambioDivision('DIV1');
     fixture.componentInstance.subirArchivo(new File(['datos'], 'enfoque.csv'));
     http.expectOne('/api/files/upload').flush({ d: true });

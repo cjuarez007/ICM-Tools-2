@@ -8,7 +8,7 @@ import {
   FileValidationResponse,
   ImportResponse,
   PageConfig,
-  PersonnelDivisionResponse,
+  SharedPersonnelDivision,
   ValidateExcelRequest,
 } from './shared.models';
 
@@ -31,7 +31,7 @@ export class SharedService {
 
   loadSocieties(): Observable<CatalogOption[]> {
     return this.http
-      .get<{ IDSociety: string; Description: string }[]>('/api/shared/societies')
+      .get<{ IDSociety: string; Description: string }[]>('/shared/societies')
       .pipe(
         map((items) =>
           (items ?? []).map((item) => ({
@@ -42,19 +42,9 @@ export class SharedService {
       );
   }
 
-  loadPersonnelDivisions(society: string): Observable<PersonnelDivisionResponse> {
-    const params = new HttpParams().set('Society', society);
-    return this.http.get<PersonnelDivisionResponse>('/api/shared/personneldivisions', { params });
-  }
-
-  loadPersonnelDivisionsEx(society: string): Observable<PersonnelDivisionResponse> {
-    const params = new HttpParams().set('Society', society);
-    return this.http.get<PersonnelDivisionResponse>('/api/shared/personneldivisionsex', { params });
-  }
-
-  loadAllPersonnelDivisionsEx(society: string): Observable<PersonnelDivisionResponse> {
-    const params = new HttpParams().set('Society', society);
-    return this.http.get<PersonnelDivisionResponse>('/api/shared/allpersonneldivisionsex', { params });
+  loadPersonnelDivisions(society: string): Observable<SharedPersonnelDivision[]> {
+    const params = new HttpParams().set('society', society);
+    return this.http.get<SharedPersonnelDivision[]>('/shared/personneldivisions', { params });
   }
 
   checkFileExists(request: FileCheckRequest): Observable<FileValidationResponse> {

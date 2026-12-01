@@ -4,13 +4,9 @@ export interface CatalogOption {
   label?: string;
 }
 
-export interface PersonnelDivisionOption {
-  PersonnelDivisionValue: string | number;
-  PersonnelDivisionName: string;
-}
-
-export interface PersonnelDivisionResponse {
-  l: PersonnelDivisionOption[];
+export interface SharedPersonnelDivision {
+  personalDivision: string;
+  description: string;
 }
 
 export interface PageConfig {

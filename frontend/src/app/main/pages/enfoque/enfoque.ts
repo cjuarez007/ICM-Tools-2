@@ -59,9 +59,9 @@ export class Enfoque {
       .subscribe({
         next: (respuesta) => {
           this.divisiones.set(
-            (respuesta.l ?? []).map((division) => ({
-              value: division.PersonnelDivisionValue,
-              label: division.PersonnelDivisionName,
+            respuesta.map((division) => ({
+              value: division.personalDivision,
+              label: division.description,
             })),
           );
         },
