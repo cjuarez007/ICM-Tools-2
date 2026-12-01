@@ -3,10 +3,12 @@ package com.icmtools.shared.controllers;
 
 import com.icmtools.backend.appcode.User;
 import com.icmtools.integrations.infrastructure.config.IcmProperties;
+import com.icmtools.shared.periods.application.dto.PeriodDto;
 import com.icmtools.shared.personaldivisions.application.dto.PersonalDivisionDto;
 import com.icmtools.shared.personaldivisions.application.services.PersonalDivisionService;
 import com.icmtools.shared.sociedades.application.dto.SociedadDto;
 import com.icmtools.shared.sociedades.application.services.SociedadService;
+import com.icmtools.shared.periods.application.services.PeriodService;
 
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Value;
@@ -28,19 +30,23 @@ public class SharedController {
     private final IcmProperties icmProperties;
     private final String defaultEmail;
     private final String debugModel;
+    private final PeriodService periodService;
 
     public SharedController(
             SociedadService sociedadService,
             PersonalDivisionService personalDivisionService,
             IcmProperties icmProperties,
             @Value("${icmtools.dev-user.email:}") String defaultEmail,
-            @Value("${icmtools.debug-model:}") String debugModel) {
+            @Value("${icmtools.debug-model:}") String debugModel,
+            PeriodService periodService) {
 
         this.sociedadService = sociedadService;
         this.personalDivisionService = personalDivisionService;
         this.icmProperties = icmProperties;
         this.defaultEmail = defaultEmail;
         this.debugModel = debugModel;
+        this.periodService = periodService;
+
     }
 
     @GetMapping("/societies")
@@ -124,5 +130,28 @@ public class SharedController {
         }
         Object user = session.getAttribute("User");
         return user instanceof User appUser ? appUser : null;
+    }
+
+    @GetMapping("/periods")
+    public ResponseEntity<List<PeriodDto>> getExternalPeriods(
+            @RequestParam(defaultValue = "2") int limit,
+            @RequestParam String model) {
+
+        if (model.isBlank()) {
+            throw new IllegalArgumentException(
+                    "El parámetro model es obligatorio."
+            );
+        }
+
+        List<PeriodDto> result = periodService.getPeriods(
+                limit,
+                model.toLowerCase(Locale.ROOT)
+        );
+
+        if (result.isEmpty()) {
+            return ResponseEntity.noContent().build();
+        }
+
+        return ResponseEntity.ok(result);
     }
 }

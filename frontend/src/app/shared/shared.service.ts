@@ -14,6 +14,7 @@ import {
   FormStatus,
   ImportFormState,
   ExcepcionesImportRequest,
+  PeriodResponse,
 } from './shared.models';
 
 @Injectable({ providedIn: 'root' })
@@ -69,6 +70,17 @@ export class SharedService {
     form.append('fileType', fileType);
     return this.http.post<{ d: boolean; m?: string }>('/api/files/upload', form);
   }
+  
+loadPeriods(model: string, limit?: number): Observable<PeriodResponse[]> {
+  let params = new HttpParams().set('model', model);
+
+  if (limit !== undefined) {
+    params = params.set('limit', limit);
+  }
+
+  return this.http.get<PeriodResponse[]>('/api/shared/periods', { params });
+}
+
 
   validateExcel(request: ValidateExcelRequest): Observable<FileValidationResponse> {
     this.courseFlag = true;

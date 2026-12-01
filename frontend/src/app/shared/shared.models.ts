@@ -14,6 +14,12 @@ export interface SharedPersonnelDivision {
   description: string;
 }
 
+export interface PeriodResponse {
+  periodId: string;
+  periodName: string;
+}
+
+
 export interface PageConfig {
   Society: string;
   FileType: string;
