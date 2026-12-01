@@ -52,10 +52,7 @@ export class PanelCarga implements OnChanges, OnDestroy, OnInit {
   @Input() etiquetaArchivo = 'Archivo';
   @Input() etiquetaImportar = 'Iniciar Importación';
   @Input() cargando = false;
-  @Input() mostrarProgreso = false;
-  @Input() progreso = 0;
   @Input() estadoProgreso = '';
-  @Input() progresoError = false;
   @Input() mostrarTercerFiltro = false;
   @Input() etiquetaTercerFiltro = 'Filtro adicional';
   @Input() tercerFiltroOpciones: PanelCargaOption[] = [];

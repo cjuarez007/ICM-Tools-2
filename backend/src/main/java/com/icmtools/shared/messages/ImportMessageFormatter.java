@@ -1,26 +1,12 @@
-package com.icmtools.share;
+package com.icmtools.shared.messages;
 
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
-@RestController
-@RequestMapping("/shared")
-public class ShareController {
-
-    @GetMapping("/successmessage")
-    public Map<String, Object> getSuccessMessage(
-            @RequestParam("pantalla") String pantalla,
-            @RequestParam(value = "cantidadTotal", defaultValue = "0") int cantidadTotal) {
-
-        String mensaje = getMessage(pantalla, "CargaCompleta", cantidadTotal);
-        return Map.of("d", 1, "r", mensaje);
-    }
+@Component
+public class ImportMessageFormatter {
 
     public String getMessage(String pantalla, String tipo) {
         return getMessage(pantalla, tipo, null, null, 0, 0);

@@ -3,6 +3,7 @@ package com.icmtools.shared.controllers;
 
 import com.icmtools.backend.appcode.User;
 import com.icmtools.integrations.infrastructure.config.IcmProperties;
+import com.icmtools.shared.messages.ImportMessageFormatter;
 import com.icmtools.shared.personaldivisions.application.dto.PersonalDivisionDto;
 import com.icmtools.shared.personaldivisions.application.services.PersonalDivisionService;
 import com.icmtools.shared.sociedades.application.dto.SociedadDto;
@@ -18,6 +19,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/shared")
@@ -26,6 +28,7 @@ public class SharedController {
     private final SociedadService sociedadService;
     private final PersonalDivisionService personalDivisionService;
     private final IcmProperties icmProperties;
+    private final ImportMessageFormatter importMessageFormatter;
     private final String defaultEmail;
     private final String debugModel;
 
@@ -33,14 +36,23 @@ public class SharedController {
             SociedadService sociedadService,
             PersonalDivisionService personalDivisionService,
             IcmProperties icmProperties,
+            ImportMessageFormatter importMessageFormatter,
             @Value("${icmtools.dev-user.email:}") String defaultEmail,
             @Value("${icmtools.debug-model:}") String debugModel) {
 
         this.sociedadService = sociedadService;
         this.personalDivisionService = personalDivisionService;
         this.icmProperties = icmProperties;
+        this.importMessageFormatter = importMessageFormatter;
         this.defaultEmail = defaultEmail;
         this.debugModel = debugModel;
+    }
+
+    @GetMapping("/successmessage")
+    public Map<String, Object> getSuccessMessage(
+            @RequestParam("pantalla") String pantalla,
+            @RequestParam(value = "cantidadTotal", defaultValue = "0") int cantidadTotal) {
+        return Map.of("d", 1, "r", importMessageFormatter.getMessage(pantalla, "CargaCompleta", cantidadTotal));
     }
 
     @GetMapping("/societies")

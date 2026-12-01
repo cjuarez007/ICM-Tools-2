@@ -64,28 +64,9 @@
     </div>
   </form>
 
-  <app-import-status class="upload-panel__status"></app-import-status>
+  <app-import-status class="upload-panel__status" [estadoProgreso]="estadoProgreso"></app-import-status>
 
   <footer class="upload-panel__footer">
-    @if (mostrarProgreso) {
-      <div
-        class="progress"
-        role="progressbar"
-        [attr.aria-valuenow]="progreso"
-        aria-valuemin="0"
-        aria-valuemax="100"
-      >
-        <div
-          class="progress__bar"
-          [class.progress__bar--animada]="cargando && !progresoError"
-          [class.progress__bar--error]="progresoError"
-          [style.width.%]="progreso"
-        >
-          <span class="progress__texto">{{ estadoProgreso }} {{ progreso }}%</span>
-        </div>
-      </div>
-    }
-
     <button type="button" class="action-button download-button" (click)="descargarPlantilla()">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 3v12m0 0 5-5m-5 5-5-5M5 20h14"></path>

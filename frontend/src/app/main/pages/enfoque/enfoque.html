@@ -7,18 +7,14 @@
   [limiteMb]="100"
   [mostrarTercerFiltro]="false"
   [cargando]="cargando()"
-  [mostrarProgreso]="mostrarProgreso()"
-  [progreso]="progreso()"
   [estadoProgreso]="estadoProgreso()"
-  [progresoError]="error()"
   (sociedadChange)="cambioSociedad($event)"
   (divisionChange)="cambioDivision($event)"
   (archivoChange)="limpiarResultado()"
   (importar)="subirArchivo($event)">
 </component-panel-carga>
-@if (mensaje()) {
-  <div class="resultado" [class.resultado--error]="error()" [attr.role]="error() ? 'alert' : 'status'">
-    <p>{{ mensaje() }}</p>
+@if (detalles() || archivoResultado()) {
+  <div class="resultado" [class.resultado--error]="estado().status === 'error'" [attr.role]="estado().status === 'error' ? 'alert' : 'status'">
     @if (detalles()) {
       <div [innerHTML]="detalles()"></div>
     }

@@ -65,7 +65,7 @@ describe('Enfoque', () => {
     importacion.flush({ d: 1, r: 'Importación completa' });
     fixture.detectChanges();
     expect(button.disabled).toBe(false);
-    expect(root.textContent).toContain('Importación completa');
+    expect(root.querySelector('.import-status__panel--success')?.textContent).toContain('Importación completa');
     http.verify();
   });
 
@@ -81,47 +81,48 @@ describe('Enfoque', () => {
     });
     input.dispatchEvent(new Event('change'));
     fixture.detectChanges();
-    expect(root.querySelector('.progress')).toBeNull();
+    expect(root.querySelector('[role="progressbar"]')).toBeNull();
 
     button.click();
     fixture.detectChanges();
-    const bar = () => root.querySelector<HTMLElement>('.progress__bar')!;
-    expect(bar().textContent).toContain('Subiendo archivo... 10%');
+    const status = root.querySelector('app-import-status')!;
+    const bar = () => status.querySelector<HTMLElement>('.import-status__progress-bar')!;
+    expect(root.querySelector('.import-status__alert')?.textContent).toContain('no actualice la página');
+    expect(root.querySelectorAll('[role="progressbar"]').length).toBe(1);
+    expect(status.textContent).toContain('Subiendo archivo... 10%');
     expect(bar().style.width).toBe('10%');
-    expect(bar().classList).toContain('progress__bar--animada');
 
     http.expectOne('/api/files/upload').flush({ d: true });
     fixture.detectChanges();
-    expect(bar().textContent).toContain('Verificando archivo... 25%');
+    expect(status.textContent).toContain('Verificando archivo... 25%');
 
     http.expectOne('/api/files/checkexists').flush({ d: true });
     fixture.detectChanges();
-    expect(bar().textContent).toContain('Validando formato de Excel 50%');
+    expect(status.textContent).toContain('Validando formato de Excel 50%');
 
     http.expectOne('/api/files/validate').flush({ d: true });
     http.expectOne('/api/enfoque/csrf').flush({ token: 'token-prueba' });
     fixture.detectChanges();
-    expect(bar().textContent).toContain('Importando a la base de datos... 85%');
+    expect(status.textContent).toContain('Importando a la base de datos... 85%');
     http.expectOne('/api/enfoque/insertar').flush({ d: 1, r: 'Importación completa' });
     fixture.detectChanges();
-    expect(bar().textContent).toContain('¡Completado! 100%');
+    expect(status.textContent).toContain('¡Completado! 100%');
     expect(bar().style.width).toBe('100%');
-    expect(bar().classList).not.toContain('progress__bar--animada');
-    expect(bar().classList).not.toContain('progress__bar--error');
+    expect(bar().classList).not.toContain('import-status__progress-bar--error');
 
     // Reintento con error: la barra se conserva en el último hito y se marca en rojo.
     button.click();
     http.expectOne('/api/files/upload').flush({ d: true });
     http.expectOne('/api/files/checkexists').flush({ d: '<table><tr><td>Delimitador incorrecto</td></tr></table>' });
     fixture.detectChanges();
-    expect(bar().textContent).toContain('Verificando archivo... 25%');
-    expect(bar().classList).toContain('progress__bar--error');
-    expect(bar().classList).not.toContain('progress__bar--animada');
+    expect(status.textContent).toContain('Verificando archivo... 25%');
+    expect(bar().classList).toContain('import-status__progress-bar--error');
 
     // Elegir un archivo nuevo oculta la barra (estado "newfile" del legado).
     input.dispatchEvent(new Event('change'));
     fixture.detectChanges();
-    expect(root.querySelector('.progress')).toBeNull();
+    expect(root.querySelector('[role="progressbar"]')).toBeNull();
+    expect(root.querySelector('.import-status__panel')).toBeNull();
     http.verify();
   });
 
@@ -146,7 +147,7 @@ describe('Enfoque', () => {
     expect(importacion.request.body.PersonnelDivision).toBe('DIV1');
     importacion.flush({ d: 2, r: 'Carga parcial', f: 'resultado.xlsx' });
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Carga parcial');
+    expect(fixture.nativeElement.querySelector('.import-status__panel--warning')?.textContent).toContain('Carga parcial');
     expect(fixture.nativeElement.textContent).toContain('Descargar registros inválidos');
     http.verify();
   });
@@ -185,8 +186,8 @@ describe('Enfoque', () => {
       d: '<table><tr><td>Formato incorrecto en Fila #2</td><td>Fecha inválida</td></tr></table>',
     });
     fixture.detectChanges();
-    expect(root.querySelector('[role="alert"]')?.textContent).toContain('Fecha inválida');
-    expect(root.querySelector('[role="alert"]')?.textContent).toContain('Fila #2');
+    expect(root.querySelector('.resultado[role="alert"]')?.textContent).toContain('Fecha inválida');
+    expect(root.querySelector('.resultado[role="alert"]')?.textContent).toContain('Fila #2');
     expect(root.textContent).not.toContain('validado correctamente');
     expect(button.disabled).toBe(false);
     input.dispatchEvent(new Event('change'));
@@ -210,7 +211,7 @@ describe('Enfoque', () => {
     http.expectOne('/api/files/upload').flush({ d: true });
     http.expectOne('/api/files/checkexists').flush({ d: '<table><tr><td>Delimitador incorrecto</td></tr></table>' });
     fixture.detectChanges();
-    expect(root.querySelector('[role="alert"]')?.textContent).toContain('Delimitador incorrecto');
+    expect(root.querySelector('.resultado[role="alert"]')?.textContent).toContain('Delimitador incorrecto');
     http.expectNone('/api/files/validate');
     http.verify();
   });

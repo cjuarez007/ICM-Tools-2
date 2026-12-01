@@ -41,6 +41,10 @@
   overflow-x: auto;
 }
 
+.import-status__progress-bar--error {
+  background: #dc3545;
+}
+
 .import-status__panel--success {
   border-color: #28a745;
   color: #1e6b32;

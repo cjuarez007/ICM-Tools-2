@@ -1,5 +1,5 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { map, of, switchMap } from 'rxjs';
 import { SharedService } from '../../../shared/shared.service';
@@ -8,6 +8,7 @@ import { PanelCargaOption } from '../../components/panel-carga/panel-carga';
 @Component({
   selector: 'app-enfoque',
   standalone: false,
+  providers: [SharedService],
   styleUrl: './enfoque.css',
   templateUrl: './enfoque.html',
 })
@@ -16,12 +17,9 @@ export class Enfoque {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly cargando = signal(false);
-  readonly mensaje = signal('');
-  readonly error = signal(false);
+  readonly estado = toSignal(this.shared.formState$, { requireSync: true });
   readonly detalles = signal('');
   readonly archivoResultado = signal('');
-  readonly mostrarProgreso = signal(false);
-  readonly progreso = signal(0);
   readonly estadoProgreso = signal('');
   readonly sociedades = signal<PanelCargaOption[]>([]);
   readonly divisiones = signal<PanelCargaOption[]>([]);
@@ -74,20 +72,16 @@ export class Enfoque {
   }
 
   limpiarResultado(): void {
-    this.mensaje.set('');
     this.detalles.set('');
     this.archivoResultado.set('');
-    this.error.set(false);
-    if (!this.cargando()) {
-      this.mostrarProgreso.set(false);
-      this.setLoadingBar('', 0);
-    }
+    this.shared.setFormStatus('newfile');
+    this.estadoProgreso.set('');
   }
 
   /** Actualiza la barra de progreso (equivalente al setLoadingBar del legado). */
-  private setLoadingBar(estado: string, valor: number): void {
+  private setLoadingBar(estado: string, progress: number): void {
     this.estadoProgreso.set(estado);
-    this.progreso.set(valor);
+    this.shared.setFormStatus('processing', { progress });
   }
 
   subirArchivo(archivo: File): void {
@@ -97,7 +91,6 @@ export class Enfoque {
 
     this.cargando.set(true);
     this.limpiarResultado();
-    this.mostrarProgreso.set(true);
     this.setLoadingBar('Subiendo archivo...', 10);
     const extension = archivo.name.substring(archivo.name.lastIndexOf('.')).toLowerCase();
     const file = { FileType: 'Enfoque', Extension: extension };
@@ -151,8 +144,7 @@ export class Enfoque {
         next: ({ tipo, respuesta }) => {
           this.cargando.set(false);
           if (tipo === 'validacion') {
-            this.error.set(true);
-            this.mensaje.set(respuesta.m || 'No se pudo validar el archivo.');
+            this.shared.setFormStatus('error', { message: respuesta.m || 'No se pudo validar el archivo.' });
             if (typeof respuesta.d === 'string') {
               this.detalles.set(respuesta.d);
             }
@@ -160,30 +152,32 @@ export class Enfoque {
           }
           this.archivoResultado.set(respuesta.f || '');
           if (respuesta.d === 1 || respuesta.d === 2) {
-            this.setLoadingBar(respuesta.d === 2 ? '¡Carga parcial completada!' : '¡Completado!', 100);
-            this.mensaje.set(respuesta.r || (respuesta.d === 2
+            this.estadoProgreso.set(respuesta.d === 2 ? '¡Carga parcial completada!' : '¡Completado!');
+            this.shared.setFormStatus(respuesta.d === 2 ? 'partial' : 'success', {
+              message: respuesta.r || (respuesta.d === 2
               ? 'La importación se completó parcialmente.'
-              : 'La importación se completó correctamente.'));
+              : 'La importación se completó correctamente.'),
+            });
             return;
           }
-          this.error.set(true);
-          this.setLoadingBar('No se completó la importación', 100);
-          this.mensaje.set(respuesta.r || respuesta.m || 'No se importaron registros.');
+          this.estadoProgreso.set('No se completó la importación');
+          this.shared.setFormStatus('error', { progress: 100, message: respuesta.r || respuesta.m || 'No se importaron registros.' });
         },
         error: (error: unknown) => {
           this.cargando.set(false);
-          this.error.set(true);
+          let message: string;
           if (error instanceof HttpErrorResponse && error.status === 400 &&
               error.error === 'Session Expired or User Not Authenticated') {
-            this.mensaje.set('La sesión no está autenticada. Inicia sesión o configura el usuario de desarrollo.');
+            message = 'La sesión no está autenticada. Inicia sesión o configura el usuario de desarrollo.';
           } else if (error instanceof HttpErrorResponse && error.status === 400 &&
               error.error === 'Token de Seguridad Inválido') {
-            this.mensaje.set('El token de seguridad no es válido. Vuelve a intentar la operación.');
+            message = 'El token de seguridad no es válido. Vuelve a intentar la operación.';
           } else if (importacionEnviada) {
-            this.mensaje.set('No se pudo confirmar el resultado de la importación. Verifica los datos antes de reintentar.');
+            message = 'No se pudo confirmar el resultado de la importación. Verifica los datos antes de reintentar.';
           } else {
-            this.mensaje.set('No se pudo subir o validar el archivo. Verifica que el backend esté disponible.');
+            message = 'No se pudo subir o validar el archivo. Verifica que el backend esté disponible.';
           }
+          this.shared.setFormStatus('error', { message });
         },
       });
   }
@@ -193,8 +187,7 @@ export class Enfoque {
       await this.shared.downloadAndDeleteFile(this.archivoResultado());
       this.archivoResultado.set('');
     } catch {
-      this.error.set(true);
-      this.mensaje.set('No se pudo descargar el archivo de registros inválidos.');
+      this.shared.setFormStatus('error', { message: 'No se pudo descargar el archivo de registros inválidos.' });
     }
   }
 }
