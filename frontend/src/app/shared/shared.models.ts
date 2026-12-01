@@ -1,6 +1,11 @@
 export interface CatalogOption {
-  value: string | number;
-  text: string;
+  // Legacy shared.js response
+  Value?: string | number;
+  Text?: string;
+
+  // Angular normalized response
+  value?: string | number;
+  text?: string;
   label?: string;
 }
 
@@ -13,10 +18,17 @@ export interface PersonnelDivisionResponse {
   l: PersonnelDivisionOption[];
 }
 
+export interface PeriodResponse {
+  periodId: string;
+  periodName: string;
+}
+
+
 export interface PageConfig {
   Society: string;
   FileType: string;
   Extension: string;
+  SecondaryExtension?: string;
   CargaPrevia?: 'xlsx' | 'csv' | 'txt' | 'start' | '';
   CargaPrevia1?: 'xlsx' | 'csv' | 'txt' | 'start' | '';
   maxFileSize: number;
@@ -59,4 +71,24 @@ export interface FileValidationResult {
   valid: boolean;
   extension: string;
   message?: string;
+}
+
+export type ImportResultCode = 1 | 2 | 3 | 4 | 5 | 6;
+
+export interface ImportResult {
+  code: ImportResultCode;
+  requiresDownload: boolean;
+  isSuccess: boolean;
+  isPartial: boolean;
+  requiresReview: boolean;
+  message?: string;
+  file?: string;
+}
+
+export interface ImportFormState {
+  status: FormStatus;
+  progress: number;
+  message?: string;
+  downloadFile?: string;
+  selectors?: number;
 }

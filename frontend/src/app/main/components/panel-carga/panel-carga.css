@@ -198,6 +198,13 @@
   color: #c62828;
 }
 
+.upload-panel__status {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  padding: 0 28px 18px;
+}
+
 @media (max-width: 980px) {
   .upload-panel {
     max-width: 100%;

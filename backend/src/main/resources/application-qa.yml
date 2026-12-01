@@ -1,0 +1,15 @@
+icm:
+  femco: femcoqa
+  femcovs: femcovsqa
+  femcoep: femcoepqa
+
+logging:
+  level:
+    root: INFO
+    com.icmtools: INFO
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true

@@ -1,6 +1,6 @@
 <section class="upload-panel" aria-labelledby="upload-panel-title">
   <header class="upload-panel__header">
-    <h1 id="upload-panel-title">Seleccione archivo a cargar (Opcional)</h1>
+    <h1 id="upload-panel-title">Seleccione archivo a cargar</h1>
   </header>
 
   <form class="upload-panel__body" [formGroup]="formulario" novalidate>
@@ -62,6 +62,8 @@
       }
     </div>
   </form>
+
+  <app-import-status class="upload-panel__status"></app-import-status>
 
   <footer class="upload-panel__footer">
     <button type="button" class="action-button download-button" (click)="descargarPlantilla()">
