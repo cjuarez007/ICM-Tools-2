@@ -1,20 +1,29 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable, firstValueFrom, map } from 'rxjs';
+import { BehaviorSubject, Observable, firstValueFrom, map } from 'rxjs';
 import {
   CatalogOption,
   ExcepcionesImportRequest,
   FileCheckRequest,
   ImportResponse,
+  ImportResult,
   PageConfig,
   PersonnelDivisionResponse,
   ValidateExcelRequest,
+  FormStatus,
+  ImportFormState,
   FileValidationResponse,
 } from './shared.models';
 
 @Injectable({ providedIn: 'root' })
 export class SharedService {
   private courseFlag = false;
+  private readonly formStateSubject = new BehaviorSubject<ImportFormState>({
+    status: 'newfile',
+    progress: 0,
+  });
+
+  readonly formState$ = this.formStateSubject.asObservable();
 
   constructor(private readonly http: HttpClient) {}
 
@@ -30,17 +39,15 @@ export class SharedService {
   }
 
   loadSocieties(): Observable<CatalogOption[]> {
-    // return this.http.get<CatalogOption[]>('/api/shared/societies');
-    return this.http
-      .get<{ IDSociety: string; Description: string }[]>('/api/shared/societies')
-      .pipe(
-        map((items) =>
-          (items ?? []).map((item) => ({
-            value: item.IDSociety,
-            text: item.Description,
-          })),
-        ),
-      );
+    return this.http.get<CatalogOption[]>('/api/shared/societies').pipe(
+      map((societies) =>
+        societies.map((society) => {
+          const value = society.Value ?? society.value;
+          const text = society.Text ?? society.text ?? society.label ?? '';
+          return { value, text, label: society.label ?? text };
+        }),
+      ),
+    );
   }
 
   loadPersonnelDivisions(society: string): Observable<PersonnelDivisionResponse> {
@@ -58,15 +65,14 @@ export class SharedService {
     return this.http.get<PersonnelDivisionResponse>('/api/shared/allpersonneldivisionsex', { params });
   }
 
-  checkFileExists(request: FileCheckRequest): Observable<FileValidationResponse> {
-    return this.http.post<FileValidationResponse>('/api/files/checkexists', request);
+  checkFileExists(request: FileCheckRequest): Observable<{ d: boolean; m?: string }> {
+    this.courseFlag = true;
+    return this.http.post<{ d: boolean; m?: string }>('/api/files/checkexists', request);
   }
 
-  uploadFile(file: File, fileType: string): Observable<{ d: boolean; m?: string }> {
-    const form = new FormData();
-    form.append('file', file);
-    form.append('fileType', fileType);
-    return this.http.post<{ d: boolean; m?: string }>('/api/files/upload', form);
+  validateExcel(request: ValidateExcelRequest): Observable<{ d: boolean }> {
+    this.courseFlag = true;
+    return this.http.post<{ d: boolean }>('/api/files/validate', request);
   }
 
   validateExcel(request: ValidateExcelRequest): Observable<FileValidationResponse> {
@@ -74,6 +80,7 @@ export class SharedService {
   }
 
   insertData(apiUrl: string): Observable<ImportResponse> {
+    this.courseFlag = true;
     return this.http.post<ImportResponse>(apiUrl, {});
   }
 
@@ -99,7 +106,7 @@ export class SharedService {
     });
   }
 
-  beforeUploadStarts(file: File, pageConfig: PageConfig): void {
+  beforeUploadStarts(file: File, pageConfig: PageConfig, secondFile?: File): void {
     const name = file.name.trim();
     const dotIndex = name.lastIndexOf('.');
     const extension = dotIndex >= 0 ? name.substring(dotIndex + 1).toLowerCase() : '';
@@ -114,6 +121,27 @@ export class SharedService {
     }
 
     pageConfig.Extension = dotIndex >= 0 ? name.substring(dotIndex) : '';
+
+    if (secondFile) {
+      const secondName = secondFile.name.trim();
+      const secondDotIndex = secondName.lastIndexOf('.');
+      const secondExtension = secondDotIndex >= 0 ? secondName.substring(secondDotIndex + 1).toLowerCase() : '';
+
+      if (secondExtension !== 'xlsx' && secondExtension !== 'csv') {
+        throw new Error('Tipo de archivo inválido para el segundo archivo (Solo .xlsx y .csv).');
+      }
+
+      if (secondFile.size > pageConfig.maxFileSize) {
+        const maximumMb = (pageConfig.maxFileSize / 1048576).toFixed(2);
+        throw new Error(`Archivo muy pesado para el segundo archivo (máximo ${maximumMb} Mb).`);
+      }
+
+      pageConfig.SecondaryExtension = secondDotIndex >= 0 ? secondName.substring(secondDotIndex) : '';
+
+      if (pageConfig.SecondaryExtension !== pageConfig.Extension) {
+        throw new Error('La extensión de los archivos cargados no coinciden.');
+      }
+    }
   }
 
   validateFileInitialName(file: File): boolean {
@@ -162,5 +190,65 @@ export class SharedService {
 
   setCourseFlag(value: boolean): void {
     this.courseFlag = value;
+  }
+
+  setFormStatus(status: FormStatus, options?: {
+    progress?: number;
+    message?: string;
+    downloadFile?: string;
+    selectors?: number;
+  }): void {
+    const current = this.formStateSubject.value;
+
+    this.formStateSubject.next({
+      status,
+      progress: options?.progress ?? (
+        status === 'processing' ? current.progress :
+        status === 'success' || status === 'partial' ? 100 :
+        status === 'error' ? current.progress : 0
+      ),
+      message: options?.message,
+      downloadFile: options?.downloadFile,
+      selectors: options?.selectors ?? 0,
+    });
+
+    if (status === 'error' || status === 'fail' || status === 'success' || status === 'partial') {
+      this.courseFlag = false;
+    }
+  }
+
+  setLoadingBar(status: string, loadingValue: number): void {
+    const current = this.formStateSubject.value;
+    this.formStateSubject.next({
+      ...current,
+      progress: loadingValue,
+      message: `${status} ${loadingValue}%`,
+    });
+  }
+
+  classifyImportResponse(response: ImportResponse): ImportResult {
+    const code = typeof response.d === 'number' ? response.d : 0;
+
+    if (code !== 1 && code !== 2 && code !== 3 && code !== 4 && code !== 5 && code !== 6) {
+      return {
+        code: code as ImportResult['code'],
+        requiresDownload: Boolean(response.f),
+        isSuccess: false,
+        isPartial: false,
+        requiresReview: false,
+        message: response.r,
+        file: response.f,
+      };
+    }
+
+    return {
+      code,
+      requiresDownload: code === 2 || code === 3 || code === 4 || code === 5 || code === 6,
+      isSuccess: code === 1 || code === 6,
+      isPartial: code === 2,
+      requiresReview: code === 5,
+      message: response.r,
+      file: response.f,
+    };
   }
 }

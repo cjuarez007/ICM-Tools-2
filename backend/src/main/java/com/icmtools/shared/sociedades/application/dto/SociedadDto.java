@@ -1,4 +1,4 @@
-package com.icmtools.sociedades.application.dto;
+package com.icmtools.shared.sociedades.application.dto;
 
 public record SociedadDto(
         String IDSociety,

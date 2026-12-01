@@ -1,15 +1,14 @@
-package com.icmtools.sociedades.application.services;
+package com.icmtools.shared.sociedades.application.services;
 
 import com.icmtools.integrations.application.dto.IcmQueryRequestDto;
 import com.icmtools.integrations.application.mappers.IcmQueryMapper;
 import com.icmtools.integrations.infrastructure.clients.RestIcmClient;
 import com.icmtools.payees.application.services.PayeeService;
-import com.icmtools.sociedades.application.dto.SociedadDto;
+import com.icmtools.shared.sociedades.application.dto.SociedadDto;
 
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Locale;
 
 @Service
 public class SociedadService {
