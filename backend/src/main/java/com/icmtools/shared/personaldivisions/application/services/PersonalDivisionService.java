@@ -1,10 +1,10 @@
-package com.icmtools.personaldivisions.application.services;
+package com.icmtools.shared.personaldivisions.application.services;
 
 import com.icmtools.integrations.application.dto.IcmQueryRequestDto;
 import com.icmtools.integrations.application.mappers.IcmQueryMapper;
 import com.icmtools.integrations.infrastructure.clients.RestIcmClient;
 import com.icmtools.payees.application.services.PayeeService;
-import com.icmtools.personaldivisions.application.dto.PersonalDivisionDto;
+import com.icmtools.shared.personaldivisions.application.dto.PersonalDivisionDto;
 
 import org.springframework.stereotype.Service;
 
