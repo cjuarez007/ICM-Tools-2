@@ -6,6 +6,7 @@ import {
   FileCheckRequest,
   FileCheckResponse,
   ImportResponse,
+  ImportResult,
   PageConfig,
   PersonnelDivisionResponse,
   ValidateExcelRequest,
@@ -15,6 +16,12 @@ import {
 @Injectable({ providedIn: 'root' })
 export class SharedService {
   private courseFlag = false;
+  private readonly formStateSubject = new BehaviorSubject<ImportFormState>({
+    status: 'newfile',
+    progress: 0,
+  });
+
+  readonly formState$ = this.formStateSubject.asObservable();
 
   constructor(private readonly http: HttpClient) {}
 
@@ -63,6 +70,7 @@ export class SharedService {
   }
 
   insertData(apiUrl: string): Observable<ImportResponse> {
+    this.courseFlag = true;
     return this.http.post<ImportResponse>(apiUrl, {});
   }
 
@@ -82,7 +90,7 @@ export class SharedService {
     });
   }
 
-  beforeUploadStarts(file: File, pageConfig: PageConfig): void {
+  beforeUploadStarts(file: File, pageConfig: PageConfig, secondFile?: File): void {
     const name = file.name.trim();
     const dotIndex = name.lastIndexOf('.');
     const extension = dotIndex >= 0 ? name.substring(dotIndex + 1).toLowerCase() : '';
@@ -97,6 +105,27 @@ export class SharedService {
     }
 
     pageConfig.Extension = dotIndex >= 0 ? name.substring(dotIndex) : '';
+
+    if (secondFile) {
+      const secondName = secondFile.name.trim();
+      const secondDotIndex = secondName.lastIndexOf('.');
+      const secondExtension = secondDotIndex >= 0 ? secondName.substring(secondDotIndex + 1).toLowerCase() : '';
+
+      if (secondExtension !== 'xlsx' && secondExtension !== 'csv') {
+        throw new Error('Tipo de archivo inválido para el segundo archivo (Solo .xlsx y .csv).');
+      }
+
+      if (secondFile.size > pageConfig.maxFileSize) {
+        const maximumMb = (pageConfig.maxFileSize / 1048576).toFixed(2);
+        throw new Error(`Archivo muy pesado para el segundo archivo (máximo ${maximumMb} Mb).`);
+      }
+
+      pageConfig.SecondaryExtension = secondDotIndex >= 0 ? secondName.substring(secondDotIndex) : '';
+
+      if (pageConfig.SecondaryExtension !== pageConfig.Extension) {
+        throw new Error('La extensión de los archivos cargados no coinciden.');
+      }
+    }
   }
 
   validateFileInitialName(file: File): boolean {
@@ -117,5 +146,65 @@ export class SharedService {
 
   setCourseFlag(value: boolean): void {
     this.courseFlag = value;
+  }
+
+  setFormStatus(status: FormStatus, options?: {
+    progress?: number;
+    message?: string;
+    downloadFile?: string;
+    selectors?: number;
+  }): void {
+    const current = this.formStateSubject.value;
+
+    this.formStateSubject.next({
+      status,
+      progress: options?.progress ?? (
+        status === 'processing' ? current.progress :
+        status === 'success' || status === 'partial' ? 100 :
+        status === 'error' ? current.progress : 0
+      ),
+      message: options?.message,
+      downloadFile: options?.downloadFile,
+      selectors: options?.selectors ?? 0,
+    });
+
+    if (status === 'error' || status === 'fail' || status === 'success' || status === 'partial') {
+      this.courseFlag = false;
+    }
+  }
+
+  setLoadingBar(status: string, loadingValue: number): void {
+    const current = this.formStateSubject.value;
+    this.formStateSubject.next({
+      ...current,
+      progress: loadingValue,
+      message: `${status} ${loadingValue}%`,
+    });
+  }
+
+  classifyImportResponse(response: ImportResponse): ImportResult {
+    const code = typeof response.d === 'number' ? response.d : 0;
+
+    if (code !== 1 && code !== 2 && code !== 3 && code !== 4 && code !== 5 && code !== 6) {
+      return {
+        code: code as ImportResult['code'],
+        requiresDownload: Boolean(response.f),
+        isSuccess: false,
+        isPartial: false,
+        requiresReview: false,
+        message: response.r,
+        file: response.f,
+      };
+    }
+
+    return {
+      code,
+      requiresDownload: code === 2 || code === 3 || code === 4 || code === 5 || code === 6,
+      isSuccess: code === 1 || code === 6,
+      isPartial: code === 2,
+      requiresReview: code === 5,
+      message: response.r,
+      file: response.f,
+    };
   }
 }

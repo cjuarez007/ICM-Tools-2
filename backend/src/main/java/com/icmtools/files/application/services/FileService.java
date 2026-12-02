@@ -698,4 +698,87 @@ public class FileService {
                 .replace("\"", "&quot;")
                 .replace("'", "&#39;");
     }
+
+    public String buildXlsx(Object[][] data, String screenName) throws IOException {
+        if (data == null || data.length == 0) {
+            throw new IllegalArgumentException("Los datos no pueden estar vacíos.");
+        }
+
+        String timestamp = java.time.LocalDateTime.now()
+                .format(java.time.format.DateTimeFormatter.ofPattern("ddMMyyyy_HH_mm_ss"));
+        String safeScreenName = fileClass.getSafeFileName(screenName == null ? "Resultados" : screenName);
+        String fileName = fileClass.getSafeFileName("Resultados_" + safeScreenName + "_" + timestamp + ".xlsx");
+
+        Files.createDirectories(uploadRoot);
+        Path filePath = uploadRoot.resolve(fileName).normalize();
+        if (!filePath.startsWith(uploadRoot)) {
+            throw new IOException("Ruta de archivo no permitida.");
+        }
+
+        writeWorkbook(data, filePath);
+        return filePath.toString();
+    }
+
+    public String buildXlsx(Object[][] data) throws IOException {
+        if (data == null || data.length == 0) {
+            throw new IllegalArgumentException("Los datos no pueden estar vacíos.");
+        }
+
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+        int hour12 = now.getHour() % 12 == 0 ? 12 : now.getHour() % 12;
+        String hour = hour12 + (now.getHour() < 12 ? "AM" : "PM");
+        String fileName = fileClass.getSafeFileName(
+                "Log-CargaExcepciones" + now.getMonthValue() + "-" + now.getDayOfMonth()
+                        + "-" + now.getYear() + "_" + hour + ".xlsx");
+
+        Path basePath = java.nio.file.Path.of(System.getProperty("java.io.tmpdir")).toAbsolutePath().normalize();
+        Path filePath = basePath.resolve(fileName).normalize();
+        if (!filePath.startsWith(basePath)) {
+            throw new IOException("Ruta temporal no permitida.");
+        }
+
+        writeWorkbook(data, filePath);
+        return filePath.toString();
+    }
+
+    private void writeWorkbook(Object[][] data, Path filePath) throws IOException {
+        try (Workbook workbook = new XSSFWorkbook()) {
+            Sheet sheet = workbook.createSheet("Resultados");
+
+            for (int rowIndex = 0; rowIndex < data.length; rowIndex++) {
+                Row row = sheet.createRow(rowIndex);
+                Object[] values = data[rowIndex];
+                if (values == null) {
+                    continue;
+                }
+
+                for (int columnIndex = 0; columnIndex < values.length; columnIndex++) {
+                    Object value = values[columnIndex];
+                    if (value == null) {
+                        continue;
+                    }
+
+                    if (value instanceof Number number) {
+                        row.createCell(columnIndex).setCellValue(number.doubleValue());
+                    } else if (value instanceof Boolean bool) {
+                        row.createCell(columnIndex).setCellValue(bool);
+                    } else {
+                        row.createCell(columnIndex).setCellValue(value.toString());
+                    }
+                }
+            }
+
+            int columnCount = data[0] == null ? 0 : data[0].length;
+            for (int columnIndex = 0; columnIndex < columnCount; columnIndex++) {
+                sheet.autoSizeColumn(columnIndex);
+            }
+
+            try (var output = Files.newOutputStream(filePath,
+                    java.nio.file.StandardOpenOption.CREATE,
+                    java.nio.file.StandardOpenOption.TRUNCATE_EXISTING,
+                    java.nio.file.StandardOpenOption.WRITE)) {
+                workbook.write(output);
+            }
+        }
+    }
 }
