@@ -1,5 +1,6 @@
 package com.icmtools.backend.config;
 
+import java.text.MessageFormat;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -25,6 +26,20 @@ public class IcmToolsProperties {
     public Mail getMail() { return mail; }
     public Map<String, Map<String, String>> getMessages() { return messages; }
     public void setMessages(Map<String, Map<String, String>> messages) { this.messages = messages; }
+
+    public String formatMessage(String pantalla, String clave, Object... args) {
+        for (var screen : messages.entrySet()) {
+            if (pantalla.equalsIgnoreCase(screen.getKey())) {
+                for (var message : screen.getValue().entrySet()) {
+                    if (clave.equalsIgnoreCase(message.getKey())) {
+                        String template = message.getValue();
+                        return args.length == 0 ? template : MessageFormat.format(template, args);
+                    }
+                }
+            }
+        }
+        return clave;
+    }
 
     public static class Datasource {
         private String url = "";

@@ -9,7 +9,6 @@ target/
 /src/test/java/com/*
 !/src/test/java/com/icmtools/
 /src/test/java/com/icmtools/*
-!/src/test/java/com/icmtools/enfoque/
 !/src/test/java/com/icmtools/files/
 /src/test/java/com/icmtools/files/*
 !/src/test/java/com/icmtools/files/FileUploadedDeletionTest.java

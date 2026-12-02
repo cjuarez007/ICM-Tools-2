@@ -24,8 +24,6 @@ import com.icmtools.backend.appcode.User;
 import com.icmtools.backend.config.IcmToolsProperties;
 import com.icmtools.backend.customservice.EnvioPGPClass;
 import com.icmtools.backend.security.CsrfTokenValidator;
-import com.icmtools.backend.services.MessageService;
-import com.icmtools.backend.services.SanitizationService;
 import com.icmtools.enfoque.dto.EnfoqueInsertDataRequest;
 import com.icmtools.files.application.services.FileService;
 
@@ -47,28 +45,22 @@ public class EnfoqueController {
 
     private final IcmToolsProperties props;
     private final CsrfTokenValidator csrfValidator;
-    private final SanitizationService sanitization;
     private final FileService fileService;
     private final EnfoqueService enfoqueService;
-    private final MessageService messageService;
     private final Log log;
     private final ObjectProvider<PlantillaCorreo> plantillas;
     private final ObjectProvider<EnvioPGPClass> enviosPgp;
 
     public EnfoqueController(IcmToolsProperties props,
                              CsrfTokenValidator csrfValidator,
-                             SanitizationService sanitization,
                              EnfoqueService enfoqueService,
-                             MessageService messageService,
                              Log log,
                              ObjectProvider<PlantillaCorreo> plantillas,
                              ObjectProvider<EnvioPGPClass> enviosPgp,
                              FileService fileService) {
         this.props = props;
         this.csrfValidator = csrfValidator;
-        this.sanitization = sanitization;
         this.enfoqueService = enfoqueService;
-        this.messageService = messageService;
         this.log = log;
         this.plantillas = plantillas;
         this.enviosPgp = enviosPgp;
@@ -100,10 +92,10 @@ public class EnfoqueController {
                 return ResponseEntity.badRequest().body("Token de Seguridad Inválido");
             }
 
-            String safeFileType = sanitization.texto(request.FileType());
-            String safeExtension = sanitization.texto(request.Extension());
-            String personnelDivision = sanitization.texto(request.PersonnelDivision());
-            String society = sanitization.texto(request.Society());
+            String safeFileType = limpiarTexto(request.FileType());
+            String safeExtension = limpiarTexto(request.Extension());
+            String personnelDivision = limpiarTexto(request.PersonnelDivision());
+            String society = limpiarTexto(request.Society());
 
             if (personnelDivision == null || personnelDivision.isBlank()) {
                 personnelDivision = "-1";
@@ -138,17 +130,17 @@ public class EnfoqueController {
 
             if (cantidadTotal == 0) {
                 codigoRespuesta = 0;
-                mensaje = messageService.getMessage(NOMBRE_PANTALLA, "SinImportacion");
+                mensaje = props.formatMessage(NOMBRE_PANTALLA, "SinImportacion");
                 log.insertLog(NOMBRE_PANTALLA, "Insertar",
                         "No se encontraron registros por importar");
             } else if (countIncorrectos == cantidadTotal) {
                 codigoRespuesta = 0;
-                mensaje = messageService.getMessage(NOMBRE_PANTALLA, "SinImportacion", cantidadTotal, countIncorrectos);
+                mensaje = props.formatMessage(NOMBRE_PANTALLA, "SinImportacion", cantidadTotal, countIncorrectos);
                 log.insertLog(NOMBRE_PANTALLA, "Insertar",
                         "No se encontraron registros válidos por importar. Inválidos: " + cantidadTotal);
             } else if (countIncorrectos > 0) {
                 codigoRespuesta = 2;
-                mensaje = messageService.getMessage(NOMBRE_PANTALLA, "CargaParcial", cantidadTotal, countIncorrectos);
+                mensaje = props.formatMessage(NOMBRE_PANTALLA, "CargaParcial", cantidadTotal, countIncorrectos);
                 sendSuccessResponse(user);
                 sendSftp();
                 log.insertLog(NOMBRE_PANTALLA, "Insertar",
@@ -157,7 +149,7 @@ public class EnfoqueController {
                                 + ". Inválidos: " + countIncorrectos);
             } else {
                 codigoRespuesta = 1;
-                mensaje = messageService.getMessage(NOMBRE_PANTALLA, "CargaCompleta", cantidadTotal);
+                mensaje = props.formatMessage(NOMBRE_PANTALLA, "CargaCompleta", cantidadTotal);
                 sendSuccessResponse(user);
                 sendSftp();
                 log.insertLog(NOMBRE_PANTALLA, "Insertar",
@@ -173,6 +165,11 @@ public class EnfoqueController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Map.of("error", String.valueOf(ex.getMessage())));
         }
+    }
+
+    private static String limpiarTexto(String value) {
+        return value == null ? null : value.replaceAll("<[^>]*>", "")
+                .replaceAll("[\\p{Cntrl}]", "").replaceAll("[<>\"'`;\\\\]", "").trim();
     }
 
     /** Usuario de la sesion HTTP; mientras no exista login, permite el usuario de desarrollo configurado. */
