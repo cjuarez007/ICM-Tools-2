@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, map, Observable } from 'rxjs';
 import {
+  CatalogOption,
   FileCheckRequest,
   FileCheckResponse,
   ImportResponse,
@@ -38,7 +39,7 @@ export class SharedService {
     return this.http.get<ImportResponse>('/api/shared/successmessage', { params });
   }
 
-  loadSocieties() {
+  loadSocieties(): Observable<(CatalogOption & { value: string; text: string; label: string })[]> {
     return this.http.get<{ IDSociety: string; Description: string }[]>('/api/shared/societies').pipe(
       map((societies) => societies.map((society) => ({
         value: society.IDSociety,
@@ -205,7 +206,7 @@ loadPeriods(model: string, limit?: number): Observable<PeriodResponse[]> {
         isPartial: false,
         requiresReview: false,
         message: response.r,
-        file: response.f ?? undefined,
+        file: response.f,
       };
     }
 
@@ -216,7 +217,7 @@ loadPeriods(model: string, limit?: number): Observable<PeriodResponse[]> {
       isPartial: code === 2,
       requiresReview: code === 5,
       message: response.r,
-      file: response.f ?? undefined,
+      file: response.f,
     };
   }
 }
