@@ -2,14 +2,14 @@ import { afterRenderEffect, Component, DestroyRef, ElementRef, inject, signal, V
 import type { Api } from 'datatables.net';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
-import { map, of, switchMap } from 'rxjs';
+import { map, of, Subscription, switchMap } from 'rxjs';
 import { SharedService } from '../../../shared/shared.service';
 import { FileDownloadService } from '../../../shared/file-download/file-download.service';
 import { FileDeleteService } from '../../../shared/file-delete/file-delete.service';
 import { FormStatusService } from '../../../shared/form-status/form-status.service';
 import { SuccessTableService } from '../../../shared/success-table/success-table.service';
 import { EnfoqueService } from './enfoque.service';
-import { PanelCarga } from '../../components/panel-carga/panel-carga';
+import { PanelCarga, type PanelCargaOption } from '../../components/panel-carga/panel-carga';
 
 @Component({
   selector: 'app-enfoque',
@@ -34,6 +34,9 @@ export class Enfoque {
   readonly archivoResultado = signal('');
   protected sociedad: string | number | null = null;
   protected division: string | number | null = null;
+  readonly divisiones = signal<PanelCargaOption[]>([]);
+  readonly errorDivisiones = signal('');
+  private consultaDivisiones?: Subscription;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   constructor() {
@@ -49,10 +52,27 @@ export class Enfoque {
         api?.destroy();
       });
       const resultado = estado !== 'error'
-        ? this.tables.activateSuccess(tabla, 'Confirmación de Enfoque')
-        : this.tables.activateTable(tabla, 'Problemas de Enfoque');
+        ? this.tables.activateSuccess(tabla)
+        : this.tables.activateTable(tabla);
       void resultado.then(resultado => { if (activa) api = resultado; else resultado.destroy(); });
     });
+  }
+
+  cambiarSociedad(sociedad: string | number | null, panel: PanelCarga): void {
+    this.consultaDivisiones?.unsubscribe();
+    this.sociedad = sociedad;
+    panel.formulario.controls.division.reset(null);
+    this.divisiones.set([]);
+    this.errorDivisiones.set('');
+    if (sociedad == null || sociedad === '') return;
+    this.consultaDivisiones = this.shared.loadPersonnelDivisions(String(sociedad))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ l }) => this.divisiones.set(l.map(d => ({
+          value: d.PersonnelDivisionValue, label: d.PersonnelDivisionName,
+        }))),
+        error: () => this.errorDivisiones.set('No se pudieron cargar las divisiones.'),
+      });
   }
 
   limpiarResultado(): void {
@@ -83,7 +103,7 @@ export class Enfoque {
       PersonnelDivision: this.division == null ? '' : String(this.division),
     };
     let importacionEnviada = false;
-    this.shared.uploadFile(archivo, 'Enfoque')
+    this.enfoque.uploadFile(archivo)
       .pipe(
         switchMap((respuesta) => {
           if (respuesta.d === true) {
@@ -111,13 +131,9 @@ export class Enfoque {
           if (respuesta.d !== true) {
             return of({ tipo: 'validacion' as const, respuesta });
           }
-          this.setLoadingBar('Preparando importación...', 70);
-          return this.enfoque.getCsrfToken().pipe(
-            switchMap(({ token }) => {
-              this.setLoadingBar('Importando a la base de datos...', 85);
-              importacionEnviada = true;
-              return this.enfoque.importar(importRequest, token);
-            }),
+          this.setLoadingBar('Importando a la base de datos...', 85);
+          importacionEnviada = true;
+          return this.enfoque.importar(importRequest).pipe(
             map((resultado) => ({ tipo: 'importacion' as const, respuesta: resultado })),
           );
         }),
@@ -127,7 +143,8 @@ export class Enfoque {
         next: ({ tipo, respuesta }) => {
           this.cargando.set(false);
           if (tipo === 'validacion') {
-            const resumen = respuesta.m || 'No se pudo validar el archivo.';
+            const resumen = 'm' in respuesta && typeof respuesta.m === 'string' && respuesta.m
+              ? respuesta.m : 'No se pudo validar el archivo.';
             this.mostrarError(typeof respuesta.d === 'string' ? `${resumen}<br>${respuesta.d}` : resumen);
             return;
           }
@@ -148,9 +165,6 @@ export class Enfoque {
           let message: string;
           if (error instanceof HttpErrorResponse && error.status === 401) {
             message = 'La sesión no está autenticada. Inicia sesión antes de importar.';
-          } else if (error instanceof HttpErrorResponse && error.status === 400 &&
-              error.error === 'Token de Seguridad Inválido') {
-            message = 'El token de seguridad no es válido. Vuelve a intentar la operación.';
           } else if (importacionEnviada) {
             message = 'No se pudo confirmar el resultado de la importación. Verifica los datos antes de reintentar.';
           } else {

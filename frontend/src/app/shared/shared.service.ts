@@ -2,7 +2,6 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, map, Observable } from 'rxjs';
 import {
-  CatalogOption,
   FileCheckRequest,
   FileCheckResponse,
   ImportResponse,
@@ -39,7 +38,7 @@ export class SharedService {
     return this.http.get<ImportResponse>('/api/shared/successmessage', { params });
   }
 
-  loadSocieties(): Observable<CatalogOption[]> {
+  loadSocieties() {
     return this.http.get<{ IDSociety: string; Description: string }[]>('/api/shared/societies').pipe(
       map((societies) => societies.map((society) => ({
         value: society.IDSociety,
@@ -72,13 +71,6 @@ loadPeriods(model: string, limit?: number): Observable<PeriodResponse[]> {
   loadAllPersonnelDivisionsEx(society: string): Observable<PersonnelDivisionResponse> {
     const params = new HttpParams().set('Society', society);
     return this.http.get<PersonnelDivisionResponse>('/api/shared/allpersonneldivisionsex', { params });
-  }
-
-  uploadFile(file: File, fileType: string): Observable<FileCheckResponse> {
-    const form = new FormData();
-    form.append('file', file);
-    form.append('fileType', fileType);
-    return this.http.post<FileCheckResponse>('/api/files/upload', form);
   }
 
   checkFileExists(request: FileCheckRequest): Observable<FileCheckResponse> {

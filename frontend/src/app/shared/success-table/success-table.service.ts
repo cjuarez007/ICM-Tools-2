@@ -6,12 +6,12 @@ import type { Api } from 'datatables.net';
  */
 @Injectable({ providedIn: 'root' })
 export class SuccessTableService {
-  activateSuccess(table: HTMLTableElement, filename = 'Respuesta ICMTools'): Promise<Api> {
-    return this.activate(table, filename);
+  activateSuccess(table: HTMLTableElement): Promise<Api> {
+    return this.activate(table, 'Respuesta ICMTools');
   }
 
-  activateTable(table: HTMLTableElement, filename = 'Errores en carga de xlsx'): Promise<Api> {
-    return this.activate(table, filename);
+  activateTable(table: HTMLTableElement): Promise<Api> {
+    return this.activate(table, 'Errores en carga de xlsx');
   }
 
   private async activate(table: HTMLTableElement, filename: string): Promise<Api> {

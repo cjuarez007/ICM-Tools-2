@@ -15,6 +15,7 @@ import java.nio.file.Path;
 import com.icmtools.backend.appcode.User;
 import com.icmtools.backend.appcode.Log;
 import com.icmtools.backend.customservice.FileClass;
+import com.icmtools.enfoque.application.service.EnfoqueController;
 import com.icmtools.files.application.dto.CheckFileRequest;
 import com.icmtools.files.application.services.FileService;
 import com.icmtools.files.controllers.FileController;
@@ -111,11 +112,12 @@ class FileUploadedDeletionTest {
 
     @Test
     void enfoqueUploadsAndReadsOnlyTheCurrentUsersFile() throws Exception {
-        MockMvc mvc = MockMvcBuilders.standaloneSetup(controller).build();
+        var enfoque = new EnfoqueController("", null, null, null, null, service, null, new FileClass(), root.toString());
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(controller, enfoque).build();
         var file = new org.springframework.mock.web.MockMultipartFile("file", "datos.csv",
                 "text/csv", "IDStore,Date,Value".getBytes(java.nio.charset.StandardCharsets.UTF_8));
         var upload = org.springframework.test.web.servlet.request.MockMvcRequestBuilders
-                .multipart("/files/upload").file(file).param("fileType", "Enfoque");
+                .multipart("/enfoque/uploadfile").file(file);
         mvc.perform(upload).andExpect(status().isUnauthorized());
         User user = new User();
         user.setEmail("usuario@example.com");

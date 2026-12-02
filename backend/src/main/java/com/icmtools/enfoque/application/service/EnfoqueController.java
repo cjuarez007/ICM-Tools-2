@@ -1,36 +1,37 @@
 package com.icmtools.enfoque.application.service;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.ResponseCookie;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.icmtools.backend.appcode.Log;
 import com.icmtools.backend.appcode.PlantillaCorreo;
 import com.icmtools.backend.appcode.User;
 import org.springframework.beans.factory.annotation.Value;
 import com.icmtools.backend.customservice.EnvioPGPClass;
-import com.icmtools.backend.security.CsrfTokenValidator;
+import com.icmtools.backend.customservice.FileClass;
 import com.icmtools.enfoque.dto.EnfoqueInsertDataRequest;
 import com.icmtools.enfoque.services.EnfoqueService;
 import com.icmtools.files.application.services.FileService;
 import com.icmtools.shared.services.SharedController;
 
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 /**
@@ -46,8 +47,9 @@ public class EnfoqueController {
     private static final int PLANTILLA_CONFIRMACION = 12;
 
     private final String correoAdicional;
-    private final CsrfTokenValidator csrfValidator;
     private final FileService fileService;
+    private final FileClass fileClass;
+    private final Path uploadFolder;
     private final SharedController mensajes;
     private final EnfoqueService enfoqueService;
     private final Log log;
@@ -55,48 +57,59 @@ public class EnfoqueController {
     private final ObjectProvider<EnvioPGPClass> enviosPgp;
 
     public EnfoqueController(@Value("${icmtools.mail.to:}") String correoAdicional,
-                             CsrfTokenValidator csrfValidator,
                              EnfoqueService enfoqueService,
                              Log log,
                              ObjectProvider<PlantillaCorreo> plantillas,
                              ObjectProvider<EnvioPGPClass> enviosPgp,
-                             FileService fileService, SharedController mensajes) {
+                             FileService fileService, SharedController mensajes, FileClass fileClass,
+                             @Value("${app.uploaded-files-dir:./data/UploadedFiles}") String uploadRoot) {
         this.correoAdicional = correoAdicional;
-        this.csrfValidator = csrfValidator;
         this.enfoqueService = enfoqueService;
         this.log = log;
         this.plantillas = plantillas;
         this.enviosPgp = enviosPgp;
         this.fileService = fileService;
         this.mensajes = mensajes;
+        this.fileClass = fileClass;
+        this.uploadFolder = Path.of(uploadRoot).resolve(NOMBRE_PANTALLA);
     }
 
-    @GetMapping("/csrf")
-    public ResponseEntity<Map<String, String>> csrf(HttpServletRequest request, HttpServletResponse response,
-                                                     HttpSession session) {
-        String token = csrfValidator.tokenForSession(session);
-        ResponseCookie cookie = ResponseCookie.from(CsrfTokenValidator.COOKIE_NAME, token)
-                .httpOnly(true).secure(request.isSecure()).sameSite("Lax").path("/").build();
-        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CACHE_CONTROL, "no-store")
-                .body(Map.of("token", token));
+    @PostMapping(value = "/uploadfile", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<?> uploadFile(@RequestParam("file") MultipartFile file, HttpServletRequest request)
+            throws IOException {
+        User user = usuarioSesion(request);
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Session Expired or User Not Authenticated");
+        }
+        String nombre = file.getOriginalFilename();
+        if (file.isEmpty() || nombre == null) {
+            return ResponseEntity.ok(Map.of("d", false, "m", "No se recibió ningún archivo."));
+        }
+        if (file.getSize() > 100L * 1024 * 1024) {
+            return ResponseEntity.ok(Map.of("d", false, "m", "El archivo supera el límite de 100 MB."));
+        }
+        String lower = nombre.toLowerCase(Locale.ROOT);
+        if (!lower.endsWith(".csv") && !lower.endsWith(".xlsx")) {
+            return ResponseEntity.ok(Map.of("d", false, "m", "Tipo de archivo inválido (Solo .xlsx y .csv)."));
+        }
+        fileClass.saveUploadedFile(file, uploadFolder.toString(), user.getEmail());
+        return ResponseEntity.ok(Map.of("d", true));
     }
 
-    @PostMapping("/insertar")
+    private User usuarioSesion(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        return session != null && session.getAttribute("User") instanceof User user
+                && user.getEmail() != null && !user.getEmail().isBlank() ? user : null;
+    }
+
+    @PostMapping(value = "/insertar", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<?> insertar(@RequestBody EnfoqueInsertDataRequest request,
-                                      HttpServletRequest httpRequest,
-                                      HttpSession session) {
-        if (!(session.getAttribute("User") instanceof User user)
-                || user.getEmail() == null || user.getEmail().isBlank()
-                || user.getModel() == null || user.getModel().isBlank()) {
+                                      HttpServletRequest httpRequest) {
+        User user = usuarioSesion(httpRequest);
+        if (user == null || user.getModel() == null || user.getModel().isBlank()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Session Expired or User Not Authenticated");
         }
         try {
-            if (!csrfValidator.isValid(httpRequest)) {
-                return ResponseEntity.badRequest().body("Token de Seguridad Inválido");
-            }
-
             String safeFileType = limpiarTexto(request.FileType());
             String safeExtension = limpiarTexto(request.Extension());
             String personnelDivision = limpiarTexto(request.PersonnelDivision());

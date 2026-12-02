@@ -21,9 +21,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -47,13 +45,6 @@ public class FileController {
     public FileController(FileService fileService, Log log) {
         this.fileService = fileService;
         this.log = log;
-    }
-
-    @PostMapping("/upload")
-    public Map<String, Object> upload(@RequestPart("file") MultipartFile file,
-                                      @RequestParam("fileType") String fileType,
-                                      HttpServletRequest request) throws IOException {
-        return fileService.upload(file, fileType, sessionEmail(request));
     }
 
     @PostMapping("/validate")
@@ -123,16 +114,12 @@ public class FileController {
     @DeleteMapping("/deleteuploaded")
     public Map<String, Object> deleteUploaded(@RequestBody CheckFileRequest request,
             HttpServletRequest httpRequest) throws IOException {
-        return fileService.deleteUploaded(request, sessionEmail(httpRequest));
-    }
-
-    private String sessionEmail(HttpServletRequest httpRequest) {
         HttpSession session = httpRequest.getSession(false);
         Object sessionUser = session == null ? null : session.getAttribute("User");
         if (!(sessionUser instanceof User user) || user.getEmail() == null || user.getEmail().isBlank()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Se requiere un usuario de sesion con correo");
         }
-        return user.getEmail();
+        return fileService.deleteUploaded(request, user.getEmail());
     }
 
     @DeleteMapping("/deleteall")

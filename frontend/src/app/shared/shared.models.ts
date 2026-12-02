@@ -4,8 +4,8 @@ export interface CatalogOption {
   Text?: string;
 
   // Angular normalized response
-  value: string | number;
-  text: string;
+  value?: string | number;
+  text?: string;
   label?: string;
 }
 
@@ -65,7 +65,6 @@ export interface ValidateExcelRequest {
 
 export interface ValidateExcelResponse {
   d: boolean | string;
-  m?: string;
 }
 
 export interface ImportResponse {

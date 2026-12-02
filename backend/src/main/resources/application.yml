@@ -1,23 +1,21 @@
 LoginPage: /login
 
 spring:
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 102MB
   application:
     name: ICMToolsBackend
-  # Carga variables locales desde backend/.env (no versionado)
-  config:
-    import: "optional:file:.env[.properties]"
-  # Perfil local por defecto (carga application-dev.yml con los modelos ICM de dev)
-  profiles:
-    active: dev
   datasource:
     url: "jdbc:h2:file:./data/icmtools;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE"
     driver-class-name: org.h2.Driver
     username: sa
     password: ""
-  servlet:
-    multipart:
-      max-file-size: 100MB
-      max-request-size: 102MB
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
 
 server:
   port: 8080
@@ -132,18 +130,10 @@ management:
 
 icm:
   base-url: https://api.cloud.varicent.com/api/v1
-  token: ${ICM_TOKEN:}
+  token: ${ICM_TOKEN}
 
 springdoc:
   api-docs:
     enabled: false
   swagger-ui:
     enabled: false
-
-icmtools:
-  enfoque:
-    actualizar-catalogos: false
-  # Correo de confirmacion provisional (la pantalla Enfoque ya usa PlantillaCorreo 12)
-  mail:
-    # Destinatario adicional que siempre recibe el correo de confirmacion
-    to: dsuazo@exsoinf.com

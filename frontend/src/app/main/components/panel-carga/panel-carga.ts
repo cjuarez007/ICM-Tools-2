@@ -38,8 +38,7 @@ export interface PanelCargaOption {
 })
 export class PanelCarga implements OnChanges, OnDestroy, OnInit {
   @Input() sociedades?: PanelCargaOption[];
-  @Input() divisiones?: PanelCargaOption[];
-  divisionesCargadas: PanelCargaOption[] = [];
+  @Input() divisiones: PanelCargaOption[] = [];
   @Input() soloTodas = false;
   @Input() cargandoArchivo = false;
   @Input() limiteMb = 10;
@@ -117,7 +116,6 @@ export class PanelCarga implements OnChanges, OnDestroy, OnInit {
 
   private routerSubscription: Subscription;
   private sociedadesSubscription?: Subscription;
-  private divisionesSubscription?: Subscription;
   private inicializado = false;
   nombreArchivoPlantilla: string | null = null;
 
@@ -146,10 +144,6 @@ export class PanelCarga implements OnChanges, OnDestroy, OnInit {
 
     this.formulario.controls.sociedad.valueChanges.subscribe((value) => {
       this.sociedadChange.emit(value);
-      if (!this.soloTodas && this.divisiones === undefined) {
-        this.formulario.controls.division.setValue(null);
-      }
-      this.cargarDivisiones(value);
     });
 
     this.formulario.controls.division.valueChanges.subscribe((value) => {
@@ -169,9 +163,6 @@ export class PanelCarga implements OnChanges, OnDestroy, OnInit {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['divisiones'] || changes['accesoPermitido']) {
-      this.cargarDivisiones(this.formulario.controls.sociedad.value);
-    }
     if (changes['soloTodas']) {
       this.formulario.patchValue({
         sociedad: this.soloTodas ? -1 : null,
@@ -199,26 +190,6 @@ export class PanelCarga implements OnChanges, OnDestroy, OnInit {
   ngOnDestroy(): void {
     this.routerSubscription.unsubscribe();
     this.sociedadesSubscription?.unsubscribe();
-    this.divisionesSubscription?.unsubscribe();
-  }
-
-  errorDivisiones = '';
-
-  private cargarDivisiones(sociedad: string | number | null): void {
-    this.divisionesSubscription?.unsubscribe();
-    this.divisionesCargadas = [];
-    this.errorDivisiones = '';
-    if (!this.accesoPermitido || this.soloTodas || this.divisiones !== undefined || sociedad == null || sociedad === '') return;
-    this.divisionesSubscription = this.shared.loadPersonnelDivisions(String(sociedad)).subscribe({
-      next: ({ l }) => {
-        this.divisionesCargadas = l.map(d => ({ value: d.PersonnelDivisionValue, label: d.PersonnelDivisionName }));
-        this.changeDetector.markForCheck();
-      },
-      error: () => {
-        this.errorDivisiones = 'No se pudieron cargar las divisiones.';
-        this.changeDetector.markForCheck();
-      },
-    });
   }
 
   private actualizarSociedades(): void {

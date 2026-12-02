@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import type { FileCheckRequest, ImportResponse } from '../../../shared/shared.models';
+import type { FileCheckRequest, FileCheckResponse, ImportResponse } from '../../../shared/shared.models';
 
 interface EnfoqueImportRequest extends FileCheckRequest {
   Society: string;
@@ -13,13 +13,13 @@ export class EnfoqueService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = '/api/enfoque';
 
-  getCsrfToken(): Observable<{ token: string }> {
-    return this.http.get<{ token: string }>(`${this.baseUrl}/csrf`);
+  uploadFile(file: File): Observable<FileCheckResponse> {
+    const form = new FormData();
+    form.append('file', file);
+    return this.http.post<FileCheckResponse>(`${this.baseUrl}/uploadfile`, form);
   }
 
-  importar(request: EnfoqueImportRequest, token: string): Observable<ImportResponse> {
-    return this.http.post<ImportResponse>(`${this.baseUrl}/insertar`, request, {
-      headers: { 'X-XSRF-Token': token },
-    });
+  importar(request: EnfoqueImportRequest): Observable<ImportResponse> {
+    return this.http.post<ImportResponse>(`${this.baseUrl}/insertar`, request);
   }
 }

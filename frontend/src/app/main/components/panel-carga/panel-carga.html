@@ -48,12 +48,11 @@
             <option [ngValue]="-1">(!)TODAS</option>
           } @else {
             <option [ngValue]="null">Seleccione</option>
-            @for (division of divisiones ?? divisionesCargadas; track division.value) {
+            @for (division of divisiones; track division.value) {
               <option [ngValue]="division.value">{{ division.label }}</option>
             }
           }
         </select>
-        @if (errorDivisiones) { <p role="alert">{{ errorDivisiones }}</p> }
       </div>
     </div>
 

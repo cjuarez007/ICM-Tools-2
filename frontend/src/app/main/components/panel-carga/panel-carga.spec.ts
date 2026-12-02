@@ -30,10 +30,6 @@ describe('PanelCarga: sociedades', () => {
     select.selectedIndex = 1;
     select.dispatchEvent(new Event('change'));
     expect(fixture.componentInstance.formulario.controls.sociedad.value).toBe('10');
-    TestBed.inject(HttpTestingController).expectOne('/api/shared/personneldivisions?Society=10')
-      .flush({ l: [{ PersonnelDivisionValue: '20', PersonnelDivisionName: 'División 20' }] });
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('#division-personal').textContent).toContain('División 20');
   });
 
   it('muestra errores al cargar sociedades', () => {
