@@ -2,6 +2,19 @@
   etiquetaSociedad="Sociedad"
   etiquetaDivision="División de Personal"
   etiquetaArchivo="Archivo de Tiendas Ganadoras"
+  nombreCarga="Tiendas Ganadoras"
+  [estadoResultado]="formStatus.status()"
+  [mensajeResultado]="insertSuccess.message()"
+  [mensajeError]="formStatus.errorMessage()"
+  [detalleError]="formStatus.errorDetail()"
+  [mensajeCarga]="mensajeCarga"
+  [accesoPermitido]="accesoPermitido"
+  [mensajeAcceso]="mensajeAcceso"
+  [mostrarProgreso]="true"
   [mostrarTercerFiltro]="false"
->
-</component-panel-carga>
+  [soloTodas]="true"
+  [cargandoArchivo]="cargandoArchivo || importando"
+  (archivoSeleccionado)="subirArchivo($event)"
+  (importar)="checkExcelFileTG($event)"
+  (progresoDisponible)="formStatus.setProgressTarget($event)"
+></component-panel-carga>

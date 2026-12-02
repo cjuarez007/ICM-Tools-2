@@ -4,6 +4,8 @@ package com.icmtools.shared.controllers;
 import com.icmtools.backend.appcode.User;
 import com.icmtools.integrations.infrastructure.config.IcmProperties;
 import com.icmtools.shared.messages.ImportMessageFormatter;
+import com.icmtools.shared.periods.application.dto.PeriodDto;
+import com.icmtools.shared.periods.application.services.PeriodService;
 import com.icmtools.shared.personaldivisions.application.dto.PersonalDivisionDto;
 import com.icmtools.shared.personaldivisions.application.services.PersonalDivisionService;
 import com.icmtools.shared.sociedades.application.dto.SociedadDto;
@@ -12,6 +14,8 @@ import com.icmtools.shared.sociedades.application.services.SociedadService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
@@ -21,14 +25,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-@RestController
-@RequestMapping("/shared")
+@RestController("societiesAndDivisionsController")
 public class SharedController {
 
     private final SociedadService sociedadService;
     private final PersonalDivisionService personalDivisionService;
     private final IcmProperties icmProperties;
     private final ImportMessageFormatter importMessageFormatter;
+    private final PeriodService periodService;
     private final String defaultEmail;
     private final String debugModel;
 
@@ -37,6 +41,7 @@ public class SharedController {
             PersonalDivisionService personalDivisionService,
             IcmProperties icmProperties,
             ImportMessageFormatter importMessageFormatter,
+            PeriodService periodService,
             @Value("${icmtools.dev-user.email:}") String defaultEmail,
             @Value("${icmtools.debug-model:}") String debugModel) {
 
@@ -44,18 +49,37 @@ public class SharedController {
         this.personalDivisionService = personalDivisionService;
         this.icmProperties = icmProperties;
         this.importMessageFormatter = importMessageFormatter;
+        this.periodService = periodService;
         this.defaultEmail = defaultEmail;
         this.debugModel = debugModel;
     }
 
-    @GetMapping("/successmessage")
+    @GetMapping("/shared/successmessage")
     public Map<String, Object> getSuccessMessage(
             @RequestParam("pantalla") String pantalla,
             @RequestParam(value = "cantidadTotal", defaultValue = "0") int cantidadTotal) {
         return Map.of("d", 1, "r", importMessageFormatter.getMessage(pantalla, "CargaCompleta", cantidadTotal));
     }
 
-    @GetMapping("/societies")
+    @GetMapping("/api/shared/societies")
+    public ResponseEntity<List<SociedadDto>> getSessionSocieties(
+            @RequestParam(required = false) String email,
+            @RequestParam(required = false) String model) {
+        if (email == null && model == null) {
+            User user = currentUser();
+            if (user == null || firstNonBlank(user.getEmail()) == null || firstNonBlank(user.getModel()) == null) {
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
+                        "Se requiere un usuario de sesión con correo y modelo");
+            }
+            return getSocieties(user.getEmail(), user.getModel());
+        }
+        if (firstNonBlank(email) == null || firstNonBlank(model) == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Se requieren email y model.");
+        }
+        return getSocieties(email, model);
+    }
+
+    @GetMapping("/shared/societies")
     public ResponseEntity<List<SociedadDto>> getSocieties(
             @RequestParam(required = false) String email,
             @RequestParam(required = false) String model) {
@@ -66,6 +90,10 @@ public class SharedController {
         String selectedModel = resolveModel(firstNonBlank(
                 model, user == null ? null : user.getModel(), icmProperties.femcoep()));
         if (selectedEmail == null || selectedModel == null) {
+            if (email == null && model == null) {
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
+                        "Se requiere un usuario de sesión con correo y modelo");
+            }
             throw new IllegalArgumentException(
                     "Los parámetros email y model son obligatorios."
             );
@@ -82,7 +110,7 @@ public class SharedController {
         return ResponseEntity.ok(result);
     }
 
-    @GetMapping("/personneldivisions")
+    @GetMapping("/shared/personneldivisions")
     public ResponseEntity<List<PersonalDivisionDto>> getPersonnelDivisions(
             @RequestParam(required = false) String email,
             @RequestParam(required = false) String model,
@@ -91,7 +119,7 @@ public class SharedController {
         return ResponseEntity.ok(loadPersonnelDivisions(email, model, society));
     }
 
-    @GetMapping("/personneldivisionsex")
+    @GetMapping("/shared/personneldivisionsex")
     public Map<String, Object> getPersonnelDivisionsEx(
             @RequestParam(required = false) String email,
             @RequestParam(required = false) String model,
@@ -101,6 +129,21 @@ public class SharedController {
                         "PersonnelDivisionName", division.description()))
                 .toList();
         return Map.of("l", divisions);
+    }
+
+    @GetMapping("/api/shared/allpersonneldivisionsex")
+    public Map<String, Object> getAllPersonnelDivisionsEx(@RequestParam("Society") String society) {
+        return getPersonnelDivisionsEx(null, null, society);
+    }
+
+    @GetMapping({"/shared/periods", "/api/shared/periods"})
+    public ResponseEntity<List<PeriodDto>> getExternalPeriods(
+            @RequestParam(defaultValue = "2") int limit, @RequestParam String model) {
+        if (model.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El parámetro model es obligatorio.");
+        }
+        var periods = periodService.getPeriods(limit, model.toLowerCase(Locale.ROOT));
+        return periods.isEmpty() ? ResponseEntity.noContent().build() : ResponseEntity.ok(periods);
     }
 
     private List<PersonalDivisionDto> loadPersonnelDivisions(String email, String model, String society) {

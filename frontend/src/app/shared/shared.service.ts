@@ -9,6 +9,8 @@ import {
   ImportResponse,
   ImportResult,
   PageConfig,
+  PeriodResponse,
+  PersonnelDivisionResponse,
   SharedPersonnelDivision,
   ValidateExcelRequest,
   FormStatus,
@@ -55,11 +57,22 @@ export class SharedService {
     return this.http.get<SharedPersonnelDivision[]>('/shared/personneldivisions', { params });
   }
 
-  loadPersonnelDivisionsEx(society: string) {
+  loadPersonnelDivisionsEx(society: string): Observable<PersonnelDivisionResponse> {
     const params = new HttpParams().set('society', society);
-    return this.http.get<{ l: { PersonnelDivisionValue: string; PersonnelDivisionName: string }[] }>(
+    return this.http.get<PersonnelDivisionResponse>(
       '/shared/personneldivisionsex', { params },
     );
+  }
+
+  loadPeriods(model: string, limit?: number): Observable<PeriodResponse[]> {
+    let params = new HttpParams().set('model', model);
+    if (limit !== undefined) params = params.set('limit', limit);
+    return this.http.get<PeriodResponse[]>('/shared/periods', { params });
+  }
+
+  loadAllPersonnelDivisionsEx(society: string): Observable<PersonnelDivisionResponse> {
+    const params = new HttpParams().set('Society', society);
+    return this.http.get<PersonnelDivisionResponse>('/api/shared/allpersonneldivisionsex', { params });
   }
 
   checkFileExists(request: FileCheckRequest): Observable<FileValidationResponse> {
@@ -94,10 +107,14 @@ export class SharedService {
     });
   }
 
-  deleteFile(filePath: string): Observable<void> {
-    return this.http.delete<void>('/api/files/delete', {
+  deleteFile(filePath: string): Observable<{ d: boolean }> {
+    return this.http.delete<{ d: boolean }>('/api/files/delete', {
       body: { FilePath: filePath },
     });
+  }
+
+  deleteUploadedFile(request: FileCheckRequest): Observable<{ d: boolean }> {
+    return this.http.delete<{ d: boolean }>('/api/files/deleteuploaded', { body: request });
   }
 
   deleteAll(fileType: string): Observable<void> {
@@ -237,7 +254,7 @@ export class SharedService {
         isPartial: false,
         requiresReview: false,
         message: response.r,
-        file: response.f,
+        file: response.f ?? undefined,
       };
     }
 
@@ -248,7 +265,7 @@ export class SharedService {
       isPartial: code === 2,
       requiresReview: code === 5,
       message: response.r,
-      file: response.f,
+      file: response.f ?? undefined,
     };
   }
 

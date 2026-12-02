@@ -1,45 +1,46 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideRouter, Router } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { MainModule } from '../main-module';
 
 describe('MainLayout', () => {
-  it('keeps the header and navigation when changing pages', async () => {
+  beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [MainModule],
-      providers: [provideRouter([]), provideNoopAnimations()],
+      providers: [provideRouter([]), provideNoopAnimations(), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
+  });
+  afterEach(() => TestBed.inject(HttpTestingController).verify());
 
+  it('keeps the header and navigation when changing pages', async () => {
     const harness = await RouterTestingHarness.create('/Enfoque');
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/shared/societies').flush([]);
     const root = harness.routeNativeElement!;
-    expect(root.querySelector('app-encabezado')).not.toBeNull();
+    const header = root.querySelector('component-encabezado');
+    expect(header).not.toBeNull();
     expect(root.querySelector('.menu__titulo')?.textContent?.trim()).toBe('Enfoque');
-    expect(root.querySelector('.upload-panel__header h1')?.textContent?.trim())
-      .toBe('Seleccione filtros y archivo a cargar');
+    expect(root.querySelector('label[for="archivo-tienda"]')?.textContent).toContain('Archivo de Enfoque');
 
     await harness.navigateByUrl('/EmpleadosLideres');
-    expect(root.querySelector('app-encabezado')).not.toBeNull();
+    http.expectOne('/shared/societies').flush([]);
+    expect(root.querySelector('component-encabezado')).toBe(header);
     expect(root.querySelector('.menu__titulo')?.textContent?.trim()).toBe('Empleados Lideres');
     expect(root.querySelector('a[href="/Enfoque"]')).not.toBeNull();
-    expect(root.querySelector('component-panel-carga')).toBeNull();
+    expect(root.querySelector('label[for="archivo-tienda"]')?.textContent).toContain('Archivo de Empleados Líderes');
   });
 
-  it('only displays the upload panel on Enfoque', async () => {
-    await TestBed.configureTestingModule({
-      imports: [MainModule],
-      providers: [provideRouter([]), provideNoopAnimations()],
-    }).compileComponents();
-
-    const harness = await RouterTestingHarness.create('/Enfoque');
-    expect(harness.routeNativeElement?.querySelector('component-panel-carga')).not.toBeNull();
-
-    const pages = TestBed.inject(Router).config[0].children ?? [];
-    for (const page of pages) {
-      if (page.component && page.path && page.path !== 'Enfoque') {
-        await harness.navigateByUrl(`/${page.path}`);
-        expect(harness.routeNativeElement?.querySelector('component-panel-carga')).toBeNull();
-      }
-    }
+  it('shows the Tiendas upload panel after access is granted and removes it on Home', async () => {
+    const harness = await RouterTestingHarness.create('/TiendasGanadoras');
+    const root = harness.routeNativeElement!;
+    expect(root.querySelector('.upload-panel')).toBeNull();
+    TestBed.inject(HttpTestingController).expectOne('/api/tiendasganadoras/access').flush({ loginPage: '/login' });
+    harness.detectChanges();
+    expect(root.querySelector('label[for="archivo-tienda"]')?.textContent).toContain('Archivo de Tiendas Ganadoras');
+    await harness.navigateByUrl('/home');
+    expect(root.querySelector('component-panel-carga')).toBeNull();
   });
 });

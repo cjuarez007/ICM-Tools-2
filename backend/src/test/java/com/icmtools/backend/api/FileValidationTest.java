@@ -27,6 +27,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.icmtools.backend.customservice.FileClass;
+import com.icmtools.backend.appcode.Log;
 import com.icmtools.files.application.dto.CheckFileRequest;
 import com.icmtools.files.application.dto.ValidateFileRequest;
 import com.icmtools.files.application.services.FileService;
@@ -102,7 +103,7 @@ class FileValidationTest {
 
     @Test
     void migratedRoutesSupportExistingUploadAndValidationFlow() throws Exception {
-        var mvc = MockMvcBuilders.standaloneSetup(new FileController(service())).build();
+        var mvc = MockMvcBuilders.standaloneSetup(new FileController(service(), mock(Log.class))).build();
         var file = new MockMultipartFile("file", "archivo.csv", "text/csv",
                 "IDStore,Date,Value\nTienda,28/02/2025,Cliente\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
 

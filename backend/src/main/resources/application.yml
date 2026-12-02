@@ -1,3 +1,8 @@
+LoginPage: /login
+
+app:
+  uploaded-files-dir: ./UploadedFiles
+
 spring:
   application:
     name: ICMToolsBackend

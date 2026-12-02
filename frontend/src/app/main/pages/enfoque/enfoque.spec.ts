@@ -70,6 +70,7 @@ describe('Enfoque', () => {
     expect(panel.querySelector('.resultado-badge')?.textContent).toContain('Listo');
     expect(Array.from(panel.querySelectorAll('th'), th => th.textContent)).toEqual(['Estatus', 'Mensaje']);
     expect(panel.querySelector('tbody')?.textContent).toContain('Carga de Enfoque.');
+    await vi.dynamicImportSettled();
     await vi.waitFor(() => {
       expect(panel.querySelector('.dt-info')?.textContent).toContain('1 de 1 registros');
       expect(panel.querySelector('.dt-paging')?.textContent).toContain('Última');
@@ -180,6 +181,7 @@ describe('Enfoque', () => {
     expect(panel.textContent).not.toContain('Cantidad de registros');
     expect(root.querySelector('component-panel-carga [role="alert"]')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('¡Completado!');
+    await vi.dynamicImportSettled();
     await vi.waitFor(() => {
       expect(panel.querySelector('.buttons-copy')?.textContent).toContain('Copiar');
       expect(panel.querySelector('.buttons-excel')?.textContent).toContain('Exportar');
@@ -205,6 +207,7 @@ describe('Enfoque', () => {
     fixture.detectChanges();
     const panel = (fixture.nativeElement as HTMLElement).querySelector('.detalle-problemas')!;
     expect(panel.querySelector('button[aria-label="Descargar registros inválidos"]')).not.toBeNull();
+    await vi.dynamicImportSettled();
     await vi.waitFor(() => expect(panel.querySelector('.dt-info')?.textContent).toContain('2 de 2 registros'));
     const filas = panel.querySelectorAll<HTMLTableRowElement>('tbody tr');
     expect(filas).toHaveLength(2);

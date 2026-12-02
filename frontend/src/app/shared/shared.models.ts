@@ -14,6 +14,20 @@ export interface SharedPersonnelDivision {
   description: string;
 }
 
+export interface PersonnelDivisionOption {
+  PersonnelDivisionValue: string | number;
+  PersonnelDivisionName: string;
+}
+
+export interface PersonnelDivisionResponse {
+  l: PersonnelDivisionOption[];
+}
+
+export interface PeriodResponse {
+  periodId: string;
+  periodName: string;
+}
+
 export interface PageConfig {
   Society: string;
   FileType: string;
@@ -41,7 +55,7 @@ export interface ValidateExcelRequest {
   FileType: string;
   Extension: string;
   columns: string[];
-  nulleable_columns: string[];
+  nulleable_columns?: string[];
   types: string[];
   LogPage: string;
   LogType: string;
@@ -53,11 +67,14 @@ export interface FileValidationResponse {
   m?: string;
 }
 
+export type FileCheckResponse = FileValidationResponse;
+export type ValidateExcelResponse = FileValidationResponse;
+
 export interface ImportResponse {
   registros?: { enviados: number; insertados: number; invalidos: number };
   d: number | boolean;
   r?: string;
-  f?: string;
+  f?: string | null;
   m?: string;
 }
 
