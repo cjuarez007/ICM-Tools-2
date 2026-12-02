@@ -102,11 +102,32 @@ class FileUploadedDeletionTest {
         user.setEmail("usuario@example.com");
         MockHttpSession session = new MockHttpSession();
         session.setAttribute("User", user);
-        var check = post("/api/files/checkexists").session(session).contentType(MediaType.APPLICATION_JSON)
+        var check = post("/files/checkexists").session(session).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"FileType\":\"TiendasGanadoras\",\"Extension\":\".csv\"}");
         mvc.perform(check).andExpect(status().isOk()).andExpect(jsonPath("$.d").value(false));
         Files.writeString(root.resolve("TiendasGanadoras").resolve("usuario@example.com.csv"), "ID,Value");
         mvc.perform(check).andExpect(status().isOk()).andExpect(jsonPath("$.d").value(true));
+    }
+
+    @Test
+    void enfoqueUploadsAndReadsOnlyTheCurrentUsersFile() throws Exception {
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(controller).build();
+        var file = new org.springframework.mock.web.MockMultipartFile("file", "datos.csv",
+                "text/csv", "IDStore,Date,Value".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        var upload = org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .multipart("/files/upload").file(file).param("fileType", "Enfoque");
+        mvc.perform(upload).andExpect(status().isUnauthorized());
+        User user = new User();
+        user.setEmail("usuario@example.com");
+        MockHttpSession session = new MockHttpSession();
+        session.setAttribute("User", user);
+        mvc.perform(upload.session(session)).andExpect(status().isOk()).andExpect(jsonPath("$.d").value(true));
+        assertTrue(Files.isRegularFile(root.resolve("Enfoque").resolve("usuario@example.com.csv")));
+        var check = post("/files/checkexists").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"FileType\":\"Enfoque\",\"Extension\":\".csv\"}");
+        mvc.perform(check.session(session)).andExpect(jsonPath("$.d").value(true));
+        user.setEmail("otro@example.com");
+        mvc.perform(check.session(session)).andExpect(jsonPath("$.d").value(false));
     }
 
     @Test

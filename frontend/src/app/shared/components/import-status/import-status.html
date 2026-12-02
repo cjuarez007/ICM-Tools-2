@@ -1,4 +1,3 @@
-@let state = formState();
 <section class="import-status" aria-live="polite">
   @if (state.status === 'processing') {
     <div class="import-status__alert import-status__alert--warning">
@@ -6,23 +5,20 @@
     </div>
   }
 
-  @if (mostrarProgreso && state.progress > 0) {
-    <span>{{ state.progress }}%</span>
+  @if (state.progress > 0) {
     <div
       class="import-status__progress"
       role="progressbar"
-      aria-label="Progreso de importación"
       aria-valuemin="0"
       aria-valuemax="100"
       [attr.aria-valuenow]="state.progress">
-      <div class="import-status__progress-bar" [class.import-status__progress-bar--error]="state.status === 'error'" [style.width.%]="state.progress"></div>
+      <div class="import-status__progress-bar" [style.width.%]="state.progress"></div>
     </div>
   }
 
   @if (state.message) {
     <div
       class="import-status__panel"
-      [attr.role]="state.status === 'error' ? 'alert' : 'status'"
       [class.import-status__panel--success]="state.status === 'success'"
       [class.import-status__panel--error]="state.status === 'error'"
       [class.import-status__panel--warning]="state.status === 'partial'"

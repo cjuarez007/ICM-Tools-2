@@ -1,8 +1,5 @@
 LoginPage: /login
 
-app:
-  uploaded-files-dir: ./UploadedFiles
-
 spring:
   application:
     name: ICMToolsBackend
@@ -24,6 +21,8 @@ spring:
 
 server:
   port: 8080
+  servlet:
+    context-path: /api
 
 PGSQL_CONNECTION: jdbc:postgresql://oxzposicmd01.postgres.database.azure.com:5432/icm?sslmode=require
 PGSQL_USERNAME: ffparher
@@ -151,10 +150,6 @@ icmtools:
     driver-class-name: ""
   # Modelo usado cuando el usuario tiene modelo DEBUG
   debug-model: femcoepdev
-  # Usuario de desarrollo mientras no exista el login (dejar email vacio para exigir sesion)
-  dev-user:
-    email: generico@oxxo.com
-    model: femcoepdev
   # Correo de confirmacion provisional (la pantalla Enfoque ya usa PlantillaCorreo 12)
   mail:
     # Destinatario adicional que siempre recibe el correo de confirmacion

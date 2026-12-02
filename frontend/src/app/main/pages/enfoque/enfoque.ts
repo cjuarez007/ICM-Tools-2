@@ -1,6 +1,6 @@
-import { afterRenderEffect, Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { afterRenderEffect, Component, DestroyRef, ElementRef, inject, signal, ViewChild, viewChild } from '@angular/core';
 import type { Api } from 'datatables.net';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { map, of, switchMap } from 'rxjs';
 import { SharedService } from '../../../shared/shared.service';
@@ -10,6 +10,7 @@ import { FileDeleteService } from '../../../shared/file-delete/file-delete.servi
 import { FormStatusService } from '../../../shared/form-status/form-status.service';
 import { SuccessTableService } from '../../../shared/success-table/success-table.service';
 import { EnfoqueService } from './enfoque.service';
+import { PanelCarga } from '../../components/panel-carga/panel-carga';
 
 @Component({
   selector: 'app-enfoque',
@@ -26,10 +27,13 @@ export class Enfoque {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly cargando = signal(false);
-  readonly estado = toSignal(this.shared.formState$, { requireSync: true });
+  readonly formStatus = inject(FormStatusService);
+  readonly mensaje = signal('');
+  @ViewChild(PanelCarga) set panelCarga(panel: PanelCarga | undefined) {
+    this.formStatus.setFormTarget(panel);
+  }
   readonly archivoResultado = signal('');
   readonly registros = signal<ImportResponse['registros']>(undefined);
-  readonly estadoProgreso = signal('');
   protected sociedad: string | number | null = null;
   protected division: string | number | null = null;
   private readonly tablaResultado = viewChild<ElementRef<HTMLTableElement>>('tablaResultado');
@@ -37,31 +41,31 @@ export class Enfoque {
   constructor() {
     afterRenderEffect((onCleanup) => {
       const tabla = this.tablaResultado()?.nativeElement;
-      const mensaje = this.estado().message;
-      if (!tabla || !mensaje) return;
+      const estado = this.formStatus.status();
+      if (!tabla || (estado !== 'error' && estado !== 'success')) return;
       let activa = true;
       let api: Api | undefined;
       onCleanup(() => {
         activa = false;
         api?.destroy();
       });
-      const exito = this.estado().status === 'success';
-      void this.tables.activateReport(tabla, exito ? 'Confirmación de Enfoque' : 'Problemas de Enfoque', exito, () => activa)
-        .then(resultado => { if (activa) api = resultado; else resultado?.destroy(); });
+      const resultado = estado === 'success'
+        ? this.tables.activateSuccess(tabla, 'Confirmación de Enfoque')
+        : this.tables.activateTable(tabla, 'Problemas de Enfoque');
+      void resultado.then(resultado => { if (activa) api = resultado; else resultado.destroy(); });
     });
   }
 
   limpiarResultado(): void {
     this.registros.set(undefined);
     this.archivoResultado.set('');
-    this.shared.setFormStatus('newfile');
-    this.estadoProgreso.set('');
+    this.formStatus.setFormStatus('newfile');
+    this.mensaje.set('');
   }
 
   /** Actualiza la barra de progreso (equivalente al setLoadingBar del legado). */
   private setLoadingBar(estado: string, progress: number): void {
-    this.estadoProgreso.set(estado);
-    this.shared.setFormStatus('processing', { progress });
+    this.formStatus.setLoadingBar(estado, progress);
   }
 
   subirArchivo(archivo: File): void {
@@ -71,6 +75,7 @@ export class Enfoque {
 
     this.cargando.set(true);
     this.limpiarResultado();
+    this.formStatus.setFormStatus('processing');
     this.setLoadingBar('Subiendo archivo...', 10);
     const extension = archivo.name.substring(archivo.name.lastIndexOf('.')).toLowerCase();
     const file = { FileType: 'Enfoque', Extension: extension };
@@ -125,31 +130,27 @@ export class Enfoque {
           this.cargando.set(false);
           if (tipo === 'validacion') {
             const resumen = respuesta.m || 'No se pudo validar el archivo.';
-            this.shared.setFormStatus('error', {
-              message: typeof respuesta.d === 'string' ? `${resumen}<br>${respuesta.d}` : resumen,
-            });
+            this.mostrarError(typeof respuesta.d === 'string' ? `${resumen}<br>${respuesta.d}` : resumen);
             return;
           }
           this.archivoResultado.set(respuesta.f || '');
           if (respuesta.d === 1 || respuesta.d === 2) {
-            this.estadoProgreso.set(respuesta.d === 2 ? '¡Carga parcial completada!' : '¡Completado!');
-            this.shared.setFormStatus(respuesta.d === 2 ? 'partial' : 'success', {
-              message: respuesta.r || (respuesta.d === 2
+            this.setLoadingBar(respuesta.d === 2 ? '¡Carga parcial completada!' : '¡Completado!', 100);
+            this.mensaje.set(respuesta.r || (respuesta.d === 2
               ? 'La importación se completó parcialmente.'
-              : 'La importación se completó correctamente.'),
-            });
+              : 'La importación se completó correctamente.'));
+            this.formStatus.setFormStatus(respuesta.d === 2 ? 'partial' : 'success');
             return;
           }
           this.registros.set(respuesta.registros);
-          this.estadoProgreso.set('No se completó la importación');
-          this.shared.setFormStatus('error', { progress: 100, message: respuesta.r || respuesta.m || 'No se importaron registros.' });
+          this.setLoadingBar('No se completó la importación', 100);
+          this.mostrarError(respuesta.r || respuesta.m || 'No se importaron registros.');
         },
         error: (error: unknown) => {
           this.cargando.set(false);
           let message: string;
-          if (error instanceof HttpErrorResponse && error.status === 400 &&
-              error.error === 'Session Expired or User Not Authenticated') {
-            message = 'La sesión no está autenticada. Inicia sesión o configura el usuario de desarrollo.';
+          if (error instanceof HttpErrorResponse && error.status === 401) {
+            message = 'La sesión no está autenticada. Inicia sesión antes de importar.';
           } else if (error instanceof HttpErrorResponse && error.status === 400 &&
               error.error === 'Token de Seguridad Inválido') {
             message = 'El token de seguridad no es válido. Vuelve a intentar la operación.';
@@ -158,21 +159,23 @@ export class Enfoque {
           } else {
             message = 'No se pudo subir o validar el archivo. Verifica que el backend esté disponible.';
           }
-          this.shared.setFormStatus('error', { message });
+          this.mostrarError(message);
         },
       });
   }
 
+  private mostrarError(message: string): void {
+    this.formStatus.setFormStatus('error');
+    this.formStatus.setErrorMessage(message);
+  }
+
   async descargarResultado(): Promise<void> {
     try {
-      await this.download.downloadAndDeleteFile(this.archivoResultado(), path =>
-        this.shared.deleteFile(path).pipe(map(response => {
-          if (!response.d) throw new Error('El servidor no pudo eliminar el archivo.');
-        })));
+      await this.download.downloadAndDeleteFile(this.archivoResultado());
       this.archivoResultado.set('');
     } catch {
       this.registros.set(undefined);
-      this.shared.setFormStatus('error', { message: 'No se pudo descargar el archivo de registros inválidos.' });
+      this.mostrarError('No se pudo descargar el archivo de registros inválidos.');
     }
   }
 }

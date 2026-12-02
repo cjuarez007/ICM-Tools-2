@@ -8,5 +8,6 @@
         ".mule": true
     },
     "java.compile.nullAnalysis.mode": "automatic",
-    "python.terminal.useEnvFile": true
+    "python.terminal.useEnvFile": true,
+    "java.configuration.updateBuildConfiguration": "interactive"
 }

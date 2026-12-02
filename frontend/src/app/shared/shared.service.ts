@@ -1,19 +1,19 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable, map } from 'rxjs';
+import { BehaviorSubject, map, Observable } from 'rxjs';
 import {
   CatalogOption,
   FileCheckRequest,
-  FileValidationResponse,
+  FileCheckResponse,
   ImportResponse,
   ImportResult,
   PageConfig,
-  PeriodResponse,
   PersonnelDivisionResponse,
-  SharedPersonnelDivision,
   ValidateExcelRequest,
   FormStatus,
   ImportFormState,
+  PeriodResponse,
+  ValidateExcelResponse,
 } from './shared.models';
 
 @Injectable({ providedIn: 'root' })
@@ -36,59 +36,57 @@ export class SharedService {
     const params = new HttpParams()
       .set('pantalla', page)
       .set('cantidadTotal', String(cantidadTotal));
-    return this.http.get<ImportResponse>('/shared/successmessage', { params });
+    return this.http.get<ImportResponse>('/api/shared/successmessage', { params });
   }
 
   loadSocieties(): Observable<CatalogOption[]> {
-    return this.http.get<Array<{ Value: string | number; Text: string } | { IDSociety: string | number; Description: string }>>(
-      '/shared/societies',
-    ).pipe(
-      map((societies) => societies.map((society) => {
-        const value = 'Value' in society ? society.Value : society.IDSociety;
-        const text = 'Text' in society ? society.Text : society.Description;
-        return { value, text, label: text };
-      })),
+    return this.http.get<{ IDSociety: string; Description: string }[]>('/api/shared/societies').pipe(
+      map((societies) => societies.map((society) => ({
+        value: society.IDSociety,
+        text: society.Description,
+        label: society.Description,
+      }))),
     );
   }
 
-  loadPersonnelDivisions(society: string): Observable<SharedPersonnelDivision[]> {
-    const params = new HttpParams().set('society', society);
-    return this.http.get<SharedPersonnelDivision[]>('/shared/personneldivisions', { params });
+  loadPersonnelDivisions(society: string): Observable<PersonnelDivisionResponse> {
+    const params = new HttpParams().set('Society', society);
+    return this.http.get<PersonnelDivisionResponse>('/api/shared/personneldivisions', { params });
   }
 
   loadPersonnelDivisionsEx(society: string): Observable<PersonnelDivisionResponse> {
-    const params = new HttpParams().set('society', society);
-    return this.http.get<PersonnelDivisionResponse>(
-      '/shared/personneldivisionsex', { params },
-    );
+    const params = new HttpParams().set('Society', society);
+    return this.http.get<PersonnelDivisionResponse>('/api/shared/personneldivisionsex', { params });
   }
 
-  loadPeriods(model: string, limit?: number): Observable<PeriodResponse[]> {
-    let params = new HttpParams().set('model', model);
-    if (limit !== undefined) params = params.set('limit', limit);
-    return this.http.get<PeriodResponse[]>('/shared/periods', { params });
+loadPeriods(model: string, limit?: number): Observable<PeriodResponse[]> {
+  let params = new HttpParams().set('model', model);
+
+  if (limit !== undefined) {
+    params = params.set('limit', limit);
   }
+
+  return this.http.get<PeriodResponse[]>('/api/shared/periods', { params });
+}
 
   loadAllPersonnelDivisionsEx(society: string): Observable<PersonnelDivisionResponse> {
     const params = new HttpParams().set('Society', society);
     return this.http.get<PersonnelDivisionResponse>('/api/shared/allpersonneldivisionsex', { params });
   }
 
-  checkFileExists(request: FileCheckRequest): Observable<FileValidationResponse> {
-    this.courseFlag = true;
-    return this.http.post<FileValidationResponse>('/api/files/checkexists', request);
-  }
-
-  uploadFile(file: File, fileType: string): Observable<{ d: boolean; m?: string }> {
+  uploadFile(file: File, fileType: string): Observable<FileCheckResponse> {
     const form = new FormData();
     form.append('file', file);
     form.append('fileType', fileType);
-    return this.http.post<{ d: boolean; m?: string }>('/api/files/upload', form);
+    return this.http.post<FileCheckResponse>('/api/files/upload', form);
   }
 
-  validateExcel(request: ValidateExcelRequest): Observable<FileValidationResponse> {
-    this.courseFlag = true;
-    return this.http.post<FileValidationResponse>('/api/files/validate', request);
+  checkFileExists(request: FileCheckRequest): Observable<FileCheckResponse> {
+    return this.http.post<FileCheckResponse>('/api/files/checkexists', request);
+  }
+
+  validateExcel(request: ValidateExcelRequest): Observable<ValidateExcelResponse> {
+    return this.http.post<ValidateExcelResponse>('/api/files/validate', request);
   }
 
   insertData(apiUrl: string): Observable<ImportResponse> {
@@ -229,5 +227,4 @@ export class SharedService {
       file: response.f ?? undefined,
     };
   }
-
 }

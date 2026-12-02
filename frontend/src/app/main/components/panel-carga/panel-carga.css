@@ -114,7 +114,7 @@
 
 .upload-panel {
   width: 100%;
-  max-width: var(--panel-carga-max-width, 1000px);
+  max-width: 1000px;
   margin: 0 auto;
   margin-top: 60px;
   box-sizing: border-box;
@@ -143,7 +143,7 @@
 }
 
 .upload-panel__body {
-  min-height: var(--panel-carga-body-min-height, 116px);
+  min-height: 116px;
   box-sizing: border-box;
   display: grid;
   grid-template-columns: 500px 420px;
@@ -151,7 +151,7 @@
   align-items: start;
   justify-content: center;
   padding: 18px 28px;
-  background: var(--panel-carga-body-background, #fdfdfd);
+  background: #fdfdfd;
 }
 
 .upload-panel__left {
@@ -250,27 +250,8 @@
   margin-right: auto;
 }
 
-.upload-panel__progress[role="progressbar"] {
-  position: relative;
-  background: #e9ecef;
-  color: #fff;
-  text-align: center;
-  line-height: 24px;
-}
-
-.upload-panel__progress-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: #287c39;
-}
-
-.upload-panel__progress-fill--error {
-  background: #c62828;
-}
-
-.upload-panel__progress span {
-  position: relative;
-  text-shadow: 0 1px 2px #222, 0 0 2px #222;
+.upload-panel__progress:empty {
+  display: none;
 }
 
 .action-button {
@@ -305,14 +286,6 @@
 
 .action-button:hover:not(:disabled) {
   background: #12578f;
-}
-
-.import-button:not(:disabled) {
-  background: #54a8cf;
-}
-
-.import-button:hover:not(:disabled) {
-  background: #438fb2;
 }
 
 .action-button:disabled {

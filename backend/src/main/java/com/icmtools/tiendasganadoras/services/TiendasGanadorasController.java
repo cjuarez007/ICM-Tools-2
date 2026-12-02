@@ -47,7 +47,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
-@RequestMapping({"/tiendasganadoras", "/api/tiendasganadoras"})
+@RequestMapping("/tiendasganadoras")
 public class TiendasGanadorasController {
 
     private final Log log;

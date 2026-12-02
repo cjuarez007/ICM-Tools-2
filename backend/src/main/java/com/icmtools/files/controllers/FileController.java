@@ -37,7 +37,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 @RestController
-@RequestMapping({"/files", "/api/files"})
+@RequestMapping("/files")
 public class FileController {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(FileController.class);
@@ -51,8 +51,9 @@ public class FileController {
 
     @PostMapping("/upload")
     public Map<String, Object> upload(@RequestPart("file") MultipartFile file,
-                                      @RequestParam("fileType") String fileType) throws IOException {
-        return fileService.upload(file, fileType);
+                                      @RequestParam("fileType") String fileType,
+                                      HttpServletRequest request) throws IOException {
+        return fileService.upload(file, fileType, sessionEmail(request));
     }
 
     @PostMapping("/validate")
@@ -122,12 +123,16 @@ public class FileController {
     @DeleteMapping("/deleteuploaded")
     public Map<String, Object> deleteUploaded(@RequestBody CheckFileRequest request,
             HttpServletRequest httpRequest) throws IOException {
+        return fileService.deleteUploaded(request, sessionEmail(httpRequest));
+    }
+
+    private String sessionEmail(HttpServletRequest httpRequest) {
         HttpSession session = httpRequest.getSession(false);
         Object sessionUser = session == null ? null : session.getAttribute("User");
         if (!(sessionUser instanceof User user) || user.getEmail() == null || user.getEmail().isBlank()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Se requiere un usuario de sesion con correo");
         }
-        return fileService.deleteUploaded(request, user.getEmail());
+        return user.getEmail();
     }
 
     @DeleteMapping("/deleteall")

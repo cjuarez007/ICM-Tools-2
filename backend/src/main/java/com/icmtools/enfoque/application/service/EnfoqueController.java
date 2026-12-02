@@ -1,4 +1,4 @@
-package com.icmtools.enfoque.services;
+package com.icmtools.enfoque.application.service;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
@@ -25,6 +25,7 @@ import com.icmtools.backend.config.IcmToolsProperties;
 import com.icmtools.backend.customservice.EnvioPGPClass;
 import com.icmtools.backend.security.CsrfTokenValidator;
 import com.icmtools.enfoque.dto.EnfoqueInsertDataRequest;
+import com.icmtools.enfoque.services.EnfoqueService;
 import com.icmtools.files.application.services.FileService;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -35,7 +36,7 @@ import jakarta.servlet.http.HttpSession;
  * Importacion de Enfoque: replica del EnfoqueController legado (VB.NET).
  */
 @RestController
-@RequestMapping("/api/enfoque")
+@RequestMapping("/enfoque")
 public class EnfoqueController {
 
     private static final String NOMBRE_PANTALLA = "Enfoque";
@@ -83,9 +84,10 @@ public class EnfoqueController {
     public ResponseEntity<?> insertar(@RequestBody EnfoqueInsertDataRequest request,
                                       HttpServletRequest httpRequest,
                                       HttpSession session) {
-        User user = currentUser(session);
-        if (user == null) {
-            return ResponseEntity.badRequest().body("Session Expired or User Not Authenticated");
+        if (!(session.getAttribute("User") instanceof User user)
+                || user.getEmail() == null || user.getEmail().isBlank()
+                || user.getModel() == null || user.getModel().isBlank()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Session Expired or User Not Authenticated");
         }
         try {
             if (!csrfValidator.isValid(httpRequest)) {
@@ -104,7 +106,10 @@ public class EnfoqueController {
                 society = "-1";
             }
 
-            Object[][] excelArray = fileService.getExcelArray(safeFileType, safeExtension, null, false);
+            if (!NOMBRE_PANTALLA.equals(safeFileType)) {
+                return ResponseEntity.badRequest().body("Tipo de archivo no válido para Enfoque.");
+            }
+            Object[][] excelArray = fileService.getExcelArray(safeFileType, safeExtension, user.getEmail(), false);
             int countCorrectos = 0;
             int countIncorrectos = 0;
             List<Map<String, Object>> registrosInvalidos = List.of();
@@ -170,25 +175,6 @@ public class EnfoqueController {
     private static String limpiarTexto(String value) {
         return value == null ? null : value.replaceAll("<[^>]*>", "")
                 .replaceAll("[\\p{Cntrl}]", "").replaceAll("[<>\"'`;\\\\]", "").trim();
-    }
-
-    /** Usuario de la sesion HTTP; mientras no exista login, permite el usuario de desarrollo configurado. */
-    private User currentUser(HttpSession session) {
-        Object attribute = session.getAttribute("User");
-        if (attribute instanceof User user) {
-            return user;
-        }
-        String devEmail = props.getDevUser().getEmail();
-        if (devEmail != null && !devEmail.isBlank()) {
-            User devUser = new User();
-            devUser.setEmail(devEmail);
-            devUser.setModel(props.getDevUser().getModel());
-            devUser.setAuthenticated(true);
-            // Se guarda en sesion para que Log registre la actividad con este usuario.
-            session.setAttribute("User", devUser);
-            return devUser;
-        }
-        return null;
     }
 
     /** Modelo del usuario; si es DEBUG regresa el modelo por defecto configurado. */

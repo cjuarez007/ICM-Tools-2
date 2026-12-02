@@ -1,7 +1,7 @@
 @if (accesoPermitido) {
 <section class="upload-panel" aria-labelledby="upload-panel-title">
   <header class="upload-panel__header">
-    <h1 id="upload-panel-title">{{ titulo }}</h1>
+    <h1 id="upload-panel-title">Seleccione archivo a cargar</h1>
   </header>
 
   <form class="upload-panel__body" [formGroup]="formulario" novalidate>
@@ -53,6 +53,7 @@
             }
           }
         </select>
+        @if (errorDivisiones) { <p role="alert">{{ errorDivisiones }}</p> }
       </div>
     </div>
 
@@ -63,7 +64,7 @@
         id="archivo-tienda"
         class="file-input"
         type="file"
-        [disabled]="cargando || cargandoArchivo || procesando"
+        [disabled]="cargandoArchivo || procesando"
         accept=".csv,.xlsx"
         (change)="onArchivoSeleccionado($event)"
       />
@@ -83,23 +84,14 @@
     </div>
   </form>
 
-  @if (mostrarEstado && !mostrarProgreso) {
-    <component-import-status class="upload-panel__status" [mostrarProgreso]="estadoProgreso === null"></component-import-status>
-  }
+  <app-import-status class="upload-panel__status"></app-import-status>
 
   <footer class="upload-panel__footer">
-    @let estado = estadoCarga();
-    @if (mostrarProgreso) {
-      <div class="upload-panel__progress"><app-loading-bar></app-loading-bar></div>
-    } @else if (estadoProgreso !== null && estado.progress > 0) {
-      <div class="upload-panel__progress" role="progressbar" aria-label="Progreso de importación"
-        aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="estado.progress"
-        [attr.aria-valuetext]="estadoProgreso + ' ' + estado.progress + '%'">
-        <div class="upload-panel__progress-fill" [style.width.%]="estado.progress"
-          [class.upload-panel__progress-fill--error]="estado.status === 'error'"></div>
-        <span>{{ estadoProgreso }} {{ estado.progress }}%</span>
-      </div>
-    }
+    <div class="upload-panel__progress">
+      @if (mostrarProgreso) {
+        <app-loading-bar></app-loading-bar>
+      }
+    </div>
     <button type="button" class="action-button download-button" [disabled]="procesando" (click)="descargarPlantilla()">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 3v12m0 0 5-5m-5 5-5-5M5 20h14"></path>
@@ -107,7 +99,7 @@
       <span>Descargar Plantilla</span>
     </button>
 
-    <button type="button" class="action-button import-button" [disabled]="cargando || cargandoArchivo || procesando || importacionDeshabilitada || (estadoProgreso === null && formulario.controls.archivo.invalid)" (click)="iniciarImportacion()">
+    <button type="button" class="action-button import-button" [disabled]="cargandoArchivo || procesando || importacionDeshabilitada || formulario.controls.archivo.invalid" (click)="iniciarImportacion()">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         @if (archivoValido) {
           <path d="M8 5v14l11-7z"></path>
@@ -115,7 +107,7 @@
           <path d="M12 16V4m0 0 5 5m-5-5-5 5M5 20h14"></path>
         }
       </svg>
-      <span>{{ cargando ? 'Procesando archivo...' : (etiquetaImportacion ?? etiquetaImportar) }}</span>
+      <span>{{ etiquetaImportacion }}</span>
     </button>
   </footer>
 </section>

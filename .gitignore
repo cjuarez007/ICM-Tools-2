@@ -34,6 +34,8 @@ yarn-error.log
 /data/*.trace.db
 /UploadedFiles/
 /backend/UploadedFiles/
+/data/UploadedFiles/
+/backend/data/UploadedFiles/
 /.env
 /.angular/cache
 .sass-cache/

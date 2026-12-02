@@ -20,7 +20,7 @@ describe('PanelCarga: sociedades', () => {
     const select: HTMLSelectElement = fixture.nativeElement.querySelector('#sociedad');
     expect(select.disabled).toBe(true);
     expect(select.textContent).toContain('Cargando...');
-    TestBed.inject(HttpTestingController).expectOne('/shared/societies')
+    TestBed.inject(HttpTestingController).expectOne('/api/shared/societies')
       .flush([{ IDSociety: '10', Description: '(10) Sociedad' }]);
     fixture.detectChanges();
     expect(select.disabled).toBe(false);
@@ -30,8 +30,8 @@ describe('PanelCarga: sociedades', () => {
     select.selectedIndex = 1;
     select.dispatchEvent(new Event('change'));
     expect(fixture.componentInstance.formulario.controls.sociedad.value).toBe('10');
-    TestBed.inject(HttpTestingController).expectOne('/shared/personneldivisions?society=10')
-      .flush([{ personalDivision: '20', description: 'División 20' }]);
+    TestBed.inject(HttpTestingController).expectOne('/api/shared/personneldivisions?Society=10')
+      .flush({ l: [{ PersonnelDivisionValue: '20', PersonnelDivisionName: 'División 20' }] });
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('#division-personal').textContent).toContain('División 20');
   });
@@ -40,7 +40,7 @@ describe('PanelCarga: sociedades', () => {
     const fixture = TestBed.createComponent(PanelCarga);
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     fixture.detectChanges();
-    TestBed.inject(HttpTestingController).expectOne('/shared/societies')
+    TestBed.inject(HttpTestingController).expectOne('/api/shared/societies')
       .flush({}, { status: 500, statusText: 'Error' });
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('#sociedad').disabled).toBe(true);
@@ -57,7 +57,7 @@ describe('PanelCarga: sociedades', () => {
     const externas = TestBed.createComponent(PanelCarga);
     externas.componentRef.setInput('sociedades', []);
     externas.detectChanges();
-    TestBed.inject(HttpTestingController).expectNone('/shared/societies');
+    TestBed.inject(HttpTestingController).expectNone('/api/shared/societies');
   });
 
   it('espera acceso antes de mostrar el panel o consultar sociedades', () => {
@@ -69,14 +69,14 @@ describe('PanelCarga: sociedades', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.upload-panel')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Acceso no disponible');
-    http.expectNone('/shared/societies');
+    http.expectNone('/api/shared/societies');
 
     fixture.componentRef.setInput('mensajeAcceso', '');
     fixture.componentRef.setInput('accesoPermitido', true);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.upload-panel')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('app-loading-bar')).not.toBeNull();
-    http.expectOne('/shared/societies').flush([]);
+    http.expectOne('/api/shared/societies').flush([]);
 
     fixture.componentRef.setInput('accesoPermitido', false);
     fixture.detectChanges();
@@ -150,14 +150,14 @@ describe('PanelCarga: sociedades', () => {
     const fixture = TestBed.createComponent(PanelCarga);
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
-    const pending = http.expectOne('/shared/societies');
+    const pending = http.expectOne('/api/shared/societies');
     fixture.componentRef.setInput('sociedades', [{ value: 'x', label: 'Externa' }]);
     fixture.detectChanges();
     expect(pending.cancelled).toBe(true);
     expect(fixture.nativeElement.querySelector('#sociedad').textContent).toContain('Externa');
     fixture.componentRef.setInput('sociedades', undefined);
     fixture.detectChanges();
-    const pendingOnDestroy = http.expectOne('/shared/societies');
+    const pendingOnDestroy = http.expectOne('/api/shared/societies');
     fixture.destroy();
     expect(pendingOnDestroy.cancelled).toBe(true);
   });
@@ -166,7 +166,7 @@ describe('PanelCarga: sociedades', () => {
     const fixture = TestBed.createComponent(PanelCarga);
     fixture.detectChanges();
     fixture.componentInstance.setFormStatus('processing');
-    TestBed.inject(HttpTestingController).expectOne('/shared/societies').flush([]);
+    TestBed.inject(HttpTestingController).expectOne('/api/shared/societies').flush([]);
     fixture.detectChanges();
     expect(fixture.componentInstance.formulario.controls.sociedad.disabled).toBe(true);
     fixture.componentInstance.setFormStatus('success');
@@ -177,7 +177,7 @@ describe('PanelCarga: sociedades', () => {
     const fixture = TestBed.createComponent(PanelCarga);
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
-    const pending = http.expectOne('/shared/societies');
+    const pending = http.expectOne('/api/shared/societies');
     fixture.componentRef.setInput('soloTodas', true);
     fixture.detectChanges();
     expect(pending.cancelled).toBe(true);
@@ -185,7 +185,7 @@ describe('PanelCarga: sociedades', () => {
     expect(fixture.nativeElement.querySelector('#sociedad').textContent).toContain('(!)TODAS');
     fixture.componentRef.setInput('soloTodas', false);
     fixture.detectChanges();
-    http.expectOne('/shared/societies').flush([]);
+    http.expectOne('/api/shared/societies').flush([]);
     fixture.detectChanges();
     expect(fixture.componentInstance.formulario.controls.sociedad.value).toBeNull();
     expect(fixture.nativeElement.querySelector('#sociedad').disabled).toBe(false);

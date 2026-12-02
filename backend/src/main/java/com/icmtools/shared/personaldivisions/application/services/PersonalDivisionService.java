@@ -59,7 +59,6 @@ public class PersonalDivisionService {
                     ON W."IDPersonalDivision" = D."IDPersonalDivision"
                 WHERE W."IDSociety" = '%s'
                     AND W."PayeeID" = '%s'
-                ORDER BY 1
                 """.formatted(
                 normalizedSociety,
                 normalizedPayeeId,

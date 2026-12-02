@@ -50,12 +50,12 @@ public class FileService {
     private final Path uploadRoot;
 
     public FileService(FileClass fileClass,
-            @Value("${app.uploaded-files-dir:./UploadedFiles}") String uploadedFilesDirectory) {
+            @Value("${app.uploaded-files-dir:./data/UploadedFiles}") String uploadedFilesDirectory) {
         this.fileClass = fileClass;
         this.uploadRoot = Path.of(uploadedFilesDirectory).toAbsolutePath().normalize();
     }
 
-    public Map<String, Object> upload(MultipartFile file, String fileType) throws IOException {
+    public Map<String, Object> upload(MultipartFile file, String fileType, String userEmail) throws IOException {
         if (file == null || file.isEmpty()) {
             return Map.of("d", false, "m", "No se recibió ningún archivo.");
         }
@@ -74,7 +74,7 @@ public class FileService {
             return Map.of("d", false, "m", "Tipo de archivo inválido (Solo .xlsx y .csv).");
         }
         Path directory = uploadRoot.resolve(module).normalize();
-        fileClass.saveUploadedFile(file, directory.toString(), module);
+        fileClass.saveUploadedFile(file, directory.toString(), userEmail);
         return Map.of("d", true, "m", module + extension);
     }
 
@@ -589,16 +589,12 @@ public class FileService {
             return null;
         }
 
-        if ("TiendasGanadoras".equalsIgnoreCase(directory.getFileName().toString()) && userEmail == null) {
+        String module = directory.getFileName().toString();
+        if (("TiendasGanadoras".equalsIgnoreCase(module) || "Enfoque".equalsIgnoreCase(module)) && userEmail == null) {
             userEmail = sessionEmail();
             if (blank(userEmail)) {
                 return null;
             }
-        }
-
-        Path moduleFile = directory.resolve(directory.getFileName().toString() + extension);
-        if (blank(userEmail) && Files.isRegularFile(moduleFile, LinkOption.NOFOLLOW_LINKS)) {
-            return moduleFile;
         }
 
         String email = userEmail != null && !userEmail.isBlank() ? userEmail : sessionEmail();
@@ -614,10 +610,6 @@ public class FileService {
             if (userEmail != null) {
                 return null;
             }
-        }
-
-        if (Files.isRegularFile(moduleFile, LinkOption.NOFOLLOW_LINKS)) {
-            return moduleFile;
         }
 
         try (var files = Files.list(directory)) {

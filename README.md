@@ -100,8 +100,8 @@ public class MiModuloController {
 }
 ```
 
-No hay un prefijo `/api` global. El ejemplo expone `/mimodulo/estado`.
-Si el cliente necesita `/api/mimodulo/estado`, declara ese prefijo en el controlador.
+El contexto `/api` ya esta definido en `server.servlet.context-path`; no lo
+repitas en `@RequestMapping`. El ejemplo expone `/api/mimodulo/estado`.
 
 Al mover un controlador existente, actualiza su `package` y todos los imports,
 incluidos los de pruebas. Conserva sus rutas HTTP, anotaciones de perfil y
@@ -131,7 +131,7 @@ El código original de `shared.js` se conserva como referencia en `share.txt`.
 En Angular, `SharedService` (`frontend/src/app/shared/shared.service.ts`)
 ofrece algunas operaciones relacionadas:
 
-- `loadSocieties()` consulta `/shared/societies` usando la sesión del
+- `loadSocieties()` consulta `/api/shared/societies` usando la sesión del
   usuario. `PanelCarga` carga este catálogo cuando no recibe opciones de
   sociedades y no está en modo `soloTodas`; muestra los errores de consulta
   en el selector.
@@ -355,26 +355,26 @@ La configuración seleccionada activa el perfil Spring correspondiente
 (`dev`, `qa` o `prd`).
 
 
-El proxy del frontend dirige tanto `/shared/*` como `/api/*` al backend.
+El proxy del frontend dirige `/api/*` al backend.
 Usa estas rutas relativas desde Angular; no se habilita CORS para llamar al
 puerto del backend directamente desde otro origen.
 
-Los archivos de carga se guardan por defecto en `backend/UploadedFiles` al
+Los archivos de carga se guardan por defecto en `backend/data/UploadedFiles` al
 ejecutar el backend desde su directorio. La propiedad `app.uploaded-files-dir`
 permite cambiar ese directorio tanto para los archivos como para Enfoque.
 En Enfoque, después de validar el archivo se inicia automáticamente la
 importación; el resultado puede ser completo, parcial o sin registros importados.
-Para importar se requiere una sesión autenticada o el usuario de desarrollo
-configurado. Si se configura `icmtools.icm`, la importación también vacía y
+La carga, validación e importación usan el archivo del usuario de sesión,
+igual que Tiendas Ganadoras. Si se configura `icmtools.icm`, la importación también vacía y
 recarga los catálogos de Enfoque en PostgreSQL.
 
 `enfoque.service.ts` encapsula la obtención del token CSRF y la importación.
 La subida y validación de archivos siguen siendo compartidas. En Java, los
-contratos están en `com.icmtools.enfoque.dto` y el controlador y la lógica
-de importación en `com.icmtools.enfoque.services`.
+contratos están en `com.icmtools.enfoque.dto`, el controlador en
+`com.icmtools.enfoque.application.service` y la lógica de importación en `com.icmtools.enfoque.services`.
 Al igual que Tiendas Ganadoras, Enfoque inyecta `FileService` para leer las
 cargas y generar reportes; no implementa otro lector de CSV o Excel.
-El endpoint compartido `GET /shared/successmessage` reutiliza el generador de
+El endpoint compartido `GET /api/shared/successmessage` reutiliza el generador de
 mensajes de Tiendas Ganadoras y devuelve `d` (estado) y `r` (tabla HTML).
 `PanelCarga` carga sociedades y divisiones para Enfoque; el backend atiende
 ambos formatos de respuesta de divisiones desde `PersonalDivisionService`.
@@ -383,23 +383,11 @@ descargar y presentar los resultados.
 
 ### Conexión a PostgreSQL
 
-Al ejecutar el backend desde `backend`, se puede configurar PostgreSQL en
-`backend/.env` como propiedades separadas:
-
-```properties
-Host=servidor
-Port=5432
-Database=base
-Username=usuario
-Password=contraseña
-SslMode=Require
-```
-
-También se admite una sola línea `Host=servidor;Port=5432;Database=base;Username=usuario;Password=contraseña;SslMode=Require`.
-En ese formato, los valores no pueden contener punto y coma; usa propiedades
-separadas si la contraseña contiene ese carácter. Si no se define `Host`, se
-mantiene la configuración anterior `PGSQL_CONNECTION`, `PGSQL_USERNAME` y
-`PGSQL_PASSWORD`. No agregues credenciales reales al repositorio.
+La configuración del backend utiliza `PGSQL_CONNECTION`, `PGSQL_USERNAME` y
+`PGSQL_PASSWORD`, definidas en `backend/src/main/resources/application.yml`
+o proporcionadas como variables de entorno. No agregues credenciales reales al
+repositorio; usa variables de entorno o un almacén de secretos para los valores
+sensibles.
 
 Para ejecutar consultas, reutiliza `PostgresConnectionFactory`, que es un
 componente de Spring y crea el `DataSource` a partir de esas propiedades.
@@ -508,11 +496,11 @@ En Tiendas Ganadoras, `insertdata` devuelve la ruta del reporte en `f` cuando
 corresponde, y carga y envía la información por SFTP cuando la validación es
 completa. El frontend de esa pantalla integra este flujo de importación.
 
-Por defecto, la carpeta se encuentra en `./UploadedFiles`, relativa al
+Por defecto, la carpeta se encuentra en `./data/UploadedFiles`, relativa al
 directorio de trabajo desde el que se inicia el backend. Por ejemplo:
 
-- Si se inicia desde la raíz del repositorio: `<repositorio>/UploadedFiles`.
-- Si se inicia desde `backend`: `<repositorio>/backend/UploadedFiles`.
+- Si se inicia desde la raíz del repositorio: `<repositorio>/data/UploadedFiles`.
+- Si se inicia desde `backend`: `<repositorio>/backend/data/UploadedFiles`.
 
 Git ignora ambas carpetas y los archivos locales de H2; no se incluyen en el commit.
 

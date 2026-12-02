@@ -36,14 +36,13 @@ describe('TiendasGanadoras', () => {
     input.dispatchEvent(new Event('change'));
     http.expectOne('/api/tiendasganadoras/uploadfile').flush({ d: true, r: 'Cargado' });
     fixture.detectChanges();
-    const importFile = vi.spyOn(fixture.componentInstance, 'checkExcelFileTG');
     fixture.nativeElement.querySelector('button.import-button').click();
     fixture.detectChanges();
-    return { fixture, http, imported: importFile.mock.results[0].value };
+    return { fixture, http };
   }
 
   it('checks, validates, inserts and deletes the uploaded file on success', async () => {
-    const { fixture, http, imported } = await startImport();
+    const { fixture, http } = await startImport();
     const check = http.expectOne('/api/files/checkexists');
     expect(check.request.body).toEqual({ FileType: 'TiendasGanadoras', Extension: '.csv' });
     check.flush({ d: true });
@@ -65,8 +64,7 @@ describe('TiendasGanadoras', () => {
     const cleanup = http.expectOne('/api/files/deleteuploaded');
     expect(cleanup.request.body).toEqual({ FileType: 'TiendasGanadoras', Extension: '.csv' });
     cleanup.flush({ d: true });
-    await imported;
-    expect(fixture.componentInstance.importando).toBe(false);
+    await vi.waitFor(() => expect(fixture.componentInstance.importando).toBe(false));
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[aria-label="Resultado de importación"]').textContent).toContain('Correcto');
     const result = fixture.nativeElement.querySelector('[aria-label="Resultado de importación"]');
@@ -254,7 +252,7 @@ describe('TiendasGanadoras', () => {
     http.expectOne('/api/tiendasganadoras/access').flush({ loginPage: '/login' });
     fixture.detectChanges();
 
-    http.expectNone('/shared/societies');
+    http.expectNone('/api/shared/societies');
     const panel: PanelCarga = fixture.debugElement.query(By.directive(PanelCarga)).componentInstance;
     expect(panel.formulario.controls.sociedad.value).toBe(-1);
     expect(panel.formulario.controls.division.value).toBe(-1);

@@ -3,7 +3,6 @@ import {
   ChangeDetectorRef,
   ElementRef,
   EventEmitter,
-  inject,
   Input,
   OnChanges,
   OnDestroy,
@@ -12,7 +11,6 @@ import {
   SimpleChanges,
   ViewChild,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   FormBuilder,
@@ -39,16 +37,9 @@ export interface PanelCargaOption {
   templateUrl: './panel-carga.html',
 })
 export class PanelCarga implements OnChanges, OnDestroy, OnInit {
-  private readonly shared = inject(SharedService);
-  readonly estadoCarga = toSignal(this.shared.formState$, { requireSync: true });
-
   @Input() sociedades?: PanelCargaOption[];
   @Input() divisiones?: PanelCargaOption[];
-  @Input() titulo = 'Seleccione archivo a cargar';
-  @Input() etiquetaImportar = 'Iniciar Importación';
-  @Input() cargando = false;
-  @Input() estadoProgreso: string | null = null;
-  @Input() mostrarEstado = true;
+  divisionesCargadas: PanelCargaOption[] = [];
   @Input() soloTodas = false;
   @Input() cargandoArchivo = false;
   @Input() limiteMb = 10;
@@ -77,17 +68,15 @@ export class PanelCarga implements OnChanges, OnDestroy, OnInit {
   archivoValido = false;
   procesando = false;
   importacionDeshabilitada = false;
-  etiquetaImportacion: string | null = null;
+  etiquetaImportacion = 'Iniciar Importación';
   sociedadesCargando = false;
   errorSociedades = '';
   sociedadesCargadas: PanelCargaOption[] = [];
-  divisionesCargadas: PanelCargaOption[] = [];
 
   @Output() sociedadChange = new EventEmitter<string | number | null>();
   @Output() divisionChange = new EventEmitter<string | number | null>();
   @Output() tercerFiltroChange = new EventEmitter<string | number | null>();
   @Output() importar = new EventEmitter<File>();
-  @Output() archivoChange = new EventEmitter<void>();
   @Output() archivoSeleccionado = new EventEmitter<File>();
   @Output() progresoDisponible = new EventEmitter<LoadingBar | undefined>();
 
@@ -136,6 +125,7 @@ export class PanelCarga implements OnChanges, OnDestroy, OnInit {
     private readonly router: Router,
     private readonly formBuilder: FormBuilder,
     private readonly changeDetector: ChangeDetectorRef,
+    private readonly shared: SharedService,
   ) {
     this.formulario = this.formBuilder.group({
       sociedad: this.formBuilder.control<string | number | null>(null),
@@ -155,10 +145,10 @@ export class PanelCarga implements OnChanges, OnDestroy, OnInit {
       .subscribe(() => this.actualizarPlantillaPorRuta());
 
     this.formulario.controls.sociedad.valueChanges.subscribe((value) => {
-      if (!this.soloTodas) {
+      this.sociedadChange.emit(value);
+      if (!this.soloTodas && this.divisiones === undefined) {
         this.formulario.controls.division.setValue(null);
       }
-      this.sociedadChange.emit(value);
       this.cargarDivisiones(value);
     });
 
@@ -212,19 +202,22 @@ export class PanelCarga implements OnChanges, OnDestroy, OnInit {
     this.divisionesSubscription?.unsubscribe();
   }
 
+  errorDivisiones = '';
+
   private cargarDivisiones(sociedad: string | number | null): void {
     this.divisionesSubscription?.unsubscribe();
     this.divisionesCargadas = [];
-    if (!this.accesoPermitido || this.soloTodas || this.divisiones !== undefined || sociedad === null || sociedad === '') {
-      return;
-    }
+    this.errorDivisiones = '';
+    if (!this.accesoPermitido || this.soloTodas || this.divisiones !== undefined || sociedad == null || sociedad === '') return;
     this.divisionesSubscription = this.shared.loadPersonnelDivisions(String(sociedad)).subscribe({
-      next: (opciones) => {
-        this.divisionesCargadas = opciones.map(({ personalDivision, description }) =>
-          ({ value: personalDivision, label: description }));
+      next: ({ l }) => {
+        this.divisionesCargadas = l.map(d => ({ value: d.PersonnelDivisionValue, label: d.PersonnelDivisionName }));
         this.changeDetector.markForCheck();
       },
-      error: () => this.changeDetector.markForCheck(),
+      error: () => {
+        this.errorDivisiones = 'No se pudieron cargar las divisiones.';
+        this.changeDetector.markForCheck();
+      },
     });
   }
 
@@ -283,7 +276,6 @@ export class PanelCarga implements OnChanges, OnDestroy, OnInit {
   }
 
   onArchivoSeleccionado(event: Event): void {
-    this.archivoChange.emit();
     const input = event.target as HTMLInputElement;
     const archivo = input.files?.item(0) ?? null;
 
@@ -304,12 +296,12 @@ export class PanelCarga implements OnChanges, OnDestroy, OnInit {
       this.formulario.disable({ emitEvent: false });
     } else if (status === 'newfile') {
       this.importacionDeshabilitada = false;
-      this.etiquetaImportacion = null;
+      this.etiquetaImportacion = 'Iniciar Importación';
     } else {
       this.limpiarArchivo();
       this.importacionDeshabilitada = true;
       this.etiquetaImportacion = status === 'error' || status === 'fail'
-        ? 'Reintentar' : null;
+        ? 'Reintentar' : 'Iniciar Importación';
       if (status !== 'fail') {
         this.procesando = false;
         this.formulario.enable({ emitEvent: false });
@@ -393,7 +385,7 @@ export class PanelCarga implements OnChanges, OnDestroy, OnInit {
     }
 
     this.archivoValido = true;
-    this.mensajeArchivo = this.soloTodas || this.mostrarProgreso ? '' : 'Archivo válido.';
+    this.mensajeArchivo = '';
     return true;
   }
 

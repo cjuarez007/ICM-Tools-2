@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @Profile({"dev", "qa"})
-@RequestMapping({"/login", "/api/login"})
+@RequestMapping("/login")
 public class LoginController {
 
     @PostMapping

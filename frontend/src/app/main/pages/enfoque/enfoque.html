@@ -1,19 +1,23 @@
-@let exito = estado().status === 'success';
+@let estado = formStatus.status();
+@let exito = estado === 'success';
 <component-panel-carga
   etiquetaSociedad="Sociedad"
   etiquetaDivision="División de Personal"
   etiquetaArchivo="Archivo de Enfoque"
   [limiteMb]="100"
   [mostrarTercerFiltro]="false"
-  [cargando]="cargando()"
-  [estadoProgreso]="estadoProgreso()"
-  [mostrarEstado]="!exito && estado().status !== 'error'"
+  nombreCarga="Enfoque"
+  [cargandoArchivo]="cargando()"
+  [mostrarProgreso]="true"
+  [estadoResultado]="estado === 'partial' || estado === 'processing' ? estado : null"
+  [mensajeResultado]="mensaje()"
+  (progresoDisponible)="formStatus.setProgressTarget($event)"
   (sociedadChange)="sociedad = $event"
   (divisionChange)="division = $event"
-  (archivoChange)="limpiarResultado()"
+  (archivoSeleccionado)="limpiarResultado()"
   (importar)="subirArchivo($event)">
 </component-panel-carga>
-@if (exito || estado().status === 'error') {
+@if (exito || estado === 'error') {
   <section class="panel-resultado" [class.detalle-problemas]="!exito" [class.carga-exitosa]="exito" aria-labelledby="titulo-resultado">
     <header>
       <h2 id="titulo-resultado">{{ exito ? 'Confirmación de Carga Exitosa de Enfoque' : 'Detalle de problemas' }}</h2>
@@ -37,7 +41,7 @@
           @if (exito) {
             <tr>
               <td>Ejecución Completada Exitosamente</td>
-              <td [attr.title]="estado().message">Se ejecutó correctamente el proceso externo<br><b>Carga de Enfoque.</b></td>
+              <td [attr.title]="mensaje()">Se ejecutó correctamente el proceso externo<br><b>Carga de Enfoque.</b></td>
             </tr>
           } @else {
             @if (registros(); as total) {
@@ -50,7 +54,7 @@
               @if (registros()?.insertados === 0) {
                 <td role="alert">No se encontró información válida en la <b>Carga de Enfoque.</b><br>Por favor verifique la información del archivo.</td>
               } @else {
-                <td role="alert" [innerHTML]="estado().message"></td>
+                <td role="alert" [innerHTML]="formStatus.errorMessage()"></td>
               }
             </tr>
           }
@@ -59,7 +63,7 @@
     </div>
   </section>
 }
-@if (archivoResultado() && estado().status !== 'error') {
+@if (archivoResultado() && estado !== 'error') {
   <div class="resultado" role="status">
     <button type="button" (click)="descargarResultado()">Descargar registros inválidos</button>
   </div>

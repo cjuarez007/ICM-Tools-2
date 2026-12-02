@@ -9,11 +9,6 @@ export interface CatalogOption {
   label?: string;
 }
 
-export interface SharedPersonnelDivision {
-  personalDivision: string;
-  description: string;
-}
-
 export interface PersonnelDivisionOption {
   PersonnelDivisionValue: string | number;
   PersonnelDivisionName: string;
@@ -27,6 +22,7 @@ export interface PeriodResponse {
   periodId: string;
   periodName: string;
 }
+
 
 export interface PageConfig {
   Society: string;
@@ -51,6 +47,11 @@ export interface FileCheckRequest {
   Extension: string;
 }
 
+export interface FileCheckResponse {
+  d: boolean | string;
+  m?: string;
+}
+
 export interface ValidateExcelRequest {
   FileType: string;
   Extension: string;
@@ -62,13 +63,10 @@ export interface ValidateExcelRequest {
   LogBody: string;
 }
 
-export interface FileValidationResponse {
+export interface ValidateExcelResponse {
   d: boolean | string;
   m?: string;
 }
-
-export type FileCheckResponse = FileValidationResponse;
-export type ValidateExcelResponse = FileValidationResponse;
 
 export interface ImportResponse {
   registros?: { enviados: number; insertados: number; invalidos: number };

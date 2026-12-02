@@ -15,14 +15,12 @@ public class IcmToolsProperties {
 
     private String debugModel = "femcoepdev";
     private final Datasource icm = new Datasource();
-    private final DevUser devUser = new DevUser();
     private final Mail mail = new Mail();
     private Map<String, Map<String, String>> messages = new LinkedHashMap<>();
 
     public String getDebugModel() { return debugModel; }
     public void setDebugModel(String debugModel) { this.debugModel = debugModel; }
     public Datasource getIcm() { return icm; }
-    public DevUser getDevUser() { return devUser; }
     public Mail getMail() { return mail; }
     public Map<String, Map<String, String>> getMessages() { return messages; }
     public void setMessages(Map<String, Map<String, String>> messages) { this.messages = messages; }
@@ -56,16 +54,6 @@ public class IcmToolsProperties {
         public String getDriverClassName() { return driverClassName; }
         public void setDriverClassName(String driverClassName) { this.driverClassName = driverClassName; }
         public boolean isConfigured() { return url != null && !url.isBlank(); }
-    }
-
-    public static class DevUser {
-        private String email = "";
-        private String model = "DEBUG";
-
-        public String getEmail() { return email; }
-        public void setEmail(String email) { this.email = email; }
-        public String getModel() { return model; }
-        public void setModel(String model) { this.model = model; }
     }
 
     public static class Mail {
