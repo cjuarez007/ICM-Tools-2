@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { map, Observable } from 'rxjs';
+import { BehaviorSubject, map, Observable } from 'rxjs';
 import {
   CatalogOption,
   FileCheckRequest,
@@ -39,7 +39,7 @@ export class SharedService {
     return this.http.get<ImportResponse>('/api/shared/successmessage', { params });
   }
 
-  loadSocieties(): Observable<CatalogOption[]> {
+  loadSocieties(): Observable<(CatalogOption & { value: string; text: string; label: string })[]> {
     return this.http.get<{ IDSociety: string; Description: string }[]>('/api/shared/societies').pipe(
       map((societies) => societies.map((society) => ({
         value: society.IDSociety,
