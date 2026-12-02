@@ -20,7 +20,6 @@ import javax.sql.DataSource;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.icmtools.backend.appcode.Log;
 import com.icmtools.backend.appcode.User;
-import com.icmtools.backend.config.PostgresConnectionFactory;
 import com.icmtools.backend.customservice.EnvioPGPClass;
 import com.icmtools.backend.customservice.FileClass;
 import com.icmtools.shared.services.SharedController;
@@ -61,16 +60,22 @@ public class TiendasGanadorasController {
     private final String loginPage;
     private final FileClass fileClass = new FileClass();
 
-    public TiendasGanadorasController(@Lazy Log log, ObjectProvider<EnvioPGPClass> envios,
-            PostgresConnectionFactory connectionFactory, SharedController sharedController, FileService fileService,
-            IcmTableService icmTableService, ObjectMapper objectMapper,
+    public TiendasGanadorasController(
+            @Lazy Log log,
+            ObjectProvider<EnvioPGPClass> envios,
+            DataSource dataSource,
+            SharedController sharedController,
+            FileService fileService,
+            IcmTableService icmTableService,
+            ObjectMapper objectMapper,
             @Value("${app.uploaded-files-dir:./data/UploadedFiles}") String uploadedFilesDirectory,
             @Value("${LoginPage}") String loginPage) {
+
         this.log = log;
         this.sharedController = sharedController;
         this.fileService = fileService;
         this.objectMapper = objectMapper;
-        this.dataSource = connectionFactory.createDataSource();
+        this.dataSource = dataSource;
         this.envios = envios;
         this.uploadFolder = Path.of(uploadedFilesDirectory).resolve("TiendasGanadoras");
         this.loginPage = loginPage;
@@ -272,7 +277,7 @@ public class TiendasGanadorasController {
                 log.insertLog("TiendasGanadorasController", "InsertData",
                         error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage());
             } catch (SQLException | RuntimeException logError) {
-                if (logError != error) {
+                if ((Throwable) logError != (Throwable) error) {
                     error.addSuppressed(logError);
                 }
             }

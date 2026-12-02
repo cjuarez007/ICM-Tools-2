@@ -11,8 +11,6 @@ import java.util.NoSuchElementException;
 
 import javax.sql.DataSource;
 
-import com.icmtools.backend.config.PostgresConnectionFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
@@ -25,19 +23,17 @@ import org.springframework.stereotype.Component;
 @Scope("prototype")
 public class PlantillaCorreo {
 
-    private DataSource dataSource;
+    private final DataSource dataSource;
+
     private String archivoAdjunto;
     private String cc;
     private Map<String, String> parametros;
     private String destinatarios;
 
-    public PlantillaCorreo() {
+    public PlantillaCorreo(DataSource dataSource) {
+        this.dataSource = dataSource;
     }
 
-    @Autowired
-    void configurarConexion(PostgresConnectionFactory connectionFactory) {
-        this.dataSource = connectionFactory.createDataSource();
-    }
 
     public String getArchivoAdjunto() {
         return archivoAdjunto;

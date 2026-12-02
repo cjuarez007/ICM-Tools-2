@@ -7,24 +7,29 @@ spring:
       max-request-size: 11MB
   application:
     name: ICMToolsBackend
-  datasource:
-    url: "jdbc:h2:file:./data/icmtools;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE"
-    driver-class-name: org.h2.Driver
-    username: sa
-    password: ""
+#  datasource:
+#    url: "jdbc:h2:file:./data/icmtools;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE"
+#    driver-class-name: org.h2.Driver
+#    username: sa
+#    password: ""
+
   jpa:
     hibernate:
       ddl-auto: update
     open-in-view: false
-
+  datasource:
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
 server:
   port: 8080
   servlet:
     context-path: /api
 
-PGSQL_CONNECTION: jdbc:postgresql://oxzposicmd01.postgres.database.azure.com:5432/icm?sslmode=require
-PGSQL_USERNAME: ffparher
-PGSQL_PASSWORD: Cac6YTjx021{=g!
+#PGSQL_CONNECTION: jdbc:postgresql://oxzposicmd01.postgres.database.azure.com:5432/icm?sslmode=require
+#PGSQL_USERNAME: ffparher
+#PGSQL_PASSWORD: Cac6YTjx021{=g!
 
 # Las claves privadas y contrasenas se proporcionan mediante variables de entorno.
 Key_PGP_alter:

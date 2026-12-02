@@ -12,7 +12,6 @@ import java.util.List;
 import javax.sql.DataSource;
 
 import com.icmtools.backend.appcode.User;
-import com.icmtools.backend.config.PostgresConnectionFactory;
 import com.icmtools.backend.pgptosftp.PgpSftpService;
 import jakarta.servlet.http.HttpSession;
 import org.bouncycastle.openpgp.PGPException;
@@ -74,11 +73,13 @@ public class EnvioPGPClass {
     /**
      * Crea el servicio usando la configuracion PostgreSQL de la aplicacion.
      *
-     * @param connectionFactory fabrica de conexiones PostgreSQL
      * @param pgpSftpService servicio de cifrado y envio
      */
-    public EnvioPGPClass(PostgresConnectionFactory connectionFactory, PgpSftpService pgpSftpService) {
-        this.dataSource = connectionFactory.createDataSource();
+    public EnvioPGPClass(
+            DataSource dataSource,
+            PgpSftpService pgpSftpService) {
+
+        this.dataSource = dataSource;
         this.pgpSftpService = pgpSftpService;
     }
 
