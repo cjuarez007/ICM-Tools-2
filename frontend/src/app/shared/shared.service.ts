@@ -1,9 +1,10 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable, firstValueFrom, map } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import {
   CatalogOption,
   FileCheckRequest,
+  FileCheckResponse,
   ImportResponse,
   ImportResult,
   PageConfig,
@@ -12,6 +13,7 @@ import {
   FormStatus,
   ImportFormState,
   PeriodResponse,
+  ValidateExcelResponse,
 } from './shared.models';
 
 @Injectable({ providedIn: 'root' })
@@ -38,14 +40,12 @@ export class SharedService {
   }
 
   loadSocieties(): Observable<CatalogOption[]> {
-    return this.http.get<CatalogOption[]>('/api/shared/societies').pipe(
-      map((societies) =>
-        societies.map((society) => {
-          const value = society.Value ?? society.value;
-          const text = society.Text ?? society.text ?? society.label ?? '';
-          return { value, text, label: society.label ?? text };
-        }),
-      ),
+    return this.http.get<{ IDSociety: string; Description: string }[]>('/api/shared/societies').pipe(
+      map((societies) => societies.map((society) => ({
+        value: society.IDSociety,
+        text: society.Description,
+        label: society.Description,
+      }))),
     );
   }
 
@@ -74,14 +74,12 @@ loadPeriods(model: string, limit?: number): Observable<PeriodResponse[]> {
     return this.http.get<PersonnelDivisionResponse>('/api/shared/allpersonneldivisionsex', { params });
   }
 
-  checkFileExists(request: FileCheckRequest): Observable<{ d: boolean; m?: string }> {
-    this.courseFlag = true;
-    return this.http.post<{ d: boolean; m?: string }>('/api/files/checkexists', request);
+  checkFileExists(request: FileCheckRequest): Observable<FileCheckResponse> {
+    return this.http.post<FileCheckResponse>('/api/files/checkexists', request);
   }
 
-  validateExcel(request: ValidateExcelRequest): Observable<{ d: boolean }> {
-    this.courseFlag = true;
-    return this.http.post<{ d: boolean }>('/api/files/validate', request);
+  validateExcel(request: ValidateExcelRequest): Observable<ValidateExcelResponse> {
+    return this.http.post<ValidateExcelResponse>('/api/files/validate', request);
   }
 
   insertData(apiUrl: string): Observable<ImportResponse> {
@@ -89,10 +87,14 @@ loadPeriods(model: string, limit?: number): Observable<PeriodResponse[]> {
     return this.http.post<ImportResponse>(apiUrl, {});
   }
 
-  deleteFile(filePath: string): Observable<void> {
-    return this.http.delete<void>('/api/files/delete', {
+  deleteFile(filePath: string): Observable<{ d: boolean }> {
+    return this.http.delete<{ d: boolean }>('/api/files/delete', {
       body: { FilePath: filePath },
     });
+  }
+
+  deleteUploadedFile(request: FileCheckRequest): Observable<{ d: boolean }> {
+    return this.http.delete<{ d: boolean }>('/api/files/deleteuploaded', { body: request });
   }
 
   deleteAll(fileType: string): Observable<void> {
@@ -145,34 +147,6 @@ loadPeriods(model: string, limit?: number): Observable<PeriodResponse[]> {
 
   validateFileFinalName(file: File): boolean {
     return file.name.trim().toLowerCase().startsWith('final_');
-  }
-
-  async downloadAndDeleteFile(serverFilePath: string): Promise<void> {
-    if (!serverFilePath) {
-      throw new Error('Se requiere una ruta de archivo válida para descargar y eliminar');
-    }
-
-    const filename = serverFilePath.split('\\').pop()?.split('/').pop();
-    if (!filename) {
-      throw new Error('No se pudo determinar el nombre del archivo');
-    }
-
-    const response = await firstValueFrom(
-      this.http.get(`/api/files/download?filename=${encodeURIComponent(filename)}`, {
-        responseType: 'blob',
-      }),
-    );
-
-    const url = URL.createObjectURL(response);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = filename;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    URL.revokeObjectURL(url);
-
-    await firstValueFrom(this.deleteFile(serverFilePath));
   }
 
   async uploadError(): Promise<void> {

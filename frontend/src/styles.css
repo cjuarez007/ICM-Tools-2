@@ -1,5 +1,92 @@
 @import '@angular/material/prebuilt-themes/indigo-pink.css';
+@import 'datatables.net-dt/css/dataTables.dataTables.css';
+@import 'datatables.net-buttons-dt/css/buttons.dataTables.css';
+@import 'datatables.net-responsive-dt/css/responsive.dataTables.css';
 
 body {
   margin: 0;
+}
+
+.dt-button svg {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.resultado-carga__contenido .dt-container .resultado-carga__controles,
+.resultado-carga__contenido .dt-container .resultado-carga__pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.resultado-carga__contenido .dt-container .resultado-carga__controles {
+  margin-bottom: 12px;
+}
+
+.resultado-carga__contenido .dt-container .resultado-carga__pie {
+  margin-top: 12px;
+}
+
+.resultado-carga__contenido .dt-container .resultado-carga__pie .dt-info,
+.resultado-carga__contenido .dt-container .resultado-carga__pie .dt-paging {
+  float: none;
+  padding: 0;
+}
+
+.resultado-carga__contenido .dt-container .resultado-carga__pie .dt-paging {
+  margin-left: auto;
+}
+
+.resultado-carga__contenido .dt-container .dt-buttons {
+  float: none;
+  margin: 0;
+}
+
+.resultado-carga__contenido .dt-container button.dt-button {
+  margin: 0;
+  padding: 7px 12px;
+  border: 1px solid #169fb7;
+  border-radius: 0;
+  background: #fff;
+  color: #087c91;
+  font-size: 13px;
+}
+
+.resultado-carga__contenido .dt-container button.buttons-excel {
+  border-color: #28a745;
+  color: #218838;
+}
+
+.resultado-carga__contenido .dt-container button.dt-button:hover:not(.disabled) {
+  background: #f2f7f3;
+}
+
+.resultado-carga__contenido .dt-container .dt-search {
+  float: none;
+  margin: 0 0 0 auto;
+}
+
+.resultado-carga__contenido .dt-container .dt-search input {
+  border: 1px solid #cbd2d9;
+  border-radius: 3px;
+}
+
+.resultado-carga__contenido .dt-container table.dataTable {
+  width: 100% !important;
+  border-collapse: collapse;
+}
+
+.resultado-carga__contenido .dt-container table.dataTable thead th {
+  border-top: 1px solid #d7dce0;
+  border-bottom: 1px solid #d7dce0;
+}
+
+.resultado-carga__contenido .dt-container table.dataTable tbody td {
+  vertical-align: top;
 }
