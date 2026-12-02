@@ -361,6 +361,30 @@ La configuración seleccionada activa el perfil Spring correspondiente
 
 Los endpoints consumidos por el frontend deben implementarse en el backend bajo `/api/shared/*` y `/api/files/*`.
 
+### Carga de Enfoque
+
+Usa el perfil de lanzamiento correspondiente y proporciona `ICM_TOKEN` en el
+entorno. El backend no importa automáticamente el archivo `.env`.
+
+Con una sesión iniciada, Enfoque acepta CSV y XLSX de hasta 100 MB con las
+columnas `IDStore`, `Date` y `Value`. La pantalla sube el archivo a
+`POST /api/enfoque/uploadfile`, usa la validación compartida y luego envía JSON
+a `POST /api/enfoque/insertar` con la sesión del usuario.
+Al elegir una sociedad, la pantalla consulta `GET /api/shared/personneldivisions?Society=...`.
+El correo y el modelo para esa consulta provienen de la sesión.
+Enfoque y Tiendas usan las mismas reglas de lectura y validación de fechas.
+Para comprobar y validar una carga, ambos usan solo el archivo del usuario de sesión.
+El controlador está en `com.icmtools.enfoque.application.service`.
+La recarga de catálogos está desactivada por defecto. Para habilitarla,
+configura `icmtools.enfoque.actualizar-catalogos=true`: Enfoque consulta la
+misma API de ICM que Tiendas y guarda ambos catálogos en PostgreSQL mediante
+`PostgresConnectionFactory`. Ya no se usa `icmtools.icm.url`. El panel muestra los resultados
+con los mismos mensajes que Tiendas y permite descargar los registros inválidos.
+Si se necesita un destinatario adicional para la confirmación, configura
+`icmtools.mail.to` en el entorno de despliegue.
+La plantilla compartida prepara la confirmación, pero no envía correos.
+Enfoque registra esa condición y continúa la carga.
+
 ### Conexión a PostgreSQL
 
 La configuración del backend utiliza `PGSQL_CONNECTION`, `PGSQL_USERNAME` y

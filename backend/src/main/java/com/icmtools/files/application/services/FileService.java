@@ -13,10 +13,12 @@ import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+import org.springframework.web.server.ResponseStatusException;
 
 import jakarta.servlet.http.HttpSession;
 
@@ -317,7 +319,7 @@ public class FileService {
         }
 
         Path directory = resolveInsideUploadRoot(uploadRoot.resolve(safeModule));
-        if (directory == null || !Files.isDirectory(directory)) {
+        if (directory == null) {
             return null;
         }
 
@@ -553,6 +555,14 @@ public class FileService {
     }
 
     private Path findFile(Path directory, String extension, String userEmail) throws IOException {
+        String module = directory.getFileName().toString();
+        if (userEmail == null && ("Enfoque".equalsIgnoreCase(module) || "TiendasGanadoras".equalsIgnoreCase(module))) {
+            userEmail = sessionEmail();
+            if (blank(userEmail) || !userEmail.equals(fileClass.getSafeFileName(userEmail))
+                    || userEmail.contains("/") || userEmail.contains("\\")) {
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Se requiere un usuario de sesion con correo valido");
+            }
+        }
         if (!Files.isDirectory(directory)) {
             return null;
         }
