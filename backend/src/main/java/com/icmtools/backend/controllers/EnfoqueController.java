@@ -172,7 +172,9 @@ public class EnfoqueController {
                         "Se realizó una carga exitosa. Insertados: " + cantidadTotal);
             }
 
-            return ResponseEntity.ok(Map.of("d", codigoRespuesta, "f", filePath, "r", mensaje));
+            return ResponseEntity.ok(Map.of("d", codigoRespuesta, "f", filePath, "r", mensaje,
+                    "registros", Map.of("enviados", cantidadTotal, "insertados", countCorrectos,
+                            "invalidos", countIncorrectos)));
 
         } catch (Exception ex) {
             registrarError(ex);

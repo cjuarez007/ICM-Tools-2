@@ -10,7 +10,7 @@ import {
   Output,
   SimpleChanges,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   FormBuilder,
@@ -52,7 +52,9 @@ export class PanelCarga implements OnChanges, OnDestroy, OnInit {
   @Input() etiquetaArchivo = 'Archivo';
   @Input() etiquetaImportar = 'Iniciar Importación';
   @Input() cargando = false;
-  @Input() estadoProgreso = '';
+  @Input() estadoProgreso: string | null = null;
+  @Input() mostrarEstado = true;
+  readonly estadoCarga = toSignal(this.shared.formState$, { requireSync: true });
   @Input() mostrarTercerFiltro = false;
   @Input() etiquetaTercerFiltro = 'Filtro adicional';
   @Input() tercerFiltroOpciones: PanelCargaOption[] = [];

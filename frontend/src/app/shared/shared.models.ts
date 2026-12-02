@@ -54,6 +54,7 @@ export interface FileValidationResponse {
 }
 
 export interface ImportResponse {
+  registros?: { enviados: number; insertados: number; invalidos: number };
   d: number | boolean;
   r?: string;
   f?: string;

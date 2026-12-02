@@ -6,8 +6,8 @@
     </div>
   }
 
-  @if (state.progress > 0) {
-    <span>{{ estadoProgreso }} {{ state.progress }}%</span>
+  @if (mostrarProgreso && state.progress > 0) {
+    <span>{{ state.progress }}%</span>
     <div
       class="import-status__progress"
       role="progressbar"

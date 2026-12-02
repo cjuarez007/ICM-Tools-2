@@ -9,6 +9,6 @@ import { SharedService } from '../../shared.service';
   styleUrl: './import-status.css',
 })
 export class ImportStatus {
-  @Input() estadoProgreso = '';
+  @Input() mostrarProgreso = true;
   readonly formState = toSignal(inject(SharedService).formState$, { requireSync: true });
 }

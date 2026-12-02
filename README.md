@@ -95,14 +95,19 @@ subirse al repositorio.
 
 ### Ejecutar desde Visual Studio Code
 
-1.  Presionar **Ctrl + Shift + D** para abrir la vista **Run and
-    Debug**.
-2.  En el selector de configuraciones, elegir el ambiente que se desea
-    ejecutar:
+1.  Abrir la raíz del repositorio en VS Code y presionar **Ctrl + Shift + D**.
+2.  Elegir **Backend + Frontend - DEV**, **Backend + Frontend - QA** o
+    **Backend + Frontend - PRD** para iniciar Spring Boot y Angular juntos.
+    El sufijo indica el perfil del backend; Angular se ejecuta localmente.
+    Esta opción requiere tener instaladas las dependencias del frontend.
+    Para iniciar solo el backend, elegir **Backend - elegir entorno**. Para usar un
+    ambiente fijo sin que pregunte, elegir una de estas configuraciones:
     -   `BackendIcmtools-DEV`
     -   `BackendIcmtools-QA`
     -   `BackendIcmtools-PRD`
-3.  Presionar **F5** o seleccionar **Start Debugging**.
+3.  Presionar **F5** y, si aparece el selector, elegir el perfil de Spring.
+    Si se iniciaron ambos, abrir <http://localhost:4200> cuando Angular esté listo.
+    **Shift + F5** detiene ambas sesiones.
 
 La configuración seleccionada activa el perfil Spring correspondiente
 (`dev`, `qa` o `prd`).

@@ -1,3 +1,4 @@
+@let exito = estado().status === 'success';
 <component-panel-carga
   etiquetaSociedad="Sociedad"
   etiquetaDivision="División de Personal"
@@ -8,13 +9,60 @@
   [mostrarTercerFiltro]="false"
   [cargando]="cargando()"
   [estadoProgreso]="estadoProgreso()"
+  [mostrarEstado]="!exito && estado().status !== 'error'"
   (sociedadChange)="cambioSociedad($event)"
   (divisionChange)="cambioDivision($event)"
   (archivoChange)="limpiarResultado()"
   (importar)="subirArchivo($event)">
 </component-panel-carga>
-@if (archivoResultado()) {
-  <div class="resultado" [class.resultado--error]="estado().status === 'error'" [attr.role]="estado().status === 'error' ? 'alert' : 'status'">
+@if (exito || estado().status === 'error') {
+  <section class="panel-resultado" [class.detalle-problemas]="!exito" [class.carga-exitosa]="exito" aria-labelledby="titulo-resultado">
+    <header>
+      <h2 id="titulo-resultado">{{ exito ? 'Confirmación de Carga Exitosa de Enfoque' : 'Detalle de problemas' }}</h2>
+      <strong class="resultado-badge">
+        <span aria-hidden="true">{{ exito ? '✓' : '!' }}</span> {{ exito ? 'Listo' : 'Problema' }}
+      </strong>
+    </header>
+    <div class="resultado-tabla">
+      @if (!exito && archivoResultado()) {
+        <button type="button" class="archivo-errores" title="Descargar registros inválidos"
+          aria-label="Descargar registros inválidos" (click)="descargarResultado()">
+          <svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true">
+            <path fill="currentColor" d="M1 1h9l5 5v13H1z"/><path fill="white" d="M10 2v5h4z"/>
+            <path fill="none" stroke="white" stroke-width="1.5" d="m5 9 5 7m0-7-5 7"/>
+          </svg>
+        </button>
+      }
+      <table #tablaResultado aria-labelledby="titulo-resultado">
+        <thead><tr><th>{{ exito ? 'Estatus' : 'Problema' }}</th><th>{{ exito ? 'Mensaje' : 'Detalles' }}</th></tr></thead>
+        <tbody>
+          @if (exito) {
+            <tr>
+              <td>Ejecución Completada Exitosamente</td>
+              <td [attr.title]="estado().message">Se ejecutó correctamente el proceso externo<br><b>Carga de Enfoque.</b></td>
+            </tr>
+          } @else {
+            @if (registros(); as total) {
+              <tr><td>Cantidad de registros</td>
+                <td>Enviados: {{ total.enviados }}, Insertados: {{ total.insertados }}, Inválidos: {{ total.invalidos }}.</td>
+              </tr>
+            }
+            <tr>
+              <td>Error al ejecutar el proceso de importación.</td>
+              @if (registros()?.insertados === 0) {
+                <td role="alert">No se encontró información válida en la <b>Carga de Enfoque.</b><br>Por favor verifique la información del archivo.</td>
+              } @else {
+                <td role="alert" [innerHTML]="estado().message"></td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}
+@if (archivoResultado() && estado().status !== 'error') {
+  <div class="resultado" role="status">
     <button type="button" (click)="descargarResultado()">Descargar registros inválidos</button>
   </div>
 }

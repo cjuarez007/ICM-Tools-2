@@ -274,21 +274,22 @@ export class SharedService {
     return isConfirmed;
   }
 
-  async activarTabla(tableSelector: string, filename: string, success: boolean = false): Promise<void> {
-    const tableElement = document.querySelector<HTMLTableElement>(tableSelector);
-    if (!tableElement) {
-      return;
-    }
-
-    const module = await import('datatables.net-dt');
-    const DataTable = module.default;
-
-    // TODO: Confirmar en una tabla Angular real qué botones HTML5/Print/Copy
-    // deben habilitarse, antes de agregar configuration avanzada.
-    void success;
-    void filename;
-
-    new DataTable(tableElement, {
+  async activarTabla(tableElement: HTMLTableElement, filename: string, vigente: () => boolean, exito: boolean) {
+    const [{ default: DataTable }, { default: JSZip }] = await Promise.all([
+      import('datatables.net-buttons-dt'), import('jszip'),
+    ]);
+    if (!vigente()) return undefined;
+    DataTable.Buttons.jszip(JSZip);
+    return new DataTable(tableElement, {
+      layout: {
+        ...(!exito && { topStart: null, bottomEnd: null }),
+        [exito ? 'topStart' : 'top2Start']: { buttons: [
+          { extend: 'copyHtml5', text: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h11v14H8zM5 7v13h11"/></svg> Copiar', exportOptions: { escapeExcelFormula: true } },
+          { extend: 'excelHtml5', text: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2h11l5 5v15H4zM8 10l7 8m0-8-7 8"/></svg> Exportar', filename, exportOptions: { escapeExcelFormula: true } },
+        ] },
+        topEnd: 'search', bottomStart: 'info',
+        [exito ? 'bottomEnd' : 'bottom2End']: { paging: { firstLast: exito } },
+      },
       lengthMenu: [[10, 20, 30, -1], [10, 20, 30, -1]],
       language: {
         decimal: '',
@@ -299,6 +300,7 @@ export class SharedService {
         loadingRecords: 'Cargando...',
         processing: 'Procesando...',
         search: 'Buscar',
+        paginate: { first: 'Primera', last: 'Última', next: 'Siguiente', previous: 'Anterior' },
         zeroRecords: 'No se encontraron coincidencias',
       },
     });

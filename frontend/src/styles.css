@@ -3,3 +3,76 @@
 body {
   margin: 0;
 }
+
+/* El detalle de validación llega como una tabla HTML desde el servidor. */
+.detalle-problemas td[role="alert"] :is(table, tbody, tr, td) {
+  display: block;
+}
+.detalle-problemas td[role="alert"] tr {
+  margin-top: 0.35em;
+}
+.detalle-problemas td[role="alert"] td:first-child {
+  font-weight: 600;
+}
+
+/* DataTables inserts these controls outside Angular's component style scope. */
+.resultado-tabla .dt-layout-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.resultado-tabla .dt-layout-end { margin-left: auto; }
+.resultado-tabla .dt-layout-full { width: 100%; }
+.resultado-tabla .dt-buttons { display: flex; }
+.resultado-tabla .dt-button {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid #169fb7;
+  background: #fff;
+  color: #087c91;
+  cursor: pointer;
+}
+.resultado-tabla .buttons-copy { border-radius: 4px 0 0 4px; }
+.resultado-tabla .buttons-excel {
+  border-color: #28a745;
+  border-radius: 0 4px 4px 0;
+  color: #218838;
+}
+.resultado-tabla .dt-button svg {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.resultado-tabla .dt-search input {
+  width: 162px;
+  margin: 0 0 12px 6px;
+  padding: 5px;
+  border: 1px solid #cbd2d9;
+  border-radius: 3px;
+}
+.resultado-tabla .dt-info { margin-top: 18px; }
+.resultado-tabla .dt-paging-button {
+  padding: 7px 10px;
+  border: 1px solid #dee2e6;
+  background: white;
+  color: #1769aa;
+}
+.resultado-tabla .dt-paging-button.current {
+  background: #007bff;
+  color: white;
+}
+.carga-exitosa .dt-layout-row { gap: 12px; }
+.carga-exitosa .dt-layout-row:first-child { margin-bottom: 12px; }
+.carga-exitosa .dt-layout-row:last-child { margin-top: 12px; }
+.carga-exitosa .dt-search input { margin-bottom: 0; }
+.carga-exitosa .dt-info { margin: 0; }
+.carga-exitosa .dt-paging-button { border-color: transparent; }
+.carga-exitosa .dt-paging-button.current {
+  border-color: #aaa;
+  border-radius: 3px;
+  background: #f1f1f1;
+  color: #222;
+}

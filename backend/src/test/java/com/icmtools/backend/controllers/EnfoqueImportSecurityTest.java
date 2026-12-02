@@ -65,7 +65,10 @@ class EnfoqueImportSecurityTest {
         mvc.perform(post("/api/enfoque/insertar").session(session).cookie(cookie)
                         .header(CsrfTokenValidator.HEADER_NAME, token)
                         .contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.d").value(0));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.d").value(0))
+                .andExpect(jsonPath("$.registros.enviados").value(0))
+                .andExpect(jsonPath("$.registros.insertados").value(0))
+                .andExpect(jsonPath("$.registros.invalidos").value(0));
         verify(enfoque).importarCatalogosEnfoque("femcoepdev");
         verify(enfoque).ejecutarValidaciones(eq("user@example.test"), eq("femcoepdev"),
                 any(LocalDateTime.class), eq("SOC1"), eq("DIV1"), eq("[]"));

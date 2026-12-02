@@ -1,8 +1,10 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { afterRenderEffect, Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
+import type { Api } from 'datatables.net';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { map, of, switchMap } from 'rxjs';
 import { SharedService } from '../../../shared/shared.service';
+import type { ImportResponse } from '../../../shared/shared.models';
 import { PanelCargaOption } from '../../components/panel-carga/panel-carga';
 
 @Component({
@@ -19,13 +21,29 @@ export class Enfoque {
   readonly cargando = signal(false);
   readonly estado = toSignal(this.shared.formState$, { requireSync: true });
   readonly archivoResultado = signal('');
+  readonly registros = signal<ImportResponse['registros']>(undefined);
   readonly estadoProgreso = signal('');
   readonly sociedades = signal<PanelCargaOption[]>([]);
   readonly divisiones = signal<PanelCargaOption[]>([]);
   private sociedad: string | number | null = null;
   private division: string | number | null = null;
+  private readonly tablaResultado = viewChild<ElementRef<HTMLTableElement>>('tablaResultado');
 
   constructor() {
+    afterRenderEffect((onCleanup) => {
+      const tabla = this.tablaResultado()?.nativeElement;
+      const mensaje = this.estado().message;
+      if (!tabla || !mensaje) return;
+      let activa = true;
+      let api: Api | undefined;
+      onCleanup(() => {
+        activa = false;
+        api?.destroy();
+      });
+      const exito = this.estado().status === 'success';
+      void this.shared.activarTabla(tabla, exito ? 'Confirmación de Enfoque' : 'Problemas de Enfoque', () => activa, exito)
+        .then(resultado => { if (activa) api = resultado; else resultado?.destroy(); });
+    });
     this.cargarSociedades();
   }
 
@@ -71,6 +89,7 @@ export class Enfoque {
   }
 
   limpiarResultado(): void {
+    this.registros.set(undefined);
     this.archivoResultado.set('');
     this.shared.setFormStatus('newfile');
     this.estadoProgreso.set('');
@@ -158,6 +177,7 @@ export class Enfoque {
             });
             return;
           }
+          this.registros.set(respuesta.registros);
           this.estadoProgreso.set('No se completó la importación');
           this.shared.setFormStatus('error', { progress: 100, message: respuesta.r || respuesta.m || 'No se importaron registros.' });
         },
@@ -185,6 +205,7 @@ export class Enfoque {
       await this.shared.downloadAndDeleteFile(this.archivoResultado());
       this.archivoResultado.set('');
     } catch {
+      this.registros.set(undefined);
       this.shared.setFormStatus('error', { message: 'No se pudo descargar el archivo de registros inválidos.' });
     }
   }

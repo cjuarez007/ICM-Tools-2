@@ -1,33 +1,78 @@
-
 {
     "version": "0.2.0",
+    "compounds": [
+        {
+            "name": "Backend + Frontend - DEV",
+            "configurations": ["BackendIcmtools-DEV", "Frontend - Angular"],
+            "stopAll": true
+        },
+        {
+            "name": "Backend + Frontend - QA",
+            "configurations": ["BackendIcmtools-QA", "Frontend - Angular"],
+            "stopAll": true
+        },
+        {
+            "name": "Backend + Frontend - PRD",
+            "configurations": ["BackendIcmtools-PRD", "Frontend - Angular"],
+            "stopAll": true
+        }
+    ],
     "configurations": [
         {
             "type": "java",
-            "name": "BackendIcmtools - DEV",
             "request": "launch",
+            "name": "Backend - elegir entorno",
             "mainClass": "com.icmtools.BackendIcmtoolsApplication",
-            "projectName": "backend-icmtools",
-            "args": "--spring.profiles.active=dev",
-            "envFile": "${workspaceFolder}/.env"
+            "cwd": "${workspaceFolder}/backend",
+            "args": "--spring.profiles.active=${input:entorno}"
         },
         {
             "type": "java",
-            "name": "BackendIcmtools - QA",
             "request": "launch",
+            "name": "BackendIcmtools-DEV",
+            "projectName": "backend",
+            "envFile": "${workspaceFolder}/backend/.env",
             "mainClass": "com.icmtools.BackendIcmtoolsApplication",
-            "projectName": "backend-icmtools",
-            "args": "--spring.profiles.active=qa",
-            "envFile": "${workspaceFolder}/.env"
+            "cwd": "${workspaceFolder}/backend",
+            "args": "--spring.profiles.active=dev"
         },
         {
             "type": "java",
-            "name": "BackendIcmtools - PRD",
             "request": "launch",
+            "name": "BackendIcmtools-QA",
+            "projectName": "backend",
+            "envFile": "${workspaceFolder}/backend/.env",
             "mainClass": "com.icmtools.BackendIcmtoolsApplication",
-            "projectName": "backend-icmtools",
-            "args": "--spring.profiles.active=prd",
-            "envFile": "${workspaceFolder}/.env"
+            "cwd": "${workspaceFolder}/backend",
+            "args": "--spring.profiles.active=qa"
+        },
+        {
+            "type": "java",
+            "request": "launch",
+            "name": "BackendIcmtools-PRD",
+            "projectName": "backend",
+            "envFile": "${workspaceFolder}/backend/.env",
+            "mainClass": "com.icmtools.BackendIcmtoolsApplication",
+            "cwd": "${workspaceFolder}/backend",
+            "args": "--spring.profiles.active=prd"
+        },
+        {
+            "type": "node",
+            "request": "launch",
+            "name": "Frontend - Angular",
+            "cwd": "${workspaceFolder}/frontend",
+            "program": "${workspaceFolder}/frontend/node_modules/@angular/cli/bin/ng.js",
+            "args": ["serve"],
+            "console": "integratedTerminal"
+        }
+    ],
+    "inputs": [
+        {
+            "id": "entorno",
+            "type": "pickString",
+            "description": "Elegí el entorno del backend",
+            "options": ["dev", "qa", "prd"],
+            "default": "dev"
         }
     ]
 }

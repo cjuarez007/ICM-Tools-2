@@ -20,7 +20,7 @@ describe('Enfoque', () => {
     return fixture;
   }
 
-  it('sube, valida e importa antes de mostrar éxito', () => {
+  it('sube, valida e importa antes de mostrar éxito', async () => {
     const fixture = createEnfoque();
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
@@ -65,7 +65,15 @@ describe('Enfoque', () => {
     importacion.flush({ d: 1, r: 'Importación completa' });
     fixture.detectChanges();
     expect(button.disabled).toBe(false);
-    expect(root.querySelector('.import-status__panel--success')?.textContent).toContain('Importación completa');
+    const panel = root.querySelector('.carga-exitosa')!;
+    expect(panel.querySelector('h2')?.textContent).toBe('Confirmación de Carga Exitosa de Enfoque');
+    expect(panel.querySelector('.resultado-badge')?.textContent).toContain('Listo');
+    expect(Array.from(panel.querySelectorAll('th'), th => th.textContent)).toEqual(['Estatus', 'Mensaje']);
+    expect(panel.querySelector('tbody')?.textContent).toContain('Carga de Enfoque.');
+    await vi.waitFor(() => {
+      expect(panel.querySelector('.dt-info')?.textContent).toContain('1 de 1 registros');
+      expect(panel.querySelector('.dt-paging')?.textContent).toContain('Última');
+    });
     http.verify();
   });
 
@@ -85,8 +93,8 @@ describe('Enfoque', () => {
 
     button.click();
     fixture.detectChanges();
-    const status = root.querySelector('component-import-status')!;
-    const bar = () => status.querySelector<HTMLElement>('.import-status__progress-bar')!;
+    const status = root.querySelector<HTMLElement>('footer [role="progressbar"]')!;
+    const bar = () => status.querySelector<HTMLElement>('.upload-panel__progress-fill')!;
     expect(root.querySelector('.import-status__alert')?.textContent).toContain('no actualice la página');
     expect(root.querySelectorAll('[role="progressbar"]').length).toBe(1);
     expect(status.textContent).toContain('Subiendo archivo... 10%');
@@ -108,7 +116,8 @@ describe('Enfoque', () => {
     fixture.detectChanges();
     expect(status.textContent).toContain('¡Completado! 100%');
     expect(bar().style.width).toBe('100%');
-    expect(bar().classList).not.toContain('import-status__progress-bar--error');
+    expect(status.getAttribute('aria-valuenow')).toBe('100');
+    expect(bar().classList).not.toContain('upload-panel__progress-fill--error');
 
     // Reintento con error: la barra se conserva en el último hito y se marca en rojo.
     button.click();
@@ -116,7 +125,7 @@ describe('Enfoque', () => {
     http.expectOne('/api/files/checkexists').flush({ d: '<table><tr><td>Delimitador incorrecto</td></tr></table>' });
     fixture.detectChanges();
     expect(status.textContent).toContain('Verificando archivo... 25%');
-    expect(bar().classList).toContain('import-status__progress-bar--error');
+    expect(bar().classList).toContain('upload-panel__progress-fill--error');
 
     // Elegir un archivo nuevo oculta la barra (estado "newfile" del legado).
     input.dispatchEvent(new Event('change'));
@@ -152,7 +161,7 @@ describe('Enfoque', () => {
     http.verify();
   });
 
-  it('no presenta éxito cuando falla la importación', () => {
+  it('muestra la tabla de problemas con sus controles cuando falla la importación', async () => {
     const fixture = createEnfoque();
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
@@ -163,8 +172,44 @@ describe('Enfoque', () => {
     http.expectOne('/api/enfoque/csrf').flush({ token: 'token-prueba' });
     http.expectOne('/api/enfoque/insertar').flush({ error: 'Error' }, { status: 500, statusText: 'Error' });
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Verifica los datos antes de reintentar');
+    const root: HTMLElement = fixture.nativeElement;
+    const panel = root.querySelector('component-panel-carga + section')!;
+    expect(panel.querySelector('h2')?.textContent).toBe('Detalle de problemas');
+    expect(Array.from(panel.querySelectorAll('th'), th => th.textContent)).toEqual(['Problema', 'Detalles']);
+    expect(panel.querySelector('tbody td[role="alert"]')?.textContent).toContain('Verifica los datos antes de reintentar');
+    expect(panel.textContent).not.toContain('Cantidad de registros');
+    expect(root.querySelector('component-panel-carga [role="alert"]')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('¡Completado!');
+    await vi.waitFor(() => {
+      expect(panel.querySelector('.buttons-copy')?.textContent).toContain('Copiar');
+      expect(panel.querySelector('.buttons-excel')?.textContent).toContain('Exportar');
+      expect(panel.querySelector('input[type="search"]')).not.toBeNull();
+      expect(panel.querySelector('.dt-info')?.textContent).toContain('1 de 1 registros');
+    }, { timeout: 5000 });
+    http.verify();
+  });
+
+  it('presenta dos filas y el archivo de detalle cuando el backend confirma registros inválidos', async () => {
+    const fixture = createEnfoque();
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    fixture.componentInstance.subirArchivo(new File(['datos'], 'enfoque.csv'));
+    http.expectOne('/api/files/upload').flush({ d: true });
+    http.expectOne('/api/files/checkexists').flush({ d: true });
+    http.expectOne('/api/files/validate').flush({ d: true });
+    http.expectOne('/api/enfoque/csrf').flush({ token: 'token-prueba' });
+    http.expectOne('/api/enfoque/insertar').flush({
+      d: 0, f: 'resultado.xlsx', r: 'Sin importación',
+      registros: { enviados: 7, insertados: 0, invalidos: 7 },
+    });
+    fixture.detectChanges();
+    const panel = (fixture.nativeElement as HTMLElement).querySelector('.detalle-problemas')!;
+    expect(panel.querySelector('button[aria-label="Descargar registros inválidos"]')).not.toBeNull();
+    await vi.waitFor(() => expect(panel.querySelector('.dt-info')?.textContent).toContain('2 de 2 registros'));
+    const filas = panel.querySelectorAll<HTMLTableRowElement>('tbody tr');
+    expect(filas).toHaveLength(2);
+    expect(filas[0].cells[1].textContent).toBe('Enviados: 7, Insertados: 0, Inválidos: 7.');
+    expect(filas[1].textContent).toContain('No se encontró información válida');
     http.verify();
   });
 
@@ -186,7 +231,7 @@ describe('Enfoque', () => {
       d: '<table><tr><td>Formato incorrecto en Fila #2</td><td>Fecha inválida</td></tr></table>',
     });
     fixture.detectChanges();
-    const tabla = root.querySelector('component-import-status [role="alert"] table');
+    const tabla = root.querySelector('.detalle-problemas [role="alert"] table');
     expect(tabla?.textContent).toContain('Fecha inválida');
     expect(tabla?.textContent).toContain('Fila #2');
     expect(root.textContent).not.toContain('validado correctamente');
@@ -212,7 +257,7 @@ describe('Enfoque', () => {
     http.expectOne('/api/files/upload').flush({ d: true });
     http.expectOne('/api/files/checkexists').flush({ d: '<table><tr><td>Delimitador incorrecto</td></tr></table>' });
     fixture.detectChanges();
-    expect(root.querySelector('component-import-status [role="alert"] table')?.textContent).toContain('Delimitador incorrecto');
+    expect(root.querySelector('.detalle-problemas [role="alert"] table')?.textContent).toContain('Delimitador incorrecto');
     http.expectNone('/api/files/validate');
     http.verify();
   });

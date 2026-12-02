@@ -64,9 +64,21 @@
     </div>
   </form>
 
-  <component-import-status class="upload-panel__status" [estadoProgreso]="estadoProgreso"></component-import-status>
+  @if (mostrarEstado) {
+    <component-import-status class="upload-panel__status" [mostrarProgreso]="estadoProgreso === null"></component-import-status>
+  }
 
   <footer class="upload-panel__footer">
+    @let estado = estadoCarga();
+    @if (estadoProgreso !== null && estado.progress > 0) {
+      <div class="upload-panel__progress" role="progressbar" aria-label="Progreso de importación"
+        aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="estado.progress"
+        [attr.aria-valuetext]="estadoProgreso + ' ' + estado.progress + '%'">
+        <div class="upload-panel__progress-fill" [style.width.%]="estado.progress"
+          [class.upload-panel__progress-fill--error]="estado.status === 'error'"></div>
+        <span>{{ estadoProgreso }} {{ estado.progress }}%</span>
+      </div>
+    }
     <button type="button" class="action-button download-button" (click)="descargarPlantilla()">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 3v12m0 0 5-5m-5 5-5-5M5 20h14"></path>
