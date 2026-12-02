@@ -7,9 +7,6 @@ import com.icmtools.files.application.dto.DeleteFileRequest;
 import com.icmtools.files.application.dto.ValidateFileRequest;
 
 import org.apache.poi.ss.usermodel.DataFormatter;
-import org.apache.poi.ss.usermodel.Cell;
-import org.apache.poi.ss.usermodel.CellType;
-import org.apache.poi.ss.usermodel.DateUtil;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
@@ -35,7 +32,6 @@ import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
-import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -220,9 +216,12 @@ public class FileService {
         }
 
         try (var files = Files.list(directory)) {
-            for (Path path : files.filter(Files::isRegularFile).toList()) {
-                Files.deleteIfExists(path);
-            }
+            files.filter(Files::isRegularFile).forEach(path -> {
+                try {
+                    Files.deleteIfExists(path);
+                } catch (IOException ignored) {
+                }
+            });
         }
         return Map.of("d", true);
     }
@@ -329,7 +328,7 @@ public class FileService {
 
         Object[][] result = safeExtension.equals(".csv")
                 ? readCsv(file)
-                : readXlsx(file, "Enfoque".equalsIgnoreCase(safeModule));
+                : readXlsx(file);
         return allowDuplicateEntries ? result : deleteDuplicates(result);
     }
 
@@ -383,7 +382,7 @@ public class FileService {
                         }
                     }
                     case "Date", "Datetime" -> {
-                        if (!isValidDate(value, "Enfoque".equalsIgnoreCase(request.fileType()))) {
+                        if (!isValidDate(value)) {
                             errors.append(columnRowError(row + 1, columnName,
                                     "no es una fecha válida"));
                         }
@@ -492,7 +491,7 @@ public class FileService {
         return result;
     }
 
-    private Object[][] readXlsx(Path file, boolean normalizarFechas) throws IOException {
+    private Object[][] readXlsx(Path file) throws IOException {
         List<String[]> rows = new ArrayList<>();
         try (Workbook workbook = WorkbookFactory.create(file.toFile())) {
             Sheet sheet = workbook.getNumberOfSheets() == 0 ? null : workbook.getSheetAt(0);
@@ -515,14 +514,7 @@ public class FileService {
                 String[] values = new String[Math.max(columns, 3)];
                 boolean hasValue = false;
                 for (int column = 0; column < values.length; column++) {
-                    Cell cell = row.getCell(column);
-                    boolean numeric = normalizarFechas && cell != null && (cell.getCellType() == CellType.NUMERIC
-                            || (cell.getCellType() == CellType.FORMULA
-                            && cell.getCachedFormulaResultType() == CellType.NUMERIC));
-                    String formatted = numeric && DateUtil.isCellDateFormatted(cell)
-                            ? cell.getLocalDateTimeCellValue().toLocalDate()
-                                    .format(DateTimeFormatter.ofPattern("dd/MM/uuuu"))
-                            : formatter.formatCellValue(cell);
+                    String formatted = formatter.formatCellValue(row.getCell(column));
                     values[column] = formatted == null ? "" : formatted;
                     if (!values[column].isBlank()) {
                         hasValue = true;
@@ -563,14 +555,6 @@ public class FileService {
     private Path findFile(Path directory, String extension, String userEmail) throws IOException {
         if (!Files.isDirectory(directory)) {
             return null;
-        }
-
-        String module = directory.getFileName().toString();
-        if (("TiendasGanadoras".equalsIgnoreCase(module) || "Enfoque".equalsIgnoreCase(module)) && userEmail == null) {
-            userEmail = sessionEmail();
-            if (blank(userEmail)) {
-                return null;
-            }
         }
 
         String email = userEmail != null && !userEmail.isBlank() ? userEmail : sessionEmail();
@@ -665,14 +649,10 @@ public class FileService {
         }
     }
 
-    private boolean isValidDate(String value, boolean estricta) {
+    private boolean isValidDate(String value) {
         for (String pattern : new String[]{"dd/MM/yyyy", "dd-MM-yyyy", "yyyy-MM-dd", "yyyy/MM/dd"}) {
             try {
-                DateTimeFormatter formatter = estricta
-                        ? DateTimeFormatter.ofPattern(pattern.replace("yyyy", "uuuu"), Locale.ROOT)
-                                .withResolverStyle(ResolverStyle.STRICT)
-                        : DateTimeFormatter.ofPattern(pattern, Locale.ROOT);
-                LocalDate.parse(value, formatter);
+                LocalDate.parse(value, DateTimeFormatter.ofPattern(pattern, Locale.ROOT));
                 return true;
             } catch (DateTimeParseException ignored) {
             }

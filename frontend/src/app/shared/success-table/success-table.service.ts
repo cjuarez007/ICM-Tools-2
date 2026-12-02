@@ -52,7 +52,7 @@ export class SuccessTableService {
           className: 'btn-sm btn-outline-info',
           title: null,
           messageTop: null,
-          exportOptions: { modifier: { page: 'all' }, escapeExcelFormula: true },
+          exportOptions: { modifier: { page: 'all' } },
         },
         {
           extend: 'excel',
@@ -61,7 +61,7 @@ export class SuccessTableService {
           filename,
           title: null,
           messageTop: null,
-          exportOptions: { modifier: { page: 'all' }, escapeExcelFormula: true },
+          exportOptions: { modifier: { page: 'all' } },
         },
       ],
       language: {

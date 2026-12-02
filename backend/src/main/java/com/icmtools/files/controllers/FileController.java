@@ -2,12 +2,14 @@ package com.icmtools.files.controllers;
 
 import com.icmtools.backend.appcode.User;
 import com.icmtools.backend.appcode.Log;
+import com.icmtools.backend.customservice.FileClass;
 import com.icmtools.files.application.dto.CheckFileRequest;
 import com.icmtools.files.application.dto.DeleteFileRequest;
 import com.icmtools.files.application.dto.ValidateFileRequest;
 import com.icmtools.files.application.services.FileService;
 
 import org.springframework.core.io.ByteArrayResource;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -41,16 +43,21 @@ public class FileController {
     private static final Logger LOGGER = LoggerFactory.getLogger(FileController.class);
     private final FileService fileService;
     private final Log log;
+    private final FileClass files;
+    private final String uploadRoot;
 
-    public FileController(FileService fileService, Log log) {
+    public FileController(FileService fileService, Log log, FileClass files,
+            @Value("${app.uploaded-files-dir:./data/UploadedFiles}") String uploadRoot) {
         this.fileService = fileService;
         this.log = log;
+        this.files = files;
+        this.uploadRoot = uploadRoot;
     }
 
     @PostMapping("/validate")
-    public Map<String, Object> validate(@RequestBody ValidateFileRequest request) throws IOException {
+    public Map<String, Object> validate(@RequestBody ValidateFileRequest request, HttpServletRequest httpRequest) throws IOException {
         try {
-            return fileService.validate(request);
+            return filesFor(request.fileType(), httpRequest).validate(request);
         } catch (IOException | RuntimeException error) {
             registrarErrorValidacion(error);
             throw error;
@@ -80,8 +87,19 @@ public class FileController {
     }
 
     @PostMapping("/checkexists")
-    public Map<String, Object> checkExists(@RequestBody CheckFileRequest request) throws IOException {
-        return fileService.checkExists(request);
+    public Map<String, Object> checkExists(@RequestBody CheckFileRequest request, HttpServletRequest httpRequest) throws IOException {
+        return filesFor(request.fileType(), httpRequest).checkExists(request);
+    }
+
+    private FileService filesFor(String module, HttpServletRequest request) {
+        if (!SessionUploadFiles.appliesTo(module)) {
+            return fileService;
+        }
+        String email = sessionEmail(request);
+        if (!email.equals(files.getSafeFileName(email)) || email.contains("/") || email.contains("\\")) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Correo de sesion no valido");
+        }
+        return new SessionUploadFiles(files, uploadRoot, module, email);
     }
 
     @GetMapping("/download")
@@ -114,12 +132,16 @@ public class FileController {
     @DeleteMapping("/deleteuploaded")
     public Map<String, Object> deleteUploaded(@RequestBody CheckFileRequest request,
             HttpServletRequest httpRequest) throws IOException {
+        return fileService.deleteUploaded(request, sessionEmail(httpRequest));
+    }
+
+    private String sessionEmail(HttpServletRequest httpRequest) {
         HttpSession session = httpRequest.getSession(false);
         Object sessionUser = session == null ? null : session.getAttribute("User");
         if (!(sessionUser instanceof User user) || user.getEmail() == null || user.getEmail().isBlank()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Se requiere un usuario de sesion con correo");
         }
-        return fileService.deleteUploaded(request, user.getEmail());
+        return user.getEmail();
     }
 
     @DeleteMapping("/deleteall")

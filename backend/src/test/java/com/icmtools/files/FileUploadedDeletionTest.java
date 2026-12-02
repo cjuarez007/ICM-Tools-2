@@ -22,7 +22,7 @@ import com.icmtools.files.application.services.FileService;
 import com.icmtools.files.controllers.FileController;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -45,7 +45,7 @@ class FileUploadedDeletionTest {
     @BeforeEach
     void setUp() {
         service = new FileService(new FileClass(), root.toString());
-        controller = new FileController(service, mock(Log.class));
+        controller = new FileController(service, mock(Log.class), new FileClass(), root.toString());
         httpRequest = new MockHttpServletRequest();
     }
 
@@ -151,8 +151,8 @@ class FileUploadedDeletionTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"Enfoque,15/01/2026,false", "TiendasGanadoras,2026-01-15,true"})
-    void appliesDateRulesByModule(String module, String expectedExcelDate, boolean acceptsInvalidDay) throws Exception {
+    @ValueSource(strings = {"Enfoque", "TiendasGanadoras"})
+    void validatesOnlySessionUsersUploadWithSharedDateRules(String module) throws Exception {
         String email = "usuario@example.com";
         Path xlsx = createFile(module, email + ".xlsx");
         try (var workbook = new XSSFWorkbook(); var output = Files.newOutputStream(xlsx)) {
@@ -163,22 +163,22 @@ class FileUploadedDeletionTest {
             cell.setCellValue(LocalDate.of(2026, 1, 15));
             workbook.write(output);
         }
-        assertEquals(expectedExcelDate, service.getExcelArray(module, ".xlsx", email, true)[0][0]);
+        assertEquals("2026-01-15", service.getExcelArray(module, ".xlsx", email, true)[0][0]);
 
         Files.writeString(xlsx.resolveSibling(email + ".csv"), "IDStore,Date,Value\n1,31/02/2026,A");
         User user = new User();
         user.setEmail(email);
         MockHttpSession session = new MockHttpSession();
         session.setAttribute("User", user);
-        var result = MockMvcBuilders.standaloneSetup(controller).build().perform(
-                post("/files/validate").session(session).contentType(MediaType.APPLICATION_JSON).content("""
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(controller).build();
+        var validate = post("/files/validate").contentType(MediaType.APPLICATION_JSON).content("""
                 {"FileType":"%s","Extension":".csv","columns":["IDStore","Date","Value"],"types":["String","Date","String"]}
-                """.formatted(module))).andExpect(status().isOk());
-        if (acceptsInvalidDay) {
-            result.andExpect(jsonPath("$.d").value(true));
-        } else {
-            result.andExpect(jsonPath("$.d").value(org.hamcrest.Matchers.containsString("no es una fecha válida")));
-        }
+                """.formatted(module));
+        mvc.perform(validate).andExpect(status().isUnauthorized());
+        mvc.perform(validate.session(session)).andExpect(status().isOk()).andExpect(jsonPath("$.d").value(true));
+        user.setEmail("otro@example.com");
+        mvc.perform(validate.session(session)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.d").value(org.hamcrest.Matchers.containsString("Archivo vacío")));
     }
 
     private Path createFile(String module, String name) throws Exception {
