@@ -65,11 +65,11 @@ export class Enfoque {
     this.divisiones.set([]);
     this.errorDivisiones.set('');
     if (sociedad == null || sociedad === '') return;
-    this.consultaDivisiones = this.shared.loadPersonnelDivisions(String(sociedad))
+    this.consultaDivisiones = this.enfoque.cargarDivisiones(String(sociedad))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ l }) => this.divisiones.set(l.map(d => ({
-          value: d.PersonnelDivisionValue, label: d.PersonnelDivisionName,
+        next: divisiones => this.divisiones.set(divisiones.map(d => ({
+          value: d.personalDivision, label: d.description,
         }))),
         error: () => this.errorDivisiones.set('No se pudieron cargar las divisiones.'),
       });

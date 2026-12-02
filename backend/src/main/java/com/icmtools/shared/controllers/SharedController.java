@@ -20,7 +20,6 @@ import jakarta.servlet.http.HttpSession;
 
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 @RestController("societiesAndDivisionsController")
 @RequestMapping("/shared")
@@ -48,7 +47,14 @@ public class SharedController {
             HttpServletRequest request) {
 
         if (email == null && model == null) {
-            User user = usuarioSesion(request);
+            HttpSession session = request.getSession(false);
+            Object sessionUser = session == null ? null : session.getAttribute("User");
+            if (!(sessionUser instanceof User user)
+                    || user.getEmail() == null || user.getEmail().isBlank()
+                    || user.getModel() == null || user.getModel().isBlank()) {
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
+                        "Se requiere un usuario de sesion con correo y modelo");
+            }
             email = user.getEmail();
             model = "DEBUG".equalsIgnoreCase(user.getModel()) ? "femcoepdev" : user.getModel();
         }
@@ -89,28 +95,6 @@ public class SharedController {
         );
 
         return ResponseEntity.ok(result);
-    }
-
-    @GetMapping(value = {"/personneldivisions", "/personneldivisionsex", "/allpersonneldivisionsex"}, params = {"Society", "!society"})
-    public Map<String, Object> getDivisionOptions(@RequestParam("Society") String society,
-                                                  HttpServletRequest request) {
-        User user = usuarioSesion(request);
-        String model = "DEBUG".equalsIgnoreCase(user.getModel()) ? "femcoepdev" : user.getModel();
-        var divisions = personalDivisionService.getPersonnelDExternalTables(
-                user.getEmail().toLowerCase(Locale.ROOT), model.toLowerCase(Locale.ROOT), society);
-        return Map.of("l", divisions.stream().map(division -> Map.of(
-                "PersonnelDivisionValue", division.personalDivision(),
-                "PersonnelDivisionName", division.description())).toList());
-    }
-
-    private User usuarioSesion(HttpServletRequest request) {
-        HttpSession session = request.getSession(false);
-        Object attribute = session == null ? null : session.getAttribute("User");
-        if (!(attribute instanceof User user) || user.getEmail() == null || user.getEmail().isBlank()
-                || user.getModel() == null || user.getModel().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Se requiere un usuario de sesion con correo y modelo");
-        }
-        return user;
     }
 
     @GetMapping("/periods")

@@ -8,10 +8,19 @@ interface EnfoqueImportRequest extends FileCheckRequest {
   PersonnelDivision: string;
 }
 
+interface Division {
+  personalDivision: string;
+  description: string;
+}
+
 @Injectable()
 export class EnfoqueService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = '/api/enfoque';
+
+  cargarDivisiones(society: string): Observable<Division[]> {
+    return this.http.get<Division[]>(`${this.baseUrl}/personneldivisions`, { params: { society } });
+  }
 
   uploadFile(file: File): Observable<FileCheckResponse> {
     const form = new FormData();
