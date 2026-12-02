@@ -1,11 +1,14 @@
 
 package com.icmtools.shared.controllers;
 
+import com.icmtools.shared.periods.application.dto.PeriodDto;
 import com.icmtools.backend.appcode.User;
 import com.icmtools.shared.personaldivisions.application.dto.PersonalDivisionDto;
 import com.icmtools.shared.personaldivisions.application.services.PersonalDivisionService;
 import com.icmtools.shared.sociedades.application.dto.SociedadDto;
 import com.icmtools.shared.sociedades.application.services.SociedadService;
+import com.icmtools.shared.periods.application.services.PeriodService;
+
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
@@ -24,13 +27,17 @@ public class SharedController {
 
     private final SociedadService sociedadService;
     private final PersonalDivisionService personalDivisionService;
+    private final PeriodService periodService;
 
     public SharedController(
             SociedadService sociedadService,
-            PersonalDivisionService personalDivisionService) {
+            PersonalDivisionService personalDivisionService,
+            PeriodService periodService) {
 
         this.sociedadService = sociedadService;
         this.personalDivisionService = personalDivisionService;
+        this.periodService = periodService;
+
     }
 
     @GetMapping("/societies")
@@ -86,6 +93,29 @@ public class SharedController {
                 model.toLowerCase(Locale.ROOT),
                 society
         );
+
+        return ResponseEntity.ok(result);
+    }
+
+    @GetMapping("/periods")
+    public ResponseEntity<List<PeriodDto>> getExternalPeriods(
+            @RequestParam(defaultValue = "2") int limit,
+            @RequestParam String model) {
+
+        if (model.isBlank()) {
+            throw new IllegalArgumentException(
+                    "El parámetro model es obligatorio."
+            );
+        }
+
+        List<PeriodDto> result = periodService.getPeriods(
+                limit,
+                model.toLowerCase(Locale.ROOT)
+        );
+
+        if (result.isEmpty()) {
+            return ResponseEntity.noContent().build();
+        }
 
         return ResponseEntity.ok(result);
     }
