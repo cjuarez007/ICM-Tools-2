@@ -370,6 +370,8 @@ Con una sesión iniciada, Enfoque acepta CSV y XLSX de hasta 100 MB con las
 columnas `IDStore`, `Date` y `Value`. La pantalla sube el archivo a
 `POST /api/enfoque/uploadfile`, usa la validación compartida y luego envía JSON
 a `POST /api/enfoque/insertar` con la sesión del usuario.
+Solo Enfoque normaliza las celdas de fecha de Excel a `dd/MM/aaaa` y exige
+fechas de calendario válidas. Tiendas conserva el formato de la celda.
 El controlador está en `com.icmtools.enfoque.application.service`.
 La recarga de catálogos está desactivada por defecto. Para habilitarla,
 configura `icmtools.enfoque.actualizar-catalogos=true`: Enfoque consulta la

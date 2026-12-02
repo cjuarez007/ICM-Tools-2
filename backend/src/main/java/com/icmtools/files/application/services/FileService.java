@@ -329,7 +329,7 @@ public class FileService {
 
         Object[][] result = safeExtension.equals(".csv")
                 ? readCsv(file)
-                : readXlsx(file);
+                : readXlsx(file, "Enfoque".equalsIgnoreCase(safeModule));
         return allowDuplicateEntries ? result : deleteDuplicates(result);
     }
 
@@ -383,7 +383,7 @@ public class FileService {
                         }
                     }
                     case "Date", "Datetime" -> {
-                        if (!isValidDate(value)) {
+                        if (!isValidDate(value, "Enfoque".equalsIgnoreCase(request.fileType()))) {
                             errors.append(columnRowError(row + 1, columnName,
                                     "no es una fecha válida"));
                         }
@@ -492,7 +492,7 @@ public class FileService {
         return result;
     }
 
-    private Object[][] readXlsx(Path file) throws IOException {
+    private Object[][] readXlsx(Path file, boolean normalizarFechas) throws IOException {
         List<String[]> rows = new ArrayList<>();
         try (Workbook workbook = WorkbookFactory.create(file.toFile())) {
             Sheet sheet = workbook.getNumberOfSheets() == 0 ? null : workbook.getSheetAt(0);
@@ -516,7 +516,7 @@ public class FileService {
                 boolean hasValue = false;
                 for (int column = 0; column < values.length; column++) {
                     Cell cell = row.getCell(column);
-                    boolean numeric = cell != null && (cell.getCellType() == CellType.NUMERIC
+                    boolean numeric = normalizarFechas && cell != null && (cell.getCellType() == CellType.NUMERIC
                             || (cell.getCellType() == CellType.FORMULA
                             && cell.getCachedFormulaResultType() == CellType.NUMERIC));
                     String formatted = numeric && DateUtil.isCellDateFormatted(cell)
@@ -665,11 +665,14 @@ public class FileService {
         }
     }
 
-    private boolean isValidDate(String value) {
-        for (String pattern : new String[]{"dd/MM/uuuu", "dd-MM-uuuu", "uuuu-MM-dd", "uuuu/MM/dd"}) {
+    private boolean isValidDate(String value, boolean estricta) {
+        for (String pattern : new String[]{"dd/MM/yyyy", "dd-MM-yyyy", "yyyy-MM-dd", "yyyy/MM/dd"}) {
             try {
-                LocalDate.parse(value, DateTimeFormatter.ofPattern(pattern, Locale.ROOT)
-                        .withResolverStyle(ResolverStyle.STRICT));
+                DateTimeFormatter formatter = estricta
+                        ? DateTimeFormatter.ofPattern(pattern.replace("yyyy", "uuuu"), Locale.ROOT)
+                                .withResolverStyle(ResolverStyle.STRICT)
+                        : DateTimeFormatter.ofPattern(pattern, Locale.ROOT);
+                LocalDate.parse(value, formatter);
                 return true;
             } catch (DateTimeParseException ignored) {
             }
