@@ -41,21 +41,30 @@ export interface FileCheckRequest {
   Extension: string;
 }
 
+export interface FileCheckResponse {
+  d: boolean | string;
+  m?: string;
+}
+
 export interface ValidateExcelRequest {
   FileType: string;
   Extension: string;
   columns: string[];
-  nulleable_columns: string[];
+  nulleable_columns?: string[];
   types: string[];
   LogPage: string;
   LogType: string;
   LogBody: string;
 }
 
+export interface ValidateExcelResponse {
+  d: boolean | string;
+}
+
 export interface ImportResponse {
   d: number | boolean;
   r?: string;
-  f?: string;
+  f?: string | null;
   m?: string;
 }
 

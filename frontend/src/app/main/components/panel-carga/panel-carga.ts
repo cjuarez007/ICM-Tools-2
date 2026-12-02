@@ -1,11 +1,15 @@
 import {
   Component,
+  ChangeDetectorRef,
+  ElementRef,
   EventEmitter,
   Input,
   OnChanges,
   OnDestroy,
+  OnInit,
   Output,
   SimpleChanges,
+  ViewChild,
 } from '@angular/core';
 import {
   AbstractControl,
@@ -17,6 +21,9 @@ import {
 } from '@angular/forms';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, Subscription } from 'rxjs';
+import { FormStatus } from '../../../shared/shared.models';
+import { SharedService } from '../../../shared/shared.service';
+import { LoadingBar } from '../../../shared/loading-bar/loading-bar';
 
 export interface PanelCargaOption {
   value: string | number;
@@ -29,28 +36,52 @@ export interface PanelCargaOption {
   styleUrl: './panel-carga.css',
   templateUrl: './panel-carga.html',
 })
-export class PanelCarga implements OnChanges, OnDestroy {
-  @Input() sociedades: PanelCargaOption[] = [];
+export class PanelCarga implements OnChanges, OnDestroy, OnInit {
+  @Input() sociedades?: PanelCargaOption[];
   @Input() divisiones: PanelCargaOption[] = [];
+  @Input() soloTodas = false;
+  @Input() cargandoArchivo = false;
   @Input() limiteMb = 10;
   @Input() plantilla: string | null = null;
   @Input() etiquetaSociedad = 'Sociedad';
   @Input() etiquetaDivision = 'División de Personal';
   @Input() etiquetaArchivo = 'Archivo';
+  @Input() nombreCarga = '';
+  @Input() estadoResultado: FormStatus | null = null;
+  @Input() mensajeResultado = '';
+  @Input() mensajeError = '';
+  @Input() detalleError = '';
+  @Input() mensajeCarga = '';
+  @Input() accesoPermitido = true;
+  @Input() mensajeAcceso = '';
+  @Input() mostrarProgreso = false;
   @Input() mostrarTercerFiltro = false;
   @Input() etiquetaTercerFiltro = 'Filtro adicional';
   @Input() tercerFiltroOpciones: PanelCargaOption[] = [];
+  @ViewChild('archivoInput') private archivoInput?: ElementRef<HTMLInputElement>;
 
   readonly extensionesPermitidas = ['.csv', '.xlsx'];
 
   nombreArchivo = 'Ningún archivo seleccionado';
   mensajeArchivo = '';
   archivoValido = false;
+  procesando = false;
+  importacionDeshabilitada = false;
+  etiquetaImportacion = 'Iniciar Importación';
+  sociedadesCargando = false;
+  errorSociedades = '';
+  sociedadesCargadas: PanelCargaOption[] = [];
 
   @Output() sociedadChange = new EventEmitter<string | number | null>();
   @Output() divisionChange = new EventEmitter<string | number | null>();
   @Output() tercerFiltroChange = new EventEmitter<string | number | null>();
   @Output() importar = new EventEmitter<File>();
+  @Output() archivoSeleccionado = new EventEmitter<File>();
+  @Output() progresoDisponible = new EventEmitter<LoadingBar | undefined>();
+
+  @ViewChild(LoadingBar) set loadingBar(bar: LoadingBar | undefined) {
+    this.progresoDisponible.emit(bar);
+  }
 
   readonly formulario: FormGroup<{
     sociedad: FormControl<string | number | null>;
@@ -84,11 +115,15 @@ export class PanelCarga implements OnChanges, OnDestroy {
   };
 
   private routerSubscription: Subscription;
+  private sociedadesSubscription?: Subscription;
+  private inicializado = false;
   nombreArchivoPlantilla: string | null = null;
 
   constructor(
     private readonly router: Router,
     private readonly formBuilder: FormBuilder,
+    private readonly changeDetector: ChangeDetectorRef,
+    private readonly shared: SharedService,
   ) {
     this.formulario = this.formBuilder.group({
       sociedad: this.formBuilder.control<string | number | null>(null),
@@ -122,9 +157,25 @@ export class PanelCarga implements OnChanges, OnDestroy {
     this.actualizarPlantillaPorRuta();
   }
 
+  ngOnInit(): void {
+    this.inicializado = true;
+    this.actualizarSociedades();
+  }
+
   ngOnChanges(changes: SimpleChanges): void {
+    if (changes['soloTodas']) {
+      this.formulario.patchValue({
+        sociedad: this.soloTodas ? -1 : null,
+        division: this.soloTodas ? -1 : null,
+      });
+    }
+
     if (changes['plantilla']) {
       this.actualizarPlantillaPorRuta();
+    }
+
+    if (this.inicializado && (changes['soloTodas'] || changes['sociedades'] || changes['accesoPermitido'])) {
+      this.actualizarSociedades();
     }
 
     if (
@@ -138,6 +189,44 @@ export class PanelCarga implements OnChanges, OnDestroy {
 
   ngOnDestroy(): void {
     this.routerSubscription.unsubscribe();
+    this.sociedadesSubscription?.unsubscribe();
+  }
+
+  private actualizarSociedades(): void {
+    this.sociedadesSubscription?.unsubscribe();
+    this.sociedadesCargando = false;
+    this.errorSociedades = '';
+    this.sociedadesCargadas = [];
+    if (!this.accesoPermitido || this.soloTodas || this.sociedades !== undefined) {
+      this.actualizarEstadoSociedad();
+      return;
+    }
+    this.sociedadesCargando = true;
+    this.actualizarEstadoSociedad();
+    this.sociedadesSubscription = this.shared.loadSocieties().subscribe({
+      next: (sociedades) => {
+        this.sociedadesCargadas = sociedades.map(({ value, text }) => ({ value, label: text }));
+        this.sociedadesCargando = false;
+        this.actualizarEstadoSociedad();
+        this.changeDetector.markForCheck();
+      },
+      error: (error: unknown) => {
+        console.error('Error cargando sociedades:', error);
+        this.sociedadesCargando = false;
+        this.errorSociedades = 'No se pudieron cargar las sociedades.';
+        this.actualizarEstadoSociedad();
+        this.changeDetector.markForCheck();
+      },
+    });
+  }
+
+  private actualizarEstadoSociedad(): void {
+    const sociedad = this.formulario.controls.sociedad;
+    if (this.procesando || this.sociedadesCargando || this.errorSociedades) {
+      sociedad.disable({ emitEvent: false });
+    } else {
+      sociedad.enable({ emitEvent: false });
+    }
   }
 
   private actualizarPlantillaPorRuta(): void {
@@ -165,7 +254,49 @@ export class PanelCarga implements OnChanges, OnDestroy {
     this.formulario.controls.archivo.markAsTouched();
 
     this.nombreArchivo = archivo?.name ?? 'Ningún archivo seleccionado';
-    this.validarArchivo();
+    if (this.validarArchivo() && archivo) {
+      this.archivoSeleccionado.emit(archivo);
+    }
+  }
+
+  setFormStatus(status: FormStatus): void {
+    if (status === 'processing') {
+      this.procesando = true;
+      this.importacionDeshabilitada = true;
+      this.etiquetaImportacion = 'Procesando...';
+      this.formulario.disable({ emitEvent: false });
+    } else if (status === 'newfile') {
+      this.importacionDeshabilitada = false;
+      this.etiquetaImportacion = 'Iniciar Importación';
+    } else {
+      this.limpiarArchivo();
+      this.importacionDeshabilitada = true;
+      this.etiquetaImportacion = status === 'error' || status === 'fail'
+        ? 'Reintentar' : 'Iniciar Importación';
+      if (status !== 'fail') {
+        this.procesando = false;
+        this.formulario.enable({ emitEvent: false });
+        this.configurarTercerFiltro();
+        this.actualizarEstadoSociedad();
+      }
+    }
+    this.changeDetector.markForCheck();
+  }
+
+  enableRetry(): void {
+    this.importacionDeshabilitada = false;
+    this.etiquetaImportacion = 'Reintentar';
+    this.changeDetector.markForCheck();
+  }
+
+  private limpiarArchivo(): void {
+    this.formulario.controls.archivo.reset(null);
+    if (this.archivoInput) {
+      this.archivoInput.nativeElement.value = '';
+    }
+    this.nombreArchivo = 'Ningún archivo seleccionado';
+    this.mensajeArchivo = '';
+    this.archivoValido = false;
   }
 
   private validarArchivoControl(control: AbstractControl<File | null>): ValidationErrors | null {
@@ -225,7 +356,7 @@ export class PanelCarga implements OnChanges, OnDestroy {
     }
 
     this.archivoValido = true;
-    this.mensajeArchivo = 'Archivo válido.';
+    this.mensajeArchivo = '';
     return true;
   }
 

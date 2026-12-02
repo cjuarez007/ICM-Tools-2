@@ -1,0 +1,7 @@
+<main>
+  <h1>En construccion</h1>
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+  <button type="button" [disabled]="!sesionCreada()" (click)="irAInicio()">Ir a Inicio</button>
+</main>
