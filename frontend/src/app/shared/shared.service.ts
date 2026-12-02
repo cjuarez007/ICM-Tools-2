@@ -49,9 +49,9 @@ export class SharedService {
     );
   }
 
-  loadPersonnelDivisions(society: string): Observable<PersonnelDivisionResponse> {
-    const params = new HttpParams().set('Society', society);
-    return this.http.get<PersonnelDivisionResponse>('/api/shared/personneldivisions', { params });
+  loadPersonnelDivisions(society: string): Observable<{ personalDivision: string; description: string }[]> {
+    return this.http.get<{ personalDivision: string; description: string }[]>(
+      '/api/shared/personneldivisions', { params: { society } });
   }
 
   loadPersonnelDivisionsEx(society: string): Observable<PersonnelDivisionResponse> {

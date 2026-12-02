@@ -47,14 +47,7 @@ public class SharedController {
             HttpServletRequest request) {
 
         if (email == null && model == null) {
-            HttpSession session = request.getSession(false);
-            Object sessionUser = session == null ? null : session.getAttribute("User");
-            if (!(sessionUser instanceof User user)
-                    || user.getEmail() == null || user.getEmail().isBlank()
-                    || user.getModel() == null || user.getModel().isBlank()) {
-                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
-                        "Se requiere un usuario de sesion con correo y modelo");
-            }
+            User user = usuarioSesion(request);
             email = user.getEmail();
             model = "DEBUG".equalsIgnoreCase(user.getModel()) ? "femcoepdev" : user.getModel();
         }
@@ -78,14 +71,17 @@ public class SharedController {
 
     @GetMapping("/personneldivisions")
     public ResponseEntity<List<PersonalDivisionDto>> getPersonnelDivisions(
-            @RequestParam String email,
-            @RequestParam String model,
-            @RequestParam String society) {
+            @RequestParam(required = false) String email,
+            @RequestParam(required = false) String model,
+            @RequestParam String society, HttpServletRequest request) {
 
-        if (email.isBlank() || model.isBlank() || society.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Los parámetros email, model y society son obligatorios."
-            );
+        if (email == null && model == null) {
+            User user = usuarioSesion(request);
+            email = user.getEmail().toLowerCase(Locale.ROOT);
+            model = "DEBUG".equalsIgnoreCase(user.getModel()) ? "femcoepdev" : user.getModel();
+        }
+        if (email == null || model == null || email.isBlank() || model.isBlank() || society.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Se requieren email, model y society");
         }
 
         var result = personalDivisionService.getPersonnelDExternalTables(
@@ -95,6 +91,17 @@ public class SharedController {
         );
 
         return ResponseEntity.ok(result);
+    }
+
+    private User usuarioSesion(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        Object sessionUser = session == null ? null : session.getAttribute("User");
+        if (!(sessionUser instanceof User user)
+                || user.getEmail() == null || user.getEmail().isBlank()
+                || user.getModel() == null || user.getModel().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Se requiere un usuario de sesion con correo y modelo");
+        }
+        return user;
     }
 
     @GetMapping("/periods")

@@ -13,7 +13,6 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -30,8 +29,6 @@ import com.icmtools.backend.customservice.FileClass;
 import com.icmtools.enfoque.dto.EnfoqueInsertDataRequest;
 import com.icmtools.enfoque.services.EnfoqueService;
 import com.icmtools.files.application.services.FileService;
-import com.icmtools.shared.personaldivisions.application.dto.PersonalDivisionDto;
-import com.icmtools.shared.personaldivisions.application.services.PersonalDivisionService;
 import com.icmtools.shared.services.SharedController;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -51,7 +48,6 @@ public class EnfoqueController {
 
     private final String correoAdicional;
     private final FileService fileService;
-    private final PersonalDivisionService divisiones;
     private final FileClass fileClass;
     private final Path uploadFolder;
     private final SharedController mensajes;
@@ -66,31 +62,16 @@ public class EnfoqueController {
                              ObjectProvider<PlantillaCorreo> plantillas,
                              ObjectProvider<EnvioPGPClass> enviosPgp,
                              FileService fileService, SharedController mensajes, FileClass fileClass,
-                             @Value("${app.uploaded-files-dir:./data/UploadedFiles}") String uploadRoot,
-                             PersonalDivisionService divisiones) {
+                             @Value("${app.uploaded-files-dir:./data/UploadedFiles}") String uploadRoot) {
         this.correoAdicional = correoAdicional;
         this.enfoqueService = enfoqueService;
         this.log = log;
         this.plantillas = plantillas;
         this.enviosPgp = enviosPgp;
         this.fileService = fileService;
-        this.divisiones = divisiones;
         this.mensajes = mensajes;
         this.fileClass = fileClass;
         this.uploadFolder = Path.of(uploadRoot).resolve(NOMBRE_PANTALLA);
-    }
-
-    @GetMapping("/personneldivisions")
-    public ResponseEntity<List<PersonalDivisionDto>> divisiones(@RequestParam String society, HttpServletRequest request) {
-        User user = usuarioSesion(request);
-        if (user == null || user.getModel() == null || user.getModel().isBlank()) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
-        if (society.isBlank()) {
-            return ResponseEntity.badRequest().build();
-        }
-        return ResponseEntity.ok(divisiones.getPersonnelDExternalTables(
-                user.getEmail().toLowerCase(Locale.ROOT), getModel(user).toLowerCase(Locale.ROOT), society));
     }
 
     @PostMapping(value = "/uploadfile", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

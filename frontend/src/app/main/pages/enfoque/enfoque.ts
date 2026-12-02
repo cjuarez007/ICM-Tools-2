@@ -65,7 +65,7 @@ export class Enfoque {
     this.divisiones.set([]);
     this.errorDivisiones.set('');
     if (sociedad == null || sociedad === '') return;
-    this.consultaDivisiones = this.enfoque.cargarDivisiones(String(sociedad))
+    this.consultaDivisiones = this.shared.loadPersonnelDivisions(String(sociedad))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: divisiones => this.divisiones.set(divisiones.map(d => ({
