@@ -3,7 +3,6 @@ package com.icmtools.shared.controllers;
 
 import com.icmtools.backend.appcode.User;
 import com.icmtools.integrations.infrastructure.config.IcmProperties;
-import com.icmtools.shared.messages.ImportMessageFormatter;
 import com.icmtools.shared.periods.application.dto.PeriodDto;
 import com.icmtools.shared.periods.application.services.PeriodService;
 import com.icmtools.shared.personaldivisions.application.dto.PersonalDivisionDto;
@@ -31,7 +30,6 @@ public class SharedController {
     private final SociedadService sociedadService;
     private final PersonalDivisionService personalDivisionService;
     private final IcmProperties icmProperties;
-    private final ImportMessageFormatter importMessageFormatter;
     private final PeriodService periodService;
     private final String defaultEmail;
     private final String debugModel;
@@ -40,7 +38,6 @@ public class SharedController {
             SociedadService sociedadService,
             PersonalDivisionService personalDivisionService,
             IcmProperties icmProperties,
-            ImportMessageFormatter importMessageFormatter,
             PeriodService periodService,
             @Value("${icmtools.dev-user.email:}") String defaultEmail,
             @Value("${icmtools.debug-model:}") String debugModel) {
@@ -48,17 +45,9 @@ public class SharedController {
         this.sociedadService = sociedadService;
         this.personalDivisionService = personalDivisionService;
         this.icmProperties = icmProperties;
-        this.importMessageFormatter = importMessageFormatter;
         this.periodService = periodService;
         this.defaultEmail = defaultEmail;
         this.debugModel = debugModel;
-    }
-
-    @GetMapping("/shared/successmessage")
-    public Map<String, Object> getSuccessMessage(
-            @RequestParam("pantalla") String pantalla,
-            @RequestParam(value = "cantidadTotal", defaultValue = "0") int cantidadTotal) {
-        return Map.of("d", 1, "r", importMessageFormatter.getMessage(pantalla, "CargaCompleta", cantidadTotal));
     }
 
     @GetMapping("/api/shared/societies")
@@ -124,7 +113,23 @@ public class SharedController {
             @RequestParam(required = false) String email,
             @RequestParam(required = false) String model,
             @RequestParam String society) {
-        var divisions = loadPersonnelDivisions(email, model, society).stream()
+        return divisionOptions(loadPersonnelDivisions(email, model, society));
+    }
+
+    @GetMapping("/api/shared/personneldivisions")
+    public Map<String, Object> getPersonnelDivisionOptions(@RequestParam("Society") String society,
+            @RequestParam(required = false) String email, @RequestParam(required = false) String model) {
+        String selectedEmail = firstNonBlank(email, defaultEmail);
+        String selectedModel = firstNonBlank(model, icmProperties.femcoep());
+        if (society.isBlank() || selectedEmail == null || selectedModel == null) {
+            throw new IllegalArgumentException("Los parámetros email, model y Society son obligatorios.");
+        }
+        return divisionOptions(personalDivisionService.getPersonnelDExternalTables(
+                selectedEmail.toLowerCase(Locale.ROOT), selectedModel.toLowerCase(Locale.ROOT), society));
+    }
+
+    private Map<String, Object> divisionOptions(List<PersonalDivisionDto> rows) {
+        var divisions = rows.stream()
                 .map(division -> Map.of("PersonnelDivisionValue", division.personalDivision(),
                         "PersonnelDivisionName", division.description()))
                 .toList();

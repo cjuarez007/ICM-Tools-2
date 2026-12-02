@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, Observable } from 'rxjs';
 import { FileDeleteService } from '../file-delete/file-delete.service';
 
 /**
@@ -14,7 +14,8 @@ export class FileDownloadService {
     private readonly fileDelete: FileDeleteService,
   ) {}
 
-  async downloadAndDeleteFile(serverFilePath: string): Promise<void> {
+  async downloadAndDeleteFile(serverFilePath: string,
+    deleteFile: (path: string) => Observable<void> = path => this.fileDelete.deleteFile(path)): Promise<void> {
     if (!serverFilePath || !serverFilePath.trim()) {
       throw new Error('Se requiere una ruta de archivo válida para descargar y eliminar');
     }
@@ -43,6 +44,6 @@ export class FileDownloadService {
       URL.revokeObjectURL(url);
     }
 
-    await firstValueFrom(this.fileDelete.deleteFile(serverFilePath));
+    await firstValueFrom(deleteFile(serverFilePath));
   }
 }

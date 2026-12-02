@@ -5,19 +5,24 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { map, of, switchMap } from 'rxjs';
 import { SharedService } from '../../../shared/shared.service';
 import type { ImportResponse } from '../../../shared/shared.models';
-import { PanelCargaOption } from '../../components/panel-carga/panel-carga';
+import { FileDownloadService } from '../../../shared/file-download/file-download.service';
+import { FileDeleteService } from '../../../shared/file-delete/file-delete.service';
+import { FormStatusService } from '../../../shared/form-status/form-status.service';
+import { SuccessTableService } from '../../../shared/success-table/success-table.service';
 import { EnfoqueService } from './enfoque.service';
 
 @Component({
   selector: 'app-enfoque',
   standalone: false,
-  providers: [SharedService, EnfoqueService],
+  providers: [SharedService, EnfoqueService, FileDownloadService, FileDeleteService, FormStatusService],
   styleUrl: './enfoque.css',
   templateUrl: './enfoque.html',
 })
 export class Enfoque {
   private readonly shared = inject(SharedService);
   private readonly enfoque = inject(EnfoqueService);
+  private readonly download = inject(FileDownloadService);
+  private readonly tables = inject(SuccessTableService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly cargando = signal(false);
@@ -25,10 +30,8 @@ export class Enfoque {
   readonly archivoResultado = signal('');
   readonly registros = signal<ImportResponse['registros']>(undefined);
   readonly estadoProgreso = signal('');
-  readonly sociedades = signal<PanelCargaOption[]>([]);
-  readonly divisiones = signal<PanelCargaOption[]>([]);
-  private sociedad: string | number | null = null;
-  private division: string | number | null = null;
+  protected sociedad: string | number | null = null;
+  protected division: string | number | null = null;
   private readonly tablaResultado = viewChild<ElementRef<HTMLTableElement>>('tablaResultado');
 
   constructor() {
@@ -43,51 +46,9 @@ export class Enfoque {
         api?.destroy();
       });
       const exito = this.estado().status === 'success';
-      void this.shared.activarTabla(tabla, exito ? 'Confirmación de Enfoque' : 'Problemas de Enfoque', () => activa, exito)
+      void this.tables.activateReport(tabla, exito ? 'Confirmación de Enfoque' : 'Problemas de Enfoque', exito, () => activa)
         .then(resultado => { if (activa) api = resultado; else resultado?.destroy(); });
     });
-    this.cargarSociedades();
-  }
-
-  /** Llena el combo Sociedad desde ICM (equivalente al loadSocieties del legado). */
-  private cargarSociedades(): void {
-    this.shared.loadSocieties()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (opciones) => {
-          this.sociedades.set(
-            opciones.map((opcion) => ({ value: opcion.value, label: opcion.text })),
-          );
-        },
-        error: () => this.sociedades.set([]),
-      });
-  }
-
-  /** Llena el combo División de Personal según la sociedad elegida. */
-  cambioSociedad(sociedad: string | number | null): void {
-    this.sociedad = sociedad;
-    this.division = null;
-    this.divisiones.set([]);
-    if (sociedad === null || sociedad === '') {
-      return;
-    }
-    this.shared.loadPersonnelDivisions(String(sociedad))
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (respuesta) => {
-          this.divisiones.set(
-            respuesta.map((division) => ({
-              value: division.personalDivision,
-              label: division.description,
-            })),
-          );
-        },
-        error: () => this.divisiones.set([]),
-      });
-  }
-
-  cambioDivision(division: string | number | null): void {
-    this.division = division;
   }
 
   limpiarResultado(): void {
@@ -204,7 +165,10 @@ export class Enfoque {
 
   async descargarResultado(): Promise<void> {
     try {
-      await this.shared.downloadAndDeleteFile(this.archivoResultado());
+      await this.download.downloadAndDeleteFile(this.archivoResultado(), path =>
+        this.shared.deleteFile(path).pipe(map(response => {
+          if (!response.d) throw new Error('El servidor no pudo eliminar el archivo.');
+        })));
       this.archivoResultado.set('');
     } catch {
       this.registros.set(undefined);

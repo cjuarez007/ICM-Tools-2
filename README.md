@@ -379,6 +379,12 @@ contratos están en `com.icmtools.enfoque.dto` y el controlador y la lógica
 de importación en `com.icmtools.enfoque.services`.
 Al igual que Tiendas Ganadoras, Enfoque inyecta `FileService` para leer las
 cargas y generar reportes; no implementa otro lector de CSV o Excel.
+El endpoint compartido `GET /shared/successmessage` reutiliza el generador de
+mensajes de Tiendas Ganadoras y devuelve `d` (estado) y `r` (tabla HTML).
+`PanelCarga` carga sociedades y divisiones para Enfoque; el backend atiende
+ambos formatos de respuesta de divisiones desde `PersonalDivisionService`.
+La pantalla reutiliza `FileDownloadService` y `SuccessTableService` para
+descargar y presentar los resultados.
 
 ### Conexión a PostgreSQL
 

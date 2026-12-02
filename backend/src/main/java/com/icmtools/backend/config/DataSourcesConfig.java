@@ -9,19 +9,13 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 /**
- * Conexiones directas equivalentes a las del legado: PostgreSQL (PGSQL_CONNECTION)
- * para las funciones de validacion y la base ICM origen de los catalogos.
+ * Conexion opcional a la base ICM de origen de los catalogos.
  */
 @Configuration
 @EnableConfigurationProperties(IcmToolsProperties.class)
 public class DataSourcesConfig {
 
-    @Bean(name = "pgsqlJdbcTemplate")
-    public JdbcTemplate pgsqlJdbcTemplate(IcmToolsProperties props) {
-        return new JdbcTemplate(buildDataSource(props.getPgsql()));
-    }
-
-    @Bean(name = "icmJdbcTemplate")
+    @Bean(name = "icmJdbcTemplate", defaultCandidate = false)
     public JdbcTemplate icmJdbcTemplate(IcmToolsProperties props) {
         IcmToolsProperties.Datasource icm = props.getIcm();
         if (!icm.isConfigured()) {

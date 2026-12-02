@@ -142,11 +142,6 @@ springdoc:
     enabled: false
 
 icmtools:
-  # Conexion provisional a PostgreSQL (la pantalla Enfoque ya usa PGSQL_CONNECTION)
-  pgsql:
-    url: jdbc:postgresql://localhost:5432/icmtools
-    username: postgres
-    password: ""
   # Conexion opcional a la base ICM origen de los catalogos (BulkInserts del legado).
   # Si se deja vacia, la importacion de catalogos se omite con una advertencia.
   icm:

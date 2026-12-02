@@ -1,6 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { PanelCarga } from '../../components/panel-carga/panel-carga';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 import { MainModule } from '../../main-module';
@@ -16,6 +18,7 @@ describe('Enfoque', () => {
 
   function createEnfoque() {
     const fixture = TestBed.createComponent(Enfoque);
+    fixture.detectChanges();
     TestBed.inject(HttpTestingController).expectOne('/shared/societies').flush([]);
     return fixture;
   }
@@ -140,13 +143,14 @@ describe('Enfoque', () => {
     const fixture = createEnfoque();
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
-    fixture.componentInstance.cambioSociedad('SOC1');
+    const panel: PanelCarga = fixture.debugElement.query(By.directive(PanelCarga)).componentInstance;
+    panel.formulario.controls.sociedad.setValue('SOC1');
     const divisionsRequest = http.expectOne((request) =>
       request.url === '/shared/personneldivisions',
     );
     expect(divisionsRequest.request.params.get('society')).toBe('SOC1');
     divisionsRequest.flush([]);
-    fixture.componentInstance.cambioDivision('DIV1');
+    panel.formulario.controls.division.setValue('DIV1');
     fixture.componentInstance.subirArchivo(new File(['datos'], 'enfoque.csv'));
     http.expectOne('/api/files/upload').flush({ d: true });
     http.expectOne('/api/files/checkexists').flush({ d: true });

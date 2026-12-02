@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable, firstValueFrom, map } from 'rxjs';
+import { BehaviorSubject, Observable, map } from 'rxjs';
 import {
   CatalogOption,
   FileCheckRequest,
@@ -158,34 +158,6 @@ export class SharedService {
     return file.name.trim().toLowerCase().startsWith('final_');
   }
 
-  async downloadAndDeleteFile(serverFilePath: string): Promise<void> {
-    if (!serverFilePath) {
-      throw new Error('Se requiere una ruta de archivo válida para descargar y eliminar');
-    }
-
-    const filename = serverFilePath.split('\\').pop()?.split('/').pop();
-    if (!filename) {
-      throw new Error('No se pudo determinar el nombre del archivo');
-    }
-
-    const response = await firstValueFrom(
-      this.http.get(`/api/files/download?filename=${encodeURIComponent(filename)}`, {
-        responseType: 'blob',
-      }),
-    );
-
-    const url = URL.createObjectURL(response);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = filename;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    URL.revokeObjectURL(url);
-
-    await firstValueFrom(this.deleteFile(serverFilePath));
-  }
-
   async uploadError(): Promise<void> {
     this.courseFlag = false;
   }
@@ -258,57 +230,4 @@ export class SharedService {
     };
   }
 
-  async mostrarConfirmacionCargaIncompleta(pantalla: string): Promise<boolean> {
-    const { isConfirmed } = await import('sweetalert2').then((module) =>
-      module.default.fire({
-        icon: 'warning',
-        iconColor: '#FFA500',
-        title: 'Registros inválidos encontrados',
-        html: `<p>No fue posible concluir la carga de <strong>${pantalla}</strong>.<br>`
-          + '¿Deseas cargar únicamente la información válida o corregir el archivo para una nueva importación?<br><br>'
-          + '<small>Recuerda que cada importación reemplaza la información existente; asegúrate de incluir todos los registros.</small></p>',
-        showCancelButton: true,
-        confirmButtonText: 'Continuar con la carga',
-        cancelButtonText: 'Corregir archivo y reintentar',
-        confirmButtonColor: '#28a745',
-        cancelButtonColor: '#dc3545',
-        reverseButtons: true,
-        width: '600px',
-        background: '#fefefe',
-      })
-    );
-    return isConfirmed;
-  }
-
-  async activarTabla(tableElement: HTMLTableElement, filename: string, vigente: () => boolean, exito: boolean) {
-    const [{ default: DataTable }, { default: JSZip }] = await Promise.all([
-      import('datatables.net-buttons-dt'), import('jszip'),
-    ]);
-    if (!vigente()) return undefined;
-    DataTable.Buttons.jszip(JSZip);
-    return new DataTable(tableElement, {
-      layout: {
-        ...(!exito && { topStart: null, bottomEnd: null }),
-        [exito ? 'topStart' : 'top2Start']: { buttons: [
-          { extend: 'copyHtml5', text: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h11v14H8zM5 7v13h11"/></svg> Copiar', exportOptions: { escapeExcelFormula: true } },
-          { extend: 'excelHtml5', text: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2h11l5 5v15H4zM8 10l7 8m0-8-7 8"/></svg> Exportar', filename, exportOptions: { escapeExcelFormula: true } },
-        ] },
-        topEnd: 'search', bottomStart: 'info',
-        [exito ? 'bottomEnd' : 'bottom2End']: { paging: { firstLast: exito } },
-      },
-      lengthMenu: [[10, 20, 30, -1], [10, 20, 30, -1]],
-      language: {
-        decimal: '',
-        emptyTable: 'No hay información disponible',
-        info: 'Mostrando de _START_ a _END_ de _TOTAL_ registros',
-        infoEmpty: 'Mostrando 0 a 0 de 0 registros',
-        lengthMenu: 'Mostrar _MENU_ registros',
-        loadingRecords: 'Cargando...',
-        processing: 'Procesando...',
-        search: 'Buscar',
-        paginate: { first: 'Primera', last: 'Última', next: 'Siguiente', previous: 'Anterior' },
-        zeroRecords: 'No se encontraron coincidencias',
-      },
-    });
-  }
 }

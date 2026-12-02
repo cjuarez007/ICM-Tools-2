@@ -14,13 +14,20 @@ export class SuccessTableService {
     return this.activate(table, 'Errores en carga de xlsx');
   }
 
-  private async activate(table: HTMLTableElement, filename: string): Promise<Api> {
+  activateReport(table: HTMLTableElement, filename: string, success: boolean, current: () => boolean) {
+    return this.activate(table, filename, { success, current });
+  }
+
+  private activate(table: HTMLTableElement, filename: string): Promise<Api>;
+  private activate(table: HTMLTableElement, filename: string, report: { success: boolean; current: () => boolean }): Promise<Api | undefined>;
+  private async activate(table: HTMLTableElement, filename: string, report?: { success: boolean; current: () => boolean }): Promise<Api | undefined> {
     const [{ default: DataTable }, , { default: JSZip }] = await Promise.all([
       import('datatables.net-buttons-dt'),
       import('datatables.net-responsive-dt'),
       import('jszip'),
     ]);
 
+    if (report && !report.current()) return undefined;
     DataTable.Buttons.jszip(JSZip);
     if (DataTable.isDataTable(table)) {
       new DataTable.Api(table).destroy();
@@ -43,8 +50,12 @@ export class SuccessTableService {
 
     return new DataTable(table, {
       lengthMenu: [10, 20, 30, { value: -1, label: 'Todos' }],
-      responsive: true,
-      dom: '<"resultado-carga__controles"Bf>rt<"resultado-carga__pie"ip>',
+      responsive: !report,
+      ...(report ? { layout: {
+        topStart: report.success ? 'buttons' : null,
+        ...(!report.success && { top2Start: 'buttons', bottom2End: { paging: { firstLast: false } } }),
+        topEnd: 'search', bottomStart: 'info', bottomEnd: report.success ? 'paging' : null,
+      } } : { dom: '<"resultado-carga__controles"Bf>rt<"resultado-carga__pie"ip>' }),
       buttons: [
         {
           extend: 'copy',
@@ -52,7 +63,7 @@ export class SuccessTableService {
           className: 'btn-sm btn-outline-info',
           title: null,
           messageTop: null,
-          exportOptions: { modifier: { page: 'all' } },
+          exportOptions: { modifier: { page: 'all' }, ...(report && { escapeExcelFormula: true }) },
         },
         {
           extend: 'excel',
@@ -61,7 +72,7 @@ export class SuccessTableService {
           filename,
           title: null,
           messageTop: null,
-          exportOptions: { modifier: { page: 'all' } },
+          exportOptions: { modifier: { page: 'all' }, ...(report && { escapeExcelFormula: true }) },
         },
       ],
       language: {

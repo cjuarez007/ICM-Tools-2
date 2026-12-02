@@ -13,7 +13,6 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class IcmToolsProperties {
 
     private String debugModel = "femcoepdev";
-    private final Datasource pgsql = new Datasource();
     private final Datasource icm = new Datasource();
     private final DevUser devUser = new DevUser();
     private final Mail mail = new Mail();
@@ -21,7 +20,6 @@ public class IcmToolsProperties {
 
     public String getDebugModel() { return debugModel; }
     public void setDebugModel(String debugModel) { this.debugModel = debugModel; }
-    public Datasource getPgsql() { return pgsql; }
     public Datasource getIcm() { return icm; }
     public DevUser getDevUser() { return devUser; }
     public Mail getMail() { return mail; }
