@@ -9,17 +9,17 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.lang.Nullable;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.icmtools.backend.config.PostgresConnectionFactory;
 import com.icmtools.enfoque.dto.RegistroEnfoque;
+import com.icmtools.integrations.application.services.IcmTableService;
 
 /**
  * Logica de Enfoque: importa los catalogos del modelo ICM (BulkInserts del
@@ -30,8 +30,6 @@ import com.icmtools.enfoque.dto.RegistroEnfoque;
 @Service
 public class EnfoqueService {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(EnfoqueService.class);
-
     private static final List<DateTimeFormatter> DATE_FORMATS = List.of(
             DateTimeFormatter.ofPattern("dd/MM/uuuu", Locale.ROOT).withResolverStyle(ResolverStyle.STRICT),
             DateTimeFormatter.ofPattern("dd-MM-uuuu", Locale.ROOT).withResolverStyle(ResolverStyle.STRICT),
@@ -40,13 +38,19 @@ public class EnfoqueService {
     private static final DateTimeFormatter JSON_DATE = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss");
 
     private final JdbcTemplate pgsql;
-    private final JdbcTemplate icm;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final TransactionTemplate transaccion;
+    private final IcmTableService icm;
+    private final boolean actualizarCatalogos;
+    private final ObjectMapper objectMapper;
 
-    public EnfoqueService(PostgresConnectionFactory connectionFactory,
-                          @Nullable @Qualifier("icmJdbcTemplate") JdbcTemplate icm) {
-        this.pgsql = new JdbcTemplate(connectionFactory.createDataSource());
+    public EnfoqueService(PostgresConnectionFactory connectionFactory, IcmTableService icm, ObjectMapper objectMapper,
+                          @Value("${icmtools.enfoque.actualizar-catalogos:false}") boolean actualizarCatalogos) {
+        var dataSource = connectionFactory.createDataSource();
+        this.pgsql = new JdbcTemplate(dataSource);
+        this.transaccion = new TransactionTemplate(new DataSourceTransactionManager(dataSource));
         this.icm = icm;
+        this.objectMapper = objectMapper;
+        this.actualizarCatalogos = actualizarCatalogos;
     }
 
     /**
@@ -55,28 +59,23 @@ public class EnfoqueService {
      * CfgStoreHierarchy -> Enfoque_CfgStoreHierarchy.
      */
     public void importarCatalogosEnfoque(String modelo) {
-        if (icm == null) {
-            LOGGER.warn("Base ICM no configurada (icmtools.icm.url); se omite la importacion de catalogos.");
+        if (!actualizarCatalogos) {
             return;
         }
 
-        List<Map<String, Object>> tipos = icm.queryForList(
-                "SELECT Codigo, Descripcion FROM " + modelo + ".CatEnfoqueTipos");
-        pgsql.update("TRUNCATE TABLE public.\"Enfoque_CatEnfoqueTipos\"");
-        pgsql.batchUpdate(
-                "INSERT INTO public.\"Enfoque_CatEnfoqueTipos\" (\"Codigo\", \"Descripcion\") VALUES (?, ?)",
-                tipos.stream()
-                        .map(row -> new Object[] { row.get("Codigo"), row.get("Descripcion") })
-                        .toList());
-
-        List<Map<String, Object>> tiendas = icm.queryForList(
-                "SELECT IDStore, IDSociety, IDPersonalDivision FROM " + modelo + ".CfgStoreHierarchy");
-        pgsql.update("TRUNCATE TABLE public.\"Enfoque_CfgStoreHierarchy\"");
-        pgsql.batchUpdate(
-                "INSERT INTO public.\"Enfoque_CfgStoreHierarchy\" (\"IDStore\", \"IDSociety\", \"IDPersonalDivision\") VALUES (?, ?, ?)",
-                tiendas.stream()
-                        .map(row -> new Object[] { row.get("IDStore"), row.get("IDSociety"), row.get("IDPersonalDivision") })
-                        .toList());
+        String tipos = icm.getTableAsJson("CatEnfoqueTipos", List.of("Codigo", "Descripcion"), modelo);
+        String tiendas = icm.getTableAsJson("CfgStoreHierarchy", List.of("IDStore", "IDSociety", "IDPersonalDivision"), modelo);
+        transaccion.executeWithoutResult(status -> {
+            pgsql.execute("TRUNCATE TABLE public.\"Enfoque_CatEnfoqueTipos\", public.\"Enfoque_CfgStoreHierarchy\"");
+            pgsql.update("""
+                    INSERT INTO public."Enfoque_CatEnfoqueTipos" ("Codigo", "Descripcion")
+                    SELECT "Codigo", "Descripcion" FROM json_populate_recordset(NULL::public."Enfoque_CatEnfoqueTipos", ?::json)
+                    """, tipos);
+            pgsql.update("""
+                    INSERT INTO public."Enfoque_CfgStoreHierarchy" ("IDStore", "IDSociety", "IDPersonalDivision")
+                    SELECT "IDStore", "IDSociety", "IDPersonalDivision" FROM json_populate_recordset(NULL::public."Enfoque_CfgStoreHierarchy", ?::json)
+                    """, tiendas);
+        });
     }
 
     /**

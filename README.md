@@ -367,8 +367,10 @@ Con una sesión iniciada, Enfoque acepta CSV y XLSX de hasta 100 MB con las
 columnas `IDStore`, `Date` y `Value`. Usa la carga y validación de archivos
 compartidas y luego llama a `/api/enfoque/csrf` y `/api/enfoque/insertar`.
 El controlador está en `com.icmtools.enfoque.application.service`.
-El modelo fuente `icmtools.icm` es opcional: si se configura, la importación
-recarga los catálogos de Enfoque en PostgreSQL. El panel muestra los resultados
+La recarga de catálogos está desactivada por defecto. Para habilitarla,
+configura `icmtools.enfoque.actualizar-catalogos=true`: Enfoque consulta la
+misma API de ICM que Tiendas y guarda ambos catálogos en PostgreSQL mediante
+`PostgresConnectionFactory`. Ya no se usa `icmtools.icm.url`. El panel muestra los resultados
 con los mismos mensajes que Tiendas y permite descargar los registros inválidos.
 
 ### Conexión a PostgreSQL

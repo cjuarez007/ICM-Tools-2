@@ -141,15 +141,8 @@ springdoc:
     enabled: false
 
 icmtools:
-  # Conexion opcional a la base ICM origen de los catalogos (BulkInserts del legado).
-  # Si se deja vacia, la importacion de catalogos se omite con una advertencia.
-  icm:
-    url: ""
-    username: ""
-    password: ""
-    driver-class-name: ""
-  # Modelo usado cuando el usuario tiene modelo DEBUG
-  debug-model: femcoepdev
+  enfoque:
+    actualizar-catalogos: false
   # Correo de confirmacion provisional (la pantalla Enfoque ya usa PlantillaCorreo 12)
   mail:
     # Destinatario adicional que siempre recibe el correo de confirmacion

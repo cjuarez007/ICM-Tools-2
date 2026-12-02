@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.icmtools.backend.appcode.Log;
 import com.icmtools.backend.appcode.PlantillaCorreo;
 import com.icmtools.backend.appcode.User;
-import com.icmtools.backend.config.IcmToolsProperties;
+import org.springframework.beans.factory.annotation.Value;
 import com.icmtools.backend.customservice.EnvioPGPClass;
 import com.icmtools.backend.security.CsrfTokenValidator;
 import com.icmtools.enfoque.dto.EnfoqueInsertDataRequest;
@@ -45,7 +45,7 @@ public class EnfoqueController {
     /** Plantilla del correo de confirmacion de carga (misma del legado). */
     private static final int PLANTILLA_CONFIRMACION = 12;
 
-    private final IcmToolsProperties props;
+    private final String correoAdicional;
     private final CsrfTokenValidator csrfValidator;
     private final FileService fileService;
     private final SharedController mensajes;
@@ -54,14 +54,14 @@ public class EnfoqueController {
     private final ObjectProvider<PlantillaCorreo> plantillas;
     private final ObjectProvider<EnvioPGPClass> enviosPgp;
 
-    public EnfoqueController(IcmToolsProperties props,
+    public EnfoqueController(@Value("${icmtools.mail.to:}") String correoAdicional,
                              CsrfTokenValidator csrfValidator,
                              EnfoqueService enfoqueService,
                              Log log,
                              ObjectProvider<PlantillaCorreo> plantillas,
                              ObjectProvider<EnvioPGPClass> enviosPgp,
                              FileService fileService, SharedController mensajes) {
-        this.props = props;
+        this.correoAdicional = correoAdicional;
         this.csrfValidator = csrfValidator;
         this.enfoqueService = enfoqueService;
         this.log = log;
@@ -117,10 +117,9 @@ public class EnfoqueController {
             int countIncorrectos = 0;
             List<Map<String, Object>> registrosInvalidos = List.of();
 
-            enfoqueService.importarCatalogosEnfoque(getModel(user));
-
             if (excelArray != null) {
                 String fileDataJson = enfoqueService.procesarExcelEnfoque(excelArray);
+                enfoqueService.importarCatalogosEnfoque(getModel(user));
                 countCorrectos = enfoqueService.ejecutarValidaciones(
                         user.getEmail(), getModel(user), LocalDateTime.now(),
                         society, personnelDivision, fileDataJson);
@@ -183,7 +182,7 @@ public class EnfoqueController {
     /** Modelo del usuario; si es DEBUG regresa el modelo por defecto configurado. */
     private String getModel(User user) {
         if ("DEBUG".equals(user.getModel())) {
-            return props.getDebugModel();
+            return "femcoepdev";
         }
         return user.getModel();
     }
@@ -219,7 +218,7 @@ public class EnfoqueController {
     /** Destinatarios del correo de confirmacion: usuario de la carga mas el adicional configurado. */
     private String destinatariosConfirmacion(User user) {
         String destinatarios = user.getEmail();
-        String adicional = props.getMail().getTo();
+        String adicional = correoAdicional;
         if (adicional == null || adicional.isBlank()) {
             return destinatarios;
         }
