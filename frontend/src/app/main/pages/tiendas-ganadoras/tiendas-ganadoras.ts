@@ -1,4 +1,4 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, DestroyRef, ElementRef, inject, OnInit, ViewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
@@ -16,18 +16,18 @@ import { SuccessTableService } from '../../../shared/success-table/success-table
 import { FileCheckRequest, ImportResponse, ValidateExcelRequest } from '../../../shared/shared.models';
 import { SharedService } from '../../../shared/shared.service';
 import { PanelCarga } from '../../components/panel-carga/panel-carga';
+import { TiendasGanadorasService } from './tiendas-ganadoras.service';
 
 @Component({
   selector: 'app-tiendas-ganadoras',
   standalone: false,
   templateUrl: './tiendas-ganadoras.html',
   providers: [
-    FormStatusService, ExcelValidationService, FileCheckService, FileDeleteService, FileDownloadService,
+    TiendasGanadorasService, FormStatusService, ExcelValidationService, FileCheckService, FileDeleteService, FileDownloadService,
     InsertDataCompletionService, InsertDataErrorService, InsertDataSuccessService,
   ],
 })
 export class TiendasGanadoras implements OnInit {
-  private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly changeDetector = inject(ChangeDetectorRef);
@@ -37,6 +37,7 @@ export class TiendasGanadoras implements OnInit {
   private readonly insertError = inject(InsertDataErrorService);
   private readonly tables = inject(SuccessTableService);
   private readonly shared = inject(SharedService);
+  private readonly tiendasGanadoras = inject(TiendasGanadorasService);
   readonly formStatus = inject(FormStatusService);
   readonly insertSuccess = inject(InsertDataSuccessService);
 
@@ -58,7 +59,7 @@ export class TiendasGanadoras implements OnInit {
   }
 
   ngOnInit(): void {
-    this.http.post<{ loginPage: string }>('/api/tiendasganadoras/access', {})
+    this.tiendasGanadoras.checkAccess()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response) => {
@@ -85,12 +86,10 @@ export class TiendasGanadoras implements OnInit {
     if (this.formStatus.status() && this.formStatus.status() !== 'processing') {
       this.formStatus.setFormStatus('newfile');
     }
-    const body = new FormData();
-    body.append('file', archivo);
     this.cargandoArchivo = true;
     this.mensajeCarga = '';
 
-    this.http.post<{ d: boolean; r: string }>('/api/tiendasganadoras/uploadfile', body)
+    this.tiendasGanadoras.uploadFile(archivo)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => {
@@ -168,7 +167,7 @@ export class TiendasGanadoras implements OnInit {
     this.formStatus.setLoadingBar('Insertando datos...', 75);
     let response: ImportResponse;
     try {
-      response = await firstValueFrom(this.http.post<ImportResponse>('/api/tiendasganadoras/insertdata', request));
+      response = await firstValueFrom(this.tiendasGanadoras.insertData(request));
     } catch (error: unknown) {
       this.uploadedFile = null;
       if (!this.destroyRef.destroyed) {
@@ -195,7 +194,7 @@ export class TiendasGanadoras implements OnInit {
     try {
       await this.insertSuccess.insertDataOnSuccess(response, {
         logPage: 'Tiendas Ganadoras',
-        uploadData: () => this.http.post<ImportResponse>('/api/tiendasganadoras/uploaddata', {}),
+        uploadData: () => this.tiendasGanadoras.uploadData(),
         activateSuccess: () => this.activateTable('success'),
         activateTable: () => this.activateTable('error'),
       });

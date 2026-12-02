@@ -39,6 +39,7 @@ import { Encabezado } from './components/encabezado/encabezado';
 import { Menu } from './components/menu/menu';
 import { ImportStatus } from '../shared/components/import-status/import-status';
 import { LoadingBar } from '../shared/loading-bar/loading-bar';
+import { ImportStatus } from '../shared/components/import-status/import-status';
 
 @NgModule({
   declarations: [
