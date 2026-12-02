@@ -1,0 +1,34 @@
+<section class="import-status" aria-live="polite">
+  @if (state.status === 'processing') {
+    <div class="import-status__alert import-status__alert--warning">
+      <strong>Importante:</strong> Espere por favor, no actualice la página.
+    </div>
+  }
+
+  @if (state.progress > 0) {
+    <div
+      class="import-status__progress"
+      role="progressbar"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      [attr.aria-valuenow]="state.progress">
+      <div class="import-status__progress-bar" [style.width.%]="state.progress"></div>
+    </div>
+  }
+
+  @if (state.message) {
+    <div
+      class="import-status__panel"
+      [class.import-status__panel--success]="state.status === 'success'"
+      [class.import-status__panel--error]="state.status === 'error'"
+      [class.import-status__panel--warning]="state.status === 'partial'"
+      [innerHTML]="state.message">
+    </div>
+  }
+
+  @if (state.downloadFile) {
+    <p class="import-status__download">
+      Existe un archivo asociado al resultado disponible para descarga.
+    </p>
+  }
+</section>

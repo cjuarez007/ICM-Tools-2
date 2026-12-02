@@ -69,6 +69,7 @@ import { LoadingBar } from '../shared/loading-bar/loading-bar';
     PanelDobleCarga,
     Encabezado,
     Menu,
+    ImportStatus,
   ],
   imports: [
     CommonModule,
