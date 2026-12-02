@@ -1,14 +1,10 @@
 package com.icmtools.backend.appcode;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Arrays;
-import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -16,8 +12,7 @@ import java.util.NoSuchElementException;
 import javax.sql.DataSource;
 
 import com.icmtools.backend.config.PostgresConnectionFactory;
-import com.icmtools.integrations.application.dto.IcmEmailRequestDto;
-import com.icmtools.integrations.infrastructure.clients.RestIcmClient;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
@@ -30,16 +25,18 @@ import org.springframework.stereotype.Component;
 @Scope("prototype")
 public class PlantillaCorreo {
 
-    private final DataSource dataSource;
-    private final RestIcmClient icmClient;
+    private DataSource dataSource;
     private String archivoAdjunto;
     private String cc;
     private Map<String, String> parametros;
     private String destinatarios;
 
-    public PlantillaCorreo(PostgresConnectionFactory connectionFactory, RestIcmClient icmClient) {
+    public PlantillaCorreo() {
+    }
+
+    @Autowired
+    void configurarConexion(PostgresConnectionFactory connectionFactory) {
         this.dataSource = connectionFactory.createDataSource();
-        this.icmClient = icmClient;
     }
 
     public String getArchivoAdjunto() {
@@ -75,14 +72,18 @@ public class PlantillaCorreo {
     }
 
     /**
-     * Consulta la plantilla y envia el correo mediante ICM.
+     * Consulta la plantilla y prepara el correo para su envio.
      *
      * @param id identificador de la plantilla
      * @throws SQLException si falla la consulta
      * @throws NoSuchElementException si no existe la plantilla
-     * @throws IOException si no se puede leer el archivo adjunto
+     * @throws IllegalStateException si la instancia no fue configurada por Spring
+     * @throws UnsupportedOperationException mientras el servicio de correo no este integrado
      */
-    public void enviar(int id) throws SQLException, IOException {
+    public void enviar(int id) throws SQLException {
+        if (dataSource == null) {
+            throw new IllegalStateException("PlantillaCorreo debe obtenerse desde el contexto de Spring");
+        }
         String destinatariosPlantilla;
         String ccPlantilla;
         String asunto;
@@ -109,14 +110,9 @@ public class PlantillaCorreo {
                 mensaje = mensaje.replace(parametro.getKey(), parametro.getValue());
             }
         }
-        List<IcmEmailRequestDto.Attachment> adjuntos = List.of();
-        if (archivoAdjunto != null && !archivoAdjunto.isBlank()) {
-            Path archivo = Path.of(archivoAdjunto);
-            adjuntos = List.of(new IcmEmailRequestDto.Attachment(archivo.getFileName().toString(),
-                    Base64.getEncoder().encodeToString(Files.readAllBytes(archivo))));
-        }
-        icmClient.sendMail(new IcmEmailRequestDto(direcciones(destinatariosFinal), direcciones(ccFinal),
-                asunto, mensaje, adjuntos, true), "femcoepdev");
+        List<String> destinatariosList = Arrays.asList(destinatariosFinal.split(";", -1));
+        List<String> ccList = ccFinal.isEmpty() ? List.of() : Arrays.asList(ccFinal.split(";", -1));
+        enviarCorreoTemporal(destinatariosList, ccList, asunto, mensaje, "femcoepprd", archivoAdjunto);
     }
 
     private String prefijo(String valor) {
@@ -127,7 +123,11 @@ public class PlantillaCorreo {
         return valor == null ? "" : valor;
     }
 
-    private List<String> direcciones(String valor) {
-        return Arrays.stream(valor.split(";")).map(String::strip).filter(s -> !s.isEmpty()).toList();
+    /**
+     * Punto de integracion temporal; no envia correos.
+     */
+    void enviarCorreoTemporal(List<String> destinatariosList, List<String> ccList, String asunto,
+            String mensaje, String modelo, String archivoAdjunto) {
+        throw new UnsupportedOperationException("El servicio de envio de correos aun no esta disponible");
     }
 }

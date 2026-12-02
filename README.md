@@ -48,6 +48,71 @@ El proyecto utiliza una organización basada en funcionalidades
 (*feature-based packaging*), separando las responsabilidades de cada
 componente.
 
+### Convencion para crear controladores (equipo e IAs)
+
+Los controladores nuevos se organizan por funcionalidad directamente bajo
+`backend/src/main/java/com/icmtools`. Para cada modulo, crea una carpeta con
+nombre en minusculas y las subcarpetas `dto` y `services`:
+
+```text
+com/icmtools/
+  tiendasganadoras/
+    dto/
+    services/
+      TiendasGanadorasController.java
+  login/
+    dto/
+    services/
+      LoginController.java
+```
+
+- Coloca los controladores en `com.icmtools.<modulo>.services`, aunque tengan
+  el sufijo `Controller`. Esta es la convencion acordada para estos modulos;
+  no crees nuevos controladores en `com.icmtools.backend.api`.
+- Coloca los DTO de solicitudes y respuestas propios del modulo en
+  `com.icmtools.<modulo>.dto`. No es necesario crear DTO vacios para llenar
+  esa carpeta. Git no registra carpetas vacias.
+- El nombre del archivo debe coincidir con la clase publica y su declaracion
+  `package` debe corresponder a la ubicacion.
+- Usa `@RestController`, `@RequestMapping` e inyeccion por constructor para
+  las dependencias administradas por Spring.
+- La clase principal esta en `com.icmtools`, por lo que estos paquetes quedan
+  incluidos en el escaneo de componentes de Spring Boot.
+
+Ejemplo de ubicacion:
+`backend/src/main/java/com/icmtools/mimodulo/services/MiModuloController.java`.
+
+```java
+package com.icmtools.mimodulo.services;
+
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/mimodulo")
+public class MiModuloController {
+
+    @GetMapping("/estado")
+    public String estado() {
+        return "OK";
+    }
+}
+```
+
+El contexto `/api` ya esta definido en `server.servlet.context-path`; no lo
+repitas en `@RequestMapping`. El ejemplo expone `/api/mimodulo/estado`.
+
+Al mover un controlador existente, actualiza su `package` y todos los imports,
+incluidos los de pruebas. Conserva sus rutas HTTP, anotaciones de perfil y
+comportamiento salvo que el cambio se solicite expresamente. Ejecuta las
+pruebas relacionadas para comprobar la reubicacion. Por ejemplo:
+
+```powershell
+cd backend
+.\mvnw.cmd "-Dtest=TiendasGanadorasUploadTest,LoginControllerTest" test
+```
+
 ### Requisitos
 
 Antes de ejecutar el backend, asegúrate de contar con:
@@ -59,6 +124,171 @@ Antes de ejecutar el backend, asegúrate de contar con:
 
 El proyecto incluye Maven Wrapper, por lo que no es necesario instalar
 Maven globalmente.
+
+### Referencias de shared.js en el frontend
+
+El código original de `shared.js` se conserva como referencia en `share.txt`.
+En Angular, `SharedService` (`frontend/src/app/shared/shared.service.ts`)
+ofrece algunas operaciones relacionadas:
+
+- `loadSocieties()` consulta `/api/shared/societies` usando la sesión del
+  usuario. `PanelCarga` carga este catálogo cuando no recibe opciones de
+  sociedades y no está en modo `soloTodas`; muestra los errores de consulta
+  en el selector.
+- `checkFileExists(request)` consulta `/api/files/checkexists`.
+- `validateExcel(request)` consulta `/api/files/validate`.
+- `insertData(apiUrl)` envía un cuerpo vacío; todavía no permite enviar
+  `FileType` y `Extension`.
+
+#### Patrón para llamadas a APIs específicas de una pantalla
+
+Las llamadas a endpoints propios de una funcionalidad deben vivir en un
+servicio de esa pantalla, no directamente en su componente. Por ejemplo,
+`TiendasGanadorasService`
+(`frontend/src/app/main/pages/tiendas-ganadoras/tiendas-ganadoras.service.ts`)
+encapsula los endpoints de acceso, carga de archivo e importación de Tiendas
+Ganadoras.
+
+- Inyecta `HttpClient` en el servicio y expón métodos con nombres de operación
+  (`checkAccess`, `uploadFile`, `insertData`, `uploadData`) que devuelvan
+  `Observable` con tipos de respuesta explícitos.
+- Mantén en el servicio las rutas HTTP, los métodos y la construcción de
+  cuerpos propios del endpoint, como `FormData`.
+- Define el prefijo común de los endpoints una sola vez como una propiedad
+  `private readonly baseUrl`. En Tiendas Ganadoras su valor es
+  `'/api/tiendasganadoras'`; cada método agrega la ruta de su operación, por
+  ejemplo, `` `${this.baseUrl}/access` ``.
+- Declara el servicio en los `providers` del componente de pantalla para
+  mantener la dependencia acotada a esa funcionalidad.
+- Deja en el componente la coordinación del flujo y la presentación: estados
+  de carga, mensajes, navegación y reacción a respuestas o errores.
+- Para operaciones compartidas entre pantallas, reutiliza los servicios
+  compartidos existentes; no dupliques sus endpoints en el servicio de página.
+- Si un servicio compartido necesita iniciar una operación específica de la
+  página, pásale un callback tipado. Por ejemplo,
+  `InsertDataSuccessService` recibe `uploadData` en sus opciones para ejecutar
+  la carga parcial a través de `TiendasGanadorasService`, sin conocer la ruta
+  de ese endpoint.
+
+`LoadingBar` (`frontend/src/app/shared/loading-bar/loading-bar.ts`) reemplaza
+`setLoadingBar`: llama `setLoadingBar(status, loadingValue)` en la instancia
+del componente para mostrar el texto, el ancho y el porcentaje accesible. El
+valor debe estar entre 0 y 100. La barra permanece oculta hasta la primera
+actualización; el flujo de importación de Tiendas Ganadoras la utiliza.
+
+`FormStatusService` (`frontend/src/app/shared/form-status/form-status.service.ts`) coordina
+`setFormStatus` y `setLoadingBar` para cada pantalla. Decláralo en los
+`providers` del componente de pantalla para aislar su estado, y conecta sus
+componentes mediante `setFormTarget` y `setProgressTarget`. En Tiendas
+Ganadoras coordina `PanelCarga` y `LoadingBar` con los estados `newfile`,
+`processing`, `error`, `fail`, `success` y `partial`. El soporte de formularios con múltiples
+archivos y la variante original con múltiples `selectors` aún no están migrados.
+
+`PanelCarga` puede mostrar su barra de progreso con `mostrarProgreso` y emite
+`progresoDisponible` para conectarla con `FormStatusService`. Sus entradas
+`accesoPermitido` y `mensajeAcceso` controlan la presentación del panel y del
+mensaje de acceso; la verificación de permisos permanece en la pantalla.
+
+`ExcelValidationService` (`frontend/src/app/shared/excel-validation/excel-validation.service.ts`)
+implementa `validateExcelFile`: se provee junto a `FormStatusService` en cada
+pantalla y devuelve un `Observable` que debe suscribirse. Actualiza el progreso,
+envía los campos de validación y llama `onSuccess` solo si `d` es `true`.
+Ante errores de validación publica el HTML en `formStatus.errorMessage()` y
+puede llamar `activateTable`; el HTML debe mostrarse con `[innerHTML]` de
+Angular, sin desactivar su sanitización. Los errores HTTP se muestran y se
+propagan al suscriptor. Para `BonosTransporte`, la pantalla debe proporcionar
+`resetBonosTransporte` para limpiar sus indicadores antes de la solicitud.
+La validación se utiliza en la importación de Tiendas Ganadoras.
+
+`FileCheckService` (`frontend/src/app/shared/file-check/file-check.service.ts`) coordina
+`CheckFileExists`: provéelo por pantalla junto a `FormStatusService` y
+`ExcelValidationService`, y suscríbete a `checkFileExists(config, callbacks)`.
+Primero comprueba el archivo y solo si existe inicia su validación; el callback
+`onSuccess` se ejecuta únicamente cuando ambas etapas tienen éxito. Las
+respuestas negativas se emiten al suscriptor; los errores HTTP se propagan y
+se presentan mediante `errorMessage` y `errorDetail`. El indicador compartido
+de importación se limpia si falla la comprobación o la validación y permanece
+activo tras validación exitosa hasta que termine el proceso de importación.
+El botón de Tiendas Ganadoras inicia esta comprobación.
+
+`FileDeleteService` (`frontend/src/app/shared/file-delete/file-delete.service.ts`) implementa
+`DeleteFile`. Provéelo por pantalla junto a `FormStatusService` y suscríbete a
+`deleteFile(path)`: envía la ruta a `/api/files/delete` y, si falla la solicitud
+o el servidor devuelve `d: false`, muestra el error en el formulario y propaga
+el fallo. Se utiliza para limpiar los archivos de la importación.
+
+`FileDownloadService` (`frontend/src/app/shared/file-download/file-download.service.ts`)
+implementa `downloadAndDeleteFile`. Provéelo por pantalla junto a
+`FileDeleteService` y `FormStatusService`. El método devuelve una promesa:
+descarga el archivo usando su nombre y después solicita eliminarlo usando la
+ruta original. Si la descarga falla, no solicita la eliminación; los errores
+se propagan al invocador y los errores de eliminación también se muestran en
+el formulario. El flujo de Tiendas Ganadoras la utiliza para reportes.
+
+`InsertDataCompletionService` (`frontend/src/app/shared/insert-data-completion/insert-data-completion.service.ts`)
+implementa `InsertData_OnComplete`. Provéelo por pantalla junto a
+`FileDeleteService` y `FormStatusService`, y suscríbete a
+`insertDataOnComplete(requestData)` tanto si la solicitud de importación
+termina con éxito como si falla. El backend obtiene el correo de la sesión y
+elimina únicamente el archivo correspondiente al módulo y extensión, sin
+exponer al frontend la ruta física del servidor. Los errores se muestran en el
+formulario y se propagan. Tiendas Ganadoras ejecuta esta limpieza al finalizar
+la solicitud de inserción, incluso si falla.
+
+`InsertDataErrorService` (`frontend/src/app/shared/insert-data-error/insert-data-error.service.ts`)
+implementa `ID_OnError`. Provéelo por pantalla junto a `FormStatusService` y
+llama `idOnError()` desde el manejador de error de la solicitud de importación.
+Limpia el indicador de importación, cambia el formulario y la barra al estado
+de error, muestra el mensaje de comunicación y deja deshabilitado el botón
+con la etiqueta `Reintentar`. El soporte de múltiples archivos y `selectors`
+sigue pendiente.
+`insertDataOnError(error)` implementa el delegador `InsertData_OnError` para un
+solo archivo y llama a `idOnError()`; el error recibido no se utiliza, igual que
+en la función original.
+
+`InsertDataSuccessService` (`frontend/src/app/shared/insert-data-success/insert-data-success.service.ts`)
+implementa `ID_OnSuccess`. Provéelo por pantalla con `FormStatusService`,
+`FileDeleteService`, `FileDownloadService` e `InsertDataErrorService`.
+`await idOnSuccess(response, options)` actualiza el estado y progreso,
+publica el HTML de resultado en `message()` y maneja la descarga del reporte.
+La pantalla debe mostrar `message()` con `[innerHTML]` de Angular en los
+paneles de éxito o carga parcial; los errores se publican en
+`formStatus.errorMessage()`. Los callbacks opcionales `activateSuccess` y
+`activateTable` deben esperar a que Angular renderice el panel correspondiente
+antes de localizar su tabla, y devolver una promesa si la activación es
+asíncrona. `options` incluye `logPage` y el callback `uploadData`.
+`insertDataOnSuccess(response, options)` implementa el delegador
+`InsertData_OnSuccess` para un archivo y devuelve la promesa de `idOnSuccess`,
+incluidos sus posibles errores.
+
+Para el código 5, descarga el reporte y solicita confirmación con SweetAlert
+antes de enviar la carga parcial; al cancelar no envía la solicitud. Una
+respuesta de carga parcial con código 2 sin `f` se muestra sin descargar
+otro reporte. Los fallos de descarga, activación y carga parcial se propagan
+al invocador; la carga parcial fallida también muestra el error de inserción.
+La variante con múltiples archivos y `selectors` sigue pendiente.
+
+`SuccessTableService` (`frontend/src/app/shared/success-table/success-table.service.ts`)
+implementa `activateSuccess` y `activateTable` con DataTables, búsqueda, ordenamiento, paginación,
+adaptación responsiva y botones de copia y exportación a Excel. Después de
+renderizar el mensaje, pasa el elemento `HTMLTableElement` a
+`await activateSuccess(tabla)` para resultados o `await activateTable(tabla)`
+para errores. Los archivos Excel se llaman respectivamente `Respuesta ICMTools.xlsx`
+y `Errores en carga de xlsx.xlsx`. Cada método devuelve la API de DataTables para
+destruir la instancia antes de retirar o reemplazar la tabla. Reactivar la misma
+tabla destruye primero su instancia anterior. Localiza la tabla dentro del
+contenedor de la pantalla en lugar de depender de `#Table`: la sanitización de
+`[innerHTML]` elimina los atributos `id`. La exportación y la copia incluyen
+todas las páginas de los resultados filtrados. Para las tablas sin encabezados,
+como las devueltas por la validación de archivos, se crean encabezados a partir
+de la primera fila; una tabla sin encabezados ni filas produce un error.
+Tiendas Ganadoras activa estas tablas al mostrar los mensajes de importación.
+
+En Tiendas Ganadoras, el botón de importación verifica la existencia del archivo,
+valida `PLAZA`, `TIENDA` y `CONCURSO`, envía `FileType` y la extensión al
+endpoint de inserción, procesa la respuesta y limpia el archivo cargado. La
+carga parcial solicita confirmación antes de llamar a `uploaddata`. Otros módulos
+todavía deben conectar estos servicios a sus propios formularios.
 
 ### Configuración de ambientes
 
@@ -98,6 +328,27 @@ ICM_TOKEN
 Este valor no debe almacenarse directamente en los archivos YAML ni
 subirse al repositorio.
 
+### Consultas de tablas en ICM
+
+En la migración desde VB.NET, `IcmTableService` reemplazará a
+`WebServiceICMGeneral` para consultar tablas de ICM. Inyecta el servicio
+de Spring por constructor y utiliza `getTableAsJson` indicando el nombre de
+la tabla, las columnas y el modelo:
+
+```java
+String jerarquia = icmTableService.getTableAsJson(
+        "CfgStoreHierarchy",
+        List.of("IDStore", "IDZone", "IDSociety", "IDPersonalDivision"),
+        model);
+```
+
+El método devuelve un `String` que contiene un arreglo JSON, no un
+`DataTable`. Actualmente consulta las columnas indicadas de la tabla completa,
+sin aceptar filtros o parámetros `WHERE`; verifica cada uso anterior de
+`WebServiceICMGeneral` antes de migrarlo y no supongas que este método cubre
+otras operaciones o consultas filtradas. La selección o conversión del modelo
+corresponde al flujo que invoca el servicio.
+
 ### Ejecutar desde Visual Studio Code
 
 1.  Presionar **Ctrl + Shift + D** para abrir la vista **Run and
@@ -115,34 +366,35 @@ La configuración seleccionada activa el perfil Spring correspondiente
 
 Los endpoints consumidos por el frontend deben implementarse en el backend bajo `/api/shared/*` y `/api/files/*`.
 
-Los archivos de carga se guardan por defecto en `backend/UploadedFiles` al
-ejecutar el backend desde su directorio. La propiedad `app.uploaded-files-dir`
-permite cambiar ese directorio tanto para los archivos como para Enfoque.
-En Enfoque, después de validar el archivo se inicia automáticamente la
-importación; el resultado puede ser completo, parcial o sin registros importados.
-Para importar se requiere una sesión autenticada o el usuario de desarrollo
-configurado. Si se configura `icmtools.icm`, la importación también vacía y
-recarga los catálogos de Enfoque en PostgreSQL.
+### Carga de Enfoque
+
+Usa el perfil de lanzamiento correspondiente y proporciona `ICM_TOKEN` en el
+entorno. El backend no importa automáticamente el archivo `.env`.
+
+Con una sesión iniciada, Enfoque acepta CSV y XLSX de hasta 100 MB con las
+columnas `IDStore`, `Date` y `Value`. La pantalla sube el archivo a
+`POST /api/enfoque/uploadfile`, usa la validación compartida y luego envía JSON
+a `POST /api/enfoque/insertar` con la sesión del usuario.
+Solo Enfoque normaliza las celdas de fecha de Excel a `dd/MM/aaaa` y exige
+fechas de calendario válidas. Tiendas conserva el formato de la celda.
+El controlador está en `com.icmtools.enfoque.application.service`.
+La recarga de catálogos está desactivada por defecto. Para habilitarla,
+configura `icmtools.enfoque.actualizar-catalogos=true`: Enfoque consulta la
+misma API de ICM que Tiendas y guarda ambos catálogos en PostgreSQL mediante
+`PostgresConnectionFactory`. Ya no se usa `icmtools.icm.url`. El panel muestra los resultados
+con los mismos mensajes que Tiendas y permite descargar los registros inválidos.
+Si se necesita un destinatario adicional para la confirmación, configura
+`icmtools.mail.to` en el entorno de despliegue.
+La plantilla compartida prepara la confirmación, pero no envía correos.
+Enfoque registra esa condición y continúa la carga.
 
 ### Conexión a PostgreSQL
 
-Al ejecutar el backend desde `backend`, se puede configurar PostgreSQL en
-`backend/.env` como propiedades separadas:
-
-```properties
-Host=servidor
-Port=5432
-Database=base
-Username=usuario
-Password=contraseña
-SslMode=Require
-```
-
-También se admite una sola línea `Host=servidor;Port=5432;Database=base;Username=usuario;Password=contraseña;SslMode=Require`.
-En ese formato, los valores no pueden contener punto y coma; usa propiedades
-separadas si la contraseña contiene ese carácter. Si no se define `Host`, se
-mantiene la configuración anterior `PGSQL_CONNECTION`, `PGSQL_USERNAME` y
-`PGSQL_PASSWORD`. No agregues credenciales reales al repositorio.
+La configuración del backend utiliza `PGSQL_CONNECTION`, `PGSQL_USERNAME` y
+`PGSQL_PASSWORD`, definidas en `backend/src/main/resources/application.yml`
+o proporcionadas como variables de entorno. No agregues credenciales reales al
+repositorio; usa variables de entorno o un almacén de secretos para los valores
+sensibles.
 
 Para ejecutar consultas, reutiliza `PostgresConnectionFactory`, que es un
 componente de Spring y crea el `DataSource` a partir de esas propiedades.
@@ -234,7 +486,34 @@ implementadas en `User.authenticate()`; la presencia de `User` por sí sola no
 demuestra que se haya autenticado. No registres credenciales ni datos sensibles
 de sesión.
 
-Los archivos CSV temporales de `Log` se guardan por defecto en `data/UploadedFiles`, relativo al directorio desde el que se inicia el backend. El directorio se crea cuando se escribe el primer archivo. Se puede cambiar con la propiedad `app.uploaded-files-dir` (o la variable de entorno `APP_UPLOADED_FILES_DIR`). Los archivos no se eliminan automaticamente.
+### Carpeta UploadedFiles
+
+`FileController` (`com.icmtools.files.controllers`) expone operaciones HTTP de
+archivos y delega en `FileService` (`com.icmtools.files.application.services`).
+Para leer un archivo desde otro modulo, inyecta `FileService` y usa
+`getExcelArray(module, extension, userEmail, allowDuplicateEntries)`. Lee CSV o
+XLSX y devuelve `Object[][]`, o `null` si no encuentra el archivo o los
+parametros de ruta no son validos. Las filas duplicadas se conservan cuando
+`allowDuplicateEntries` es `true`. Con un correo explicito solo busca el
+archivo de ese usuario; no usa el archivo de otro usuario como alternativa.
+Para generar un reporte, `buildXlsx(rows, module)` recibe filas con nombres de
+columnas comunes y devuelve la ruta de un XLSX con nombre único en la carpeta
+`Reportes` del módulo. Los valores se escriben como texto y los nulos como celdas vacías.
+En Tiendas Ganadoras, `insertdata` devuelve la ruta del reporte en `f` cuando
+corresponde, y carga y envía la información por SFTP cuando la validación es
+completa. El frontend de esa pantalla integra este flujo de importación.
+
+Por defecto, la carpeta se encuentra en `./data/UploadedFiles`, relativa al
+directorio de trabajo desde el que se inicia el backend. Por ejemplo:
+
+- Si se inicia desde la raíz del repositorio: `<repositorio>/data/UploadedFiles`.
+- Si se inicia desde `backend`: `<repositorio>/backend/data/UploadedFiles`.
+
+Los archivos CSV temporales de `Log` se guardan en esa carpeta y los archivos
+de Tiendas Ganadoras en su subcarpeta `TiendasGanadoras`. Las carpetas se crean
+al guardar el primer archivo. Se puede cambiar la ruta base mediante la
+propiedad `app.uploaded-files-dir` o la variable de entorno
+`APP_UPLOADED_FILES_DIR`. Los archivos no se eliminan automáticamente.
 
 ### Servicio compartido PGP y SFTP
 
@@ -285,5 +564,12 @@ una consulta sin registros no se considera un error.
 Obtén una instancia nueva para cada operación, por ejemplo inyectando
 `ObjectProvider<EnvioPGPClass>` y llamando a `getObject()`; no la compartas
 entre solicitudes ni inyectes una única instancia en un servicio singleton
-para reutilizarla. La pantalla Enfoque la utiliza tras una carga exitosa o
-parcial (`EnfoqueController.sendSftp`).
+para reutilizarla. `TiendasGanadorasController` sigue este patron en su metodo
+privado `sendSftp()`, que selecciona la pantalla `TiendasGanadoras` y llama a
+`enviar()`. El endpoint `POST /api/tiendasganadoras/uploaddata` requiere un
+usuario de sesion, genera el mensaje `CargaParcial`, ejecuta
+`CALL tiendasganadoras_cargar();` y despues invoca `sendSftp()`. Devuelve
+`{"d": 2, "r": "<mensaje HTML>"}` si termina correctamente; los errores se
+registran con el modulo `TiendasGanadorasController` y el evento `UploadData`
+y producen HTTP 500. Si tambien falla el registro, se conserva ese fallo como
+excepcion suprimida de la causa original.

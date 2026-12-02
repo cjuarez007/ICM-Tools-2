@@ -1,20 +1,19 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable, firstValueFrom, map } from 'rxjs';
+import { BehaviorSubject, map, Observable } from 'rxjs';
 import {
   CatalogOption,
-  EnfoqueImportRequest,
   FileCheckRequest,
-  FileValidationResponse,
+  FileCheckResponse,
   ImportResponse,
   ImportResult,
   PageConfig,
-  SharedPersonnelDivision,
+  PersonnelDivisionResponse,
   ValidateExcelRequest,
   FormStatus,
   ImportFormState,
-  ExcepcionesImportRequest,
   PeriodResponse,
+  ValidateExcelResponse,
 } from './shared.models';
 
 @Injectable({ providedIn: 'root' })
@@ -40,51 +39,50 @@ export class SharedService {
     return this.http.get<ImportResponse>('/api/shared/successmessage', { params });
   }
 
-  loadSocieties(): Observable<CatalogOption[]> {
-    return this.http
-      .get<{ IDSociety: string; Description: string }[]>('/shared/societies')
-      .pipe(
-        map((items) =>
-          (items ?? []).map((item) => ({
-            value: item.IDSociety,
-            text: item.Description,
-            label: item.Description,
-          })),
-        ),
-      );
+  loadSocieties(): Observable<(CatalogOption & { value: string; text: string; label: string })[]> {
+    return this.http.get<{ IDSociety: string; Description: string }[]>('/api/shared/societies').pipe(
+      map((societies) => societies.map((society) => ({
+        value: society.IDSociety,
+        text: society.Description,
+        label: society.Description,
+      }))),
+    );
   }
 
-  loadPersonnelDivisions(society: string): Observable<SharedPersonnelDivision[]> {
-    const params = new HttpParams().set('society', society);
-    return this.http.get<SharedPersonnelDivision[]>('/shared/personneldivisions', { params });
+  loadPersonnelDivisions(society: string): Observable<PersonnelDivisionResponse> {
+    const params = new HttpParams().set('Society', society);
+    return this.http.get<PersonnelDivisionResponse>('/api/shared/personneldivisions', { params });
   }
 
-  checkFileExists(request: FileCheckRequest): Observable<FileValidationResponse> {
-    this.courseFlag = true;
-    return this.http.post<FileValidationResponse>('/api/files/checkexists', request);
+  loadPersonnelDivisionsEx(society: string): Observable<PersonnelDivisionResponse> {
+    const params = new HttpParams().set('Society', society);
+    return this.http.get<PersonnelDivisionResponse>('/api/shared/personneldivisionsex', { params });
   }
 
-  uploadFile(file: File, fileType: string): Observable<{ d: boolean; m?: string }> {
-    const form = new FormData();
-    form.append('file', file);
-    form.append('fileType', fileType);
-    return this.http.post<{ d: boolean; m?: string }>('/api/files/upload', form);
-  }
-  
 loadPeriods(model: string, limit?: number): Observable<PeriodResponse[]> {
   let params = new HttpParams().set('model', model);
 
   if (limit !== undefined) {
     params = params.set('limit', limit);
   }
+  
+loadPeriods(model: string, limit?: number): Observable<PeriodResponse[]> {
+  let params = new HttpParams().set('model', model);
 
   return this.http.get<PeriodResponse[]>('/api/shared/periods', { params });
 }
 
+  loadAllPersonnelDivisionsEx(society: string): Observable<PersonnelDivisionResponse> {
+    const params = new HttpParams().set('Society', society);
+    return this.http.get<PersonnelDivisionResponse>('/api/shared/allpersonneldivisionsex', { params });
+  }
 
-  validateExcel(request: ValidateExcelRequest): Observable<FileValidationResponse> {
-    this.courseFlag = true;
-    return this.http.post<FileValidationResponse>('/api/files/validate', request);
+  checkFileExists(request: FileCheckRequest): Observable<FileCheckResponse> {
+    return this.http.post<FileCheckResponse>('/api/files/checkexists', request);
+  }
+
+  validateExcel(request: ValidateExcelRequest): Observable<ValidateExcelResponse> {
+    return this.http.post<ValidateExcelResponse>('/api/files/validate', request);
   }
 
   insertData(apiUrl: string): Observable<ImportResponse> {
@@ -92,30 +90,14 @@ loadPeriods(model: string, limit?: number): Observable<PeriodResponse[]> {
     return this.http.post<ImportResponse>(apiUrl, {});
   }
 
-  getEnfoqueCsrfToken(): Observable<{ token: string }> {
-    return this.http.get<{ token: string }>('/api/enfoque/csrf');
-  }
-
-  getExcepcionesCsrfToken(): Observable<{ token: string }> {
-    return this.http.get<{ token: string }>('/api/excepciones/csrf');
-  }
-
-  importarEnfoque(request: EnfoqueImportRequest, token: string): Observable<ImportResponse> {
-    return this.http.post<ImportResponse>('/api/enfoque/insertar', request, {
-      headers: { 'X-XSRF-Token': token },
-    });
-  }
-
-  importarExcepciones(request: ExcepcionesImportRequest, token: string): Observable<ImportResponse> {
-    return this.http.post<ImportResponse>('/api/excepciones/insertar', request, {
-      headers: { 'X-XSRF-Token': token },
-    });
-  }
-
-  deleteFile(filePath: string): Observable<void> {
-    return this.http.delete<void>('/api/files/delete', {
+  deleteFile(filePath: string): Observable<{ d: boolean }> {
+    return this.http.delete<{ d: boolean }>('/api/files/delete', {
       body: { FilePath: filePath },
     });
+  }
+
+  deleteUploadedFile(request: FileCheckRequest): Observable<{ d: boolean }> {
+    return this.http.delete<{ d: boolean }>('/api/files/deleteuploaded', { body: request });
   }
 
   deleteAll(fileType: string): Observable<void> {
@@ -168,34 +150,6 @@ loadPeriods(model: string, limit?: number): Observable<PeriodResponse[]> {
 
   validateFileFinalName(file: File): boolean {
     return file.name.trim().toLowerCase().startsWith('final_');
-  }
-
-  async downloadAndDeleteFile(serverFilePath: string): Promise<void> {
-    if (!serverFilePath) {
-      throw new Error('Se requiere una ruta de archivo válida para descargar y eliminar');
-    }
-
-    const filename = serverFilePath.split('\\').pop()?.split('/').pop();
-    if (!filename) {
-      throw new Error('No se pudo determinar el nombre del archivo');
-    }
-
-    const response = await firstValueFrom(
-      this.http.get(`/api/files/download?filename=${encodeURIComponent(filename)}`, {
-        responseType: 'blob',
-      }),
-    );
-
-    const url = URL.createObjectURL(response);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = filename;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    URL.revokeObjectURL(url);
-
-    await firstValueFrom(this.deleteFile(serverFilePath));
   }
 
   async uploadError(): Promise<void> {

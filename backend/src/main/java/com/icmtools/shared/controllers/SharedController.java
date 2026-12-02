@@ -1,50 +1,42 @@
 
 package com.icmtools.shared.controllers;
 
-import com.icmtools.backend.appcode.User;
-import com.icmtools.integrations.infrastructure.config.IcmProperties;
 import com.icmtools.shared.periods.application.dto.PeriodDto;
+import com.icmtools.backend.appcode.User;
 import com.icmtools.shared.personaldivisions.application.dto.PersonalDivisionDto;
 import com.icmtools.shared.personaldivisions.application.services.PersonalDivisionService;
 import com.icmtools.shared.sociedades.application.dto.SociedadDto;
 import com.icmtools.shared.sociedades.application.services.SociedadService;
 import com.icmtools.shared.periods.application.services.PeriodService;
 
-import jakarta.servlet.http.HttpSession;
-import org.springframework.beans.factory.annotation.Value;
+
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.context.request.RequestAttributes;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
+import org.springframework.web.server.ResponseStatusException;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
-@RestController
+@RestController("societiesAndDivisionsController")
 @RequestMapping("/shared")
 public class SharedController {
 
     private final SociedadService sociedadService;
     private final PersonalDivisionService personalDivisionService;
-    private final IcmProperties icmProperties;
-    private final String defaultEmail;
-    private final String debugModel;
     private final PeriodService periodService;
 
     public SharedController(
             SociedadService sociedadService,
             PersonalDivisionService personalDivisionService,
-            IcmProperties icmProperties,
-            @Value("${icmtools.dev-user.email:}") String defaultEmail,
-            @Value("${icmtools.debug-model:}") String debugModel,
             PeriodService periodService) {
 
         this.sociedadService = sociedadService;
         this.personalDivisionService = personalDivisionService;
-        this.icmProperties = icmProperties;
-        this.defaultEmail = defaultEmail;
-        this.debugModel = debugModel;
         this.periodService = periodService;
 
     }
@@ -52,21 +44,23 @@ public class SharedController {
     @GetMapping("/societies")
     public ResponseEntity<List<SociedadDto>> getSocieties(
             @RequestParam(required = false) String email,
-            @RequestParam(required = false) String model) {
+            @RequestParam(required = false) String model,
+            HttpServletRequest request) {
 
-        User user = currentUser();
-        String selectedEmail = firstNonBlank(
-                email, user == null ? null : user.getEmail(), defaultEmail);
-        String selectedModel = resolveModel(firstNonBlank(
-                model, user == null ? null : user.getModel(), icmProperties.femcoep()));
-        if (selectedEmail == null || selectedModel == null) {
+        if (email == null && model == null) {
+            User user = usuarioSesion(request);
+            email = user.getEmail();
+            model = "DEBUG".equalsIgnoreCase(user.getModel()) ? "femcoepdev" : user.getModel();
+        }
+
+        if (email == null || model == null || email.isBlank() || model.isBlank()) {
             throw new IllegalArgumentException(
                     "Los parámetros email y model son obligatorios."
             );
         }
 
-        String normalizedEmail = selectedEmail.toLowerCase(Locale.ROOT);
-        String normalizedModel = selectedModel.toLowerCase(Locale.ROOT);
+        String normalizedEmail = email.toLowerCase(Locale.ROOT);
+        String normalizedModel = model.toLowerCase(Locale.ROOT);
 
         var result = sociedadService.getSocietiesExternalTables(
                 normalizedEmail,
@@ -78,58 +72,45 @@ public class SharedController {
 
     @GetMapping("/personneldivisions")
     public ResponseEntity<List<PersonalDivisionDto>> getPersonnelDivisions(
-            @RequestParam(required = false) String email,
-            @RequestParam(required = false) String model,
+            @RequestParam String email,
+            @RequestParam String model,
             @RequestParam String society) {
 
-        User user = currentUser();
-        String selectedEmail = firstNonBlank(
-                email, user == null ? null : user.getEmail(), defaultEmail);
-        String selectedModel = resolveModel(firstNonBlank(
-                model, user == null ? null : user.getModel(), icmProperties.femcoep()));
-        if (selectedEmail == null || selectedModel == null || society.isBlank()) {
+        if (email.isBlank() || model.isBlank() || society.isBlank()) {
             throw new IllegalArgumentException(
                     "Los parámetros email, model y society son obligatorios."
             );
         }
 
         var result = personalDivisionService.getPersonnelDExternalTables(
-                selectedEmail,
-                selectedModel.toLowerCase(Locale.ROOT),
+                email,
+                model.toLowerCase(Locale.ROOT),
                 society
         );
 
         return ResponseEntity.ok(result);
     }
 
-    /** Modelo efectivo; DEBUG se traduce al modelo por defecto configurado. */
-    private String resolveModel(String model) {
-        if ("DEBUG".equalsIgnoreCase(model)) {
-            return firstNonBlank(debugModel, icmProperties.femcoep());
-        }
-        return model;
+    @GetMapping(value = {"/personneldivisions", "/personneldivisionsex", "/allpersonneldivisionsex"}, params = {"Society", "!society"})
+    public Map<String, Object> getDivisionOptions(@RequestParam("Society") String society,
+                                                  HttpServletRequest request) {
+        User user = usuarioSesion(request);
+        String model = "DEBUG".equalsIgnoreCase(user.getModel()) ? "femcoepdev" : user.getModel();
+        var divisions = personalDivisionService.getPersonnelDExternalTables(
+                user.getEmail().toLowerCase(Locale.ROOT), model.toLowerCase(Locale.ROOT), society);
+        return Map.of("l", divisions.stream().map(division -> Map.of(
+                "PersonnelDivisionValue", division.personalDivision(),
+                "PersonnelDivisionName", division.description())).toList());
     }
 
-    private static String firstNonBlank(String... values) {
-        for (String value : values) {
-            if (value != null && !value.isBlank()) {
-                return value;
-            }
+    private User usuarioSesion(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        Object attribute = session == null ? null : session.getAttribute("User");
+        if (!(attribute instanceof User user) || user.getEmail() == null || user.getEmail().isBlank()
+                || user.getModel() == null || user.getModel().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Se requiere un usuario de sesion con correo y modelo");
         }
-        return null;
-    }
-
-    private User currentUser() {
-        RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
-        if (!(attributes instanceof ServletRequestAttributes servletAttributes)) {
-            return null;
-        }
-        HttpSession session = servletAttributes.getRequest().getSession(false);
-        if (session == null) {
-            return null;
-        }
-        Object user = session.getAttribute("User");
-        return user instanceof User appUser ? appUser : null;
+        return user;
     }
 
     @GetMapping("/periods")

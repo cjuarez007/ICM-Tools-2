@@ -70,7 +70,7 @@ public class RestIcmClient {
 
             restClient
                     .post()
-                    .uri("/admin/tsapi/sendMail")
+                    .uri("/Admin/tsapi/sendMail")
                     .header("Model", model)
                     .headers(headers ->
                             headers.setBearerAuth(properties.token()))

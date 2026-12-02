@@ -1,7 +1,12 @@
 {
-    "java.compile.nullAnalysis.mode": "automatic",
-    "files.associations": {
-        "plyconfig.json": "jsonc"
+    "files.exclude": {
+        "**/.git": true,
+        "**/.svn": true,
+        "**/.hg": true,
+        "**/.DS_Store": true,
+        "**/Thumbs.db": true,
+        ".mule": true
     },
-    "java.configuration.updateBuildConfiguration": "interactive"
+    "java.compile.nullAnalysis.mode": "automatic",
+    "python.terminal.useEnvFile": true
 }

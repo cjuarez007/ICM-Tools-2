@@ -1,0 +1,33 @@
+
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "BackendIcmtools - DEV",
+            "request": "launch",
+            "mainClass": "com.icmtools.BackendIcmtoolsApplication",
+            "projectName": "backend-icmtools",
+            "args": "--spring.profiles.active=dev",
+            "envFile": "${workspaceFolder}/.env"
+        },
+        {
+            "type": "java",
+            "name": "BackendIcmtools - QA",
+            "request": "launch",
+            "mainClass": "com.icmtools.BackendIcmtoolsApplication",
+            "projectName": "backend-icmtools",
+            "args": "--spring.profiles.active=qa",
+            "envFile": "${workspaceFolder}/.env"
+        },
+        {
+            "type": "java",
+            "name": "BackendIcmtools - PRD",
+            "request": "launch",
+            "mainClass": "com.icmtools.BackendIcmtoolsApplication",
+            "projectName": "backend-icmtools",
+            "args": "--spring.profiles.active=prd",
+            "envFile": "${workspaceFolder}/.env"
+        }
+    ]
+}

@@ -4,14 +4,18 @@ export interface CatalogOption {
   Text?: string;
 
   // Angular normalized response
-  value: string | number;
-  text: string;
+  value?: string | number;
+  text?: string;
   label?: string;
 }
 
-export interface SharedPersonnelDivision {
-  personalDivision: string;
-  description: string;
+export interface PersonnelDivisionOption {
+  PersonnelDivisionValue: string | number;
+  PersonnelDivisionName: string;
+}
+
+export interface PersonnelDivisionResponse {
+  l: PersonnelDivisionOption[];
 }
 
 export interface PeriodResponse {
@@ -43,37 +47,31 @@ export interface FileCheckRequest {
   Extension: string;
 }
 
+export interface FileCheckResponse {
+  d: boolean | string;
+  m?: string;
+}
+
 export interface ValidateExcelRequest {
   FileType: string;
   Extension: string;
   columns: string[];
-  nulleable_columns: string[];
+  nulleable_columns?: string[];
   types: string[];
   LogPage: string;
   LogType: string;
   LogBody: string;
 }
 
-export interface FileValidationResponse {
+export interface ValidateExcelResponse {
   d: boolean | string;
-  m?: string;
 }
 
 export interface ImportResponse {
   d: number | boolean;
   r?: string;
-  f?: string;
+  f?: string | null;
   m?: string;
-}
-
-export interface EnfoqueImportRequest extends FileCheckRequest {
-  Society: string;
-  PersonnelDivision: string;
-}
-
-export interface ExcepcionesImportRequest extends FileCheckRequest {
-  Society: string;
-  PersonnelDivision: string;
 }
 
 export type FormStatus = 'newfile' | 'processing' | 'error' | 'fail' | 'success' | 'partial';
@@ -93,7 +91,7 @@ export interface ImportResult {
   isPartial: boolean;
   requiresReview: boolean;
   message?: string;
-  file?: string;
+  file?: string | null;
 }
 
 export interface ImportFormState {
