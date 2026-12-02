@@ -7,6 +7,7 @@ Repositorio monorepo preparado para contener el frontend Angular y el backend.
 ```text
 frontend/   Aplicación Angular
 backend/    Backend REST
+share.txt   Referencia original de shared.js
 ```
 
 ## Ejecutar frontend
@@ -126,6 +127,7 @@ Maven globalmente.
 
 ### Referencias de shared.js en el frontend
 
+El código original de `shared.js` se conserva como referencia en `share.txt`.
 En Angular, `SharedService` (`frontend/src/app/shared/shared.service.ts`)
 ofrece algunas operaciones relacionadas:
 
@@ -345,24 +347,17 @@ corresponde al flujo que invoca el servicio.
 ### Ejecutar desde Visual Studio Code
 
 1.  Abrir la raíz del repositorio en VS Code y presionar **Ctrl + Shift + D**.
-2.  Elegir **Backend + Frontend - DEV**, **Backend + Frontend - QA** o
-    **Backend + Frontend - PRD** para iniciar Spring Boot y Angular juntos.
-    El sufijo indica el perfil del backend; Angular se ejecuta localmente.
-    Esta opción requiere tener instaladas las dependencias del frontend.
-    Para iniciar solo el backend, elegir **Backend - elegir entorno**. Para usar un
-    ambiente fijo sin que pregunte, elegir una de estas configuraciones:
-    -   `BackendIcmtools-DEV`
-    -   `BackendIcmtools-QA`
-    -   `BackendIcmtools-PRD`
-3.  Presionar **F5** y, si aparece el selector, elegir el perfil de Spring.
-    Si se iniciaron ambos, abrir <http://localhost:4200> cuando Angular esté listo.
-    **Shift + F5** detiene ambas sesiones.
+2.  Elegir `BackendIcmtools - DEV`, `BackendIcmtools - QA` o `BackendIcmtools - PRD`.
+3.  Presionar **F5** para iniciar Spring Boot. Iniciar Angular por separado
+    desde `frontend` con `npm start`.
 
 La configuración seleccionada activa el perfil Spring correspondiente
 (`dev`, `qa` o `prd`).
 
 
 El proxy del frontend dirige tanto `/shared/*` como `/api/*` al backend.
+Usa estas rutas relativas desde Angular; no se habilita CORS para llamar al
+puerto del backend directamente desde otro origen.
 
 Los archivos de carga se guardan por defecto en `backend/UploadedFiles` al
 ejecutar el backend desde su directorio. La propiedad `app.uploaded-files-dir`
