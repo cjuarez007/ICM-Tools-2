@@ -27,6 +27,8 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.icmtools.backend.appcode.Log;
 import com.icmtools.backend.config.IcmToolsProperties;
+import com.icmtools.backend.customservice.FileClass;
+import com.icmtools.files.application.services.FileService;
 import com.icmtools.backend.security.CsrfTokenValidator;
 import com.icmtools.backend.services.MessageService;
 import com.icmtools.backend.services.SanitizationService;
@@ -90,7 +92,7 @@ class EnfoqueSessionCookieTest {
             return new EnfoqueController(props, new CsrfTokenValidator(), new SanitizationService(),
                     mock(EnfoqueService.class),
                     new MessageService(props), mock(Log.class), null, null,
-                    uploadRoot);
+                    new FileService(new FileClass(), uploadRoot));
         }
     }
 }

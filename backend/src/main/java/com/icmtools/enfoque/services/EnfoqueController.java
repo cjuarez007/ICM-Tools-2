@@ -1,6 +1,6 @@
 package com.icmtools.enfoque.services;
 
-import java.nio.file.Path;
+import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -8,7 +8,6 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
@@ -19,7 +18,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.icmtools.backend.api.FileControllerFunctions;
 import com.icmtools.backend.appcode.Log;
 import com.icmtools.backend.appcode.PlantillaCorreo;
 import com.icmtools.backend.appcode.User;
@@ -29,6 +27,7 @@ import com.icmtools.backend.security.CsrfTokenValidator;
 import com.icmtools.backend.services.MessageService;
 import com.icmtools.backend.services.SanitizationService;
 import com.icmtools.enfoque.dto.EnfoqueInsertDataRequest;
+import com.icmtools.files.application.services.FileService;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -49,7 +48,7 @@ public class EnfoqueController {
     private final IcmToolsProperties props;
     private final CsrfTokenValidator csrfValidator;
     private final SanitizationService sanitization;
-    private final FileControllerFunctions fileFunctions;
+    private final FileService fileService;
     private final EnfoqueService enfoqueService;
     private final MessageService messageService;
     private final Log log;
@@ -64,7 +63,7 @@ public class EnfoqueController {
                              Log log,
                              ObjectProvider<PlantillaCorreo> plantillas,
                              ObjectProvider<EnvioPGPClass> enviosPgp,
-                             @Value("${app.uploaded-files-dir:./UploadedFiles}") String uploadedFilesDirectory) {
+                             FileService fileService) {
         this.props = props;
         this.csrfValidator = csrfValidator;
         this.sanitization = sanitization;
@@ -73,7 +72,7 @@ public class EnfoqueController {
         this.log = log;
         this.plantillas = plantillas;
         this.enviosPgp = enviosPgp;
-        this.fileFunctions = new FileControllerFunctions(Path.of(uploadedFilesDirectory));
+        this.fileService = fileService;
     }
 
     @GetMapping("/csrf")
@@ -113,7 +112,7 @@ public class EnfoqueController {
                 society = "-1";
             }
 
-            Object[][] excelArray = fileFunctions.getExcelArray(safeFileType, safeExtension);
+            Object[][] excelArray = fileService.getExcelArray(safeFileType, safeExtension, null, false);
             int countCorrectos = 0;
             int countIncorrectos = 0;
             List<Map<String, Object>> registrosInvalidos = List.of();
@@ -130,7 +129,7 @@ public class EnfoqueController {
             }
 
             String filePath = countIncorrectos > 0
-                    ? fileFunctions.buildXlsx(registrosInvalidos, NOMBRE_PANTALLA)
+                    ? generarReporte(registrosInvalidos)
                     : "";
 
             int codigoRespuesta;
@@ -211,7 +210,7 @@ public class EnfoqueController {
     private void sendSuccessResponse(User user) {
         try {
             List<Map<String, Object>> informacion = enfoqueService.informacionCorreo();
-            String archivoXlsx = fileFunctions.buildXlsx(informacion, NOMBRE_PANTALLA);
+            String archivoXlsx = generarReporte(informacion);
             PlantillaCorreo correo = plantillas.getObject();
             correo.setDestinatarios(destinatariosConfirmacion(user));
             correo.setArchivoAdjunto(archivoXlsx);
@@ -219,6 +218,16 @@ public class EnfoqueController {
         } catch (Exception ex) {
             registrarFalloCorreo(ex);
         }
+    }
+
+    private String generarReporte(List<Map<String, Object>> filas) throws IOException {
+        List<String> columnas = filas.isEmpty() ? List.of() : List.copyOf(filas.get(0).keySet());
+        Object[][] datos = new Object[filas.size() + 1][];
+        datos[0] = columnas.toArray();
+        for (int i = 0; i < filas.size(); i++) {
+            datos[i + 1] = columnas.stream().map(filas.get(i)::get).toArray();
+        }
+        return fileService.buildXlsx(datos, NOMBRE_PANTALLA);
     }
 
     /** Destinatarios del correo de confirmacion: usuario de la carga mas el adicional configurado. */

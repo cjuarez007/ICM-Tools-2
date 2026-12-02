@@ -15,7 +15,12 @@ import static org.hamcrest.Matchers.containsString;
 import java.nio.file.Path;
 import java.nio.file.Files;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.apache.poi.ss.usermodel.WorkbookFactory;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.http.MediaType;
@@ -24,6 +29,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import com.icmtools.backend.appcode.Log;
 import com.icmtools.backend.config.IcmToolsProperties;
+import com.icmtools.backend.customservice.FileClass;
+import com.icmtools.files.application.services.FileService;
 import com.icmtools.backend.security.CsrfTokenValidator;
 import com.icmtools.backend.services.MessageService;
 import com.icmtools.backend.services.SanitizationService;
@@ -46,7 +53,7 @@ class EnfoqueImportSecurityTest {
         when(enfoque.procesarExcelEnfoque(any(Object[][].class))).thenReturn("[]");
         EnfoqueController controller = new EnfoqueController(props, csrf, new SanitizationService(),
                 enfoque, new MessageService(props), mock(Log.class),
-                null, null, root.toString());
+                null, null, new FileService(new FileClass(), root.toString()));
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
         MockHttpSession session = new MockHttpSession();
         mvc.perform(get("/api/enfoque/csrf").session(session))
@@ -71,5 +78,20 @@ class EnfoqueImportSecurityTest {
         verify(enfoque).importarCatalogosEnfoque("femcoepdev");
         verify(enfoque).ejecutarValidaciones(eq("user@example.test"), eq("femcoepdev"),
                 any(LocalDateTime.class), eq("SOC1"), eq("DIV1"), eq("[]"));
+
+        when(enfoque.registrosInvalidos()).thenReturn(List.of(Map.of("Fila", 2)));
+        var resultado = mvc.perform(post("/api/enfoque/insertar").session(session).cookie(cookie)
+                        .header(CsrfTokenValidator.HEADER_NAME, token)
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.registros.invalidos").value(1))
+                .andReturn();
+        Path reporte = Path.of(new ObjectMapper().readTree(resultado.getResponse().getContentAsByteArray())
+                .get("f").asText());
+        assertEquals(root, reporte.getParent());
+        try (var workbook = WorkbookFactory.create(reporte.toFile())) {
+            var sheet = workbook.getSheet("Resultados");
+            assertEquals("Fila", sheet.getRow(0).getCell(0).getStringCellValue());
+            assertEquals(2.0, sheet.getRow(1).getCell(0).getNumericCellValue());
+        }
     }
 }

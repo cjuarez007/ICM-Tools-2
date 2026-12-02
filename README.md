@@ -377,6 +377,8 @@ recarga los catálogos de Enfoque en PostgreSQL.
 La subida y validación de archivos siguen siendo compartidas. En Java, los
 contratos están en `com.icmtools.enfoque.dto` y el controlador y la lógica
 de importación en `com.icmtools.enfoque.services`.
+Al igual que Tiendas Ganadoras, Enfoque inyecta `FileService` para leer las
+cargas y generar reportes; no implementa otro lector de CSV o Excel.
 
 ### Conexión a PostgreSQL
 
