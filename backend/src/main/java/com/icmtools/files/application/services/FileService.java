@@ -68,7 +68,7 @@ public class FileService {
             return Map.of("d", false, "m", "Intento de Path Traversal bloqueado.");
         }
 
-        Path file = findFile(directory, extension, uploadOwner(module, null));
+        Path file = findFile(directory, extension);
         if (file == null) {
             return Map.of("d", false,
                     "m", "No se pudo cargar el documento porque no existe en la carpeta del servidor, vuelva a intentar la carga.");
@@ -309,7 +309,6 @@ public class FileService {
 
     public Object[][] getExcelArray(String module, String extension,
                                     String userEmail, boolean allowDuplicateEntries) throws IOException {
-        userEmail = uploadOwner(module, userEmail);
         if (userEmail != null && userEmail.isBlank()) {
             throw new IllegalArgumentException("El correo del usuario no puede estar vacio");
         }
@@ -320,7 +319,7 @@ public class FileService {
         }
 
         Path directory = resolveInsideUploadRoot(uploadRoot.resolve(safeModule));
-        if (directory == null || !Files.isDirectory(directory)) {
+        if (directory == null) {
             return null;
         }
 
@@ -551,18 +550,19 @@ public class FileService {
         return unique.values().toArray(Object[][]::new);
     }
 
-    private String uploadOwner(String module, String userEmail) {
-        if (userEmail != null || !("Enfoque".equalsIgnoreCase(module) || "TiendasGanadoras".equalsIgnoreCase(module))) {
-            return userEmail;
-        }
-        String email = sessionEmail();
-        if (blank(email) || !email.equals(fileClass.getSafeFileName(email)) || email.contains("/") || email.contains("\\")) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Se requiere un usuario de sesion con correo valido");
-        }
-        return email;
+    private Path findFile(Path directory, String extension) throws IOException {
+        return findFile(directory, extension, null);
     }
 
     private Path findFile(Path directory, String extension, String userEmail) throws IOException {
+        String module = directory.getFileName().toString();
+        if (userEmail == null && ("Enfoque".equalsIgnoreCase(module) || "TiendasGanadoras".equalsIgnoreCase(module))) {
+            userEmail = sessionEmail();
+            if (blank(userEmail) || !userEmail.equals(fileClass.getSafeFileName(userEmail))
+                    || userEmail.contains("/") || userEmail.contains("\\")) {
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Se requiere un usuario de sesion con correo valido");
+            }
+        }
         if (!Files.isDirectory(directory)) {
             return null;
         }

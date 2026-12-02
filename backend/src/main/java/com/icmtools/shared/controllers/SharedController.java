@@ -20,6 +20,7 @@ import jakarta.servlet.http.HttpSession;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 @RestController("societiesAndDivisionsController")
 @RequestMapping("/shared")
@@ -47,7 +48,14 @@ public class SharedController {
             HttpServletRequest request) {
 
         if (email == null && model == null) {
-            User user = usuarioSesion(request);
+            HttpSession session = request.getSession(false);
+            Object sessionUser = session == null ? null : session.getAttribute("User");
+            if (!(sessionUser instanceof User user)
+                    || user.getEmail() == null || user.getEmail().isBlank()
+                    || user.getModel() == null || user.getModel().isBlank()) {
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
+                        "Se requiere un usuario de sesion con correo y modelo");
+            }
             email = user.getEmail();
             model = "DEBUG".equalsIgnoreCase(user.getModel()) ? "femcoepdev" : user.getModel();
         }
@@ -70,17 +78,24 @@ public class SharedController {
     }
 
     @GetMapping("/personneldivisions")
-    public ResponseEntity<List<PersonalDivisionDto>> getPersonnelDivisions(
+    public ResponseEntity<?> getPersonnelDivisions(
             @RequestParam(required = false) String email,
             @RequestParam(required = false) String model,
-            @RequestParam String society, HttpServletRequest request) {
+            @RequestParam(required = false) String society,
+            @RequestParam(name = "Society", required = false) String catalogSociety, HttpServletRequest request) {
 
+        if (catalogSociety != null) {
+            if (society != null || email != null || model != null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Society requiere el usuario de sesion");
+            }
+            society = catalogSociety;
+        }
         if (email == null && model == null) {
             User user = usuarioSesion(request);
             email = user.getEmail().toLowerCase(Locale.ROOT);
             model = "DEBUG".equalsIgnoreCase(user.getModel()) ? "femcoepdev" : user.getModel();
         }
-        if (email == null || model == null || email.isBlank() || model.isBlank() || society.isBlank()) {
+        if (email == null || model == null || society == null || email.isBlank() || model.isBlank() || society.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Se requieren email, model y society");
         }
 
@@ -90,6 +105,10 @@ public class SharedController {
                 society
         );
 
+        if (catalogSociety != null) {
+            return ResponseEntity.ok(Map.of("l", result.stream().map(d -> Map.of(
+                    "PersonnelDivisionValue", d.personalDivision(), "PersonnelDivisionName", d.description())).toList()));
+        }
         return ResponseEntity.ok(result);
     }
 

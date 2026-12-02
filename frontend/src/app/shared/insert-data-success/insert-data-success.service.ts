@@ -1,5 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import type { Observable } from 'rxjs';
 import { FileDownloadService } from '../file-download/file-download.service';
 import { FormStatusService } from '../form-status/form-status.service';
 import { InsertDataErrorService } from '../insert-data-error/insert-data-error.service';
@@ -8,7 +9,7 @@ import { SharedService } from '../shared.service';
 
 export interface InsertDataSuccessOptions {
   logPage: string;
-  apiUploadData: string;
+  uploadData: () => Observable<ImportResponse>;
   activateSuccess?: () => void | Promise<unknown>;
   activateTable?: () => void | Promise<unknown>;
 }
@@ -72,7 +73,7 @@ export class InsertDataSuccessService {
           this.formStatus.setLoadingBar('Realizando carga parcial...', 90);
           let partial: ImportResponse;
           try {
-            partial = await firstValueFrom(this.shared.insertData(options.apiUploadData));
+            partial = await firstValueFrom(options.uploadData());
           } catch (error: unknown) {
             this.insertError.idOnError();
             throw error;
