@@ -11,6 +11,7 @@ import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.context.request.RequestAttributes;
@@ -21,6 +22,7 @@ import jakarta.servlet.http.HttpSession;
 
 import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -94,7 +96,7 @@ public class FileService {
         }
 
         Object[][] excelArray = getExcelArray(request.fileType(), request.extension(),
-                null, request.allowDuplicateEntries());
+                null, Boolean.TRUE.equals(request.allowDuplicateEntries()));
         if (excelArray == null || excelArray.length == 0) {
             return validationError("<tr><td>Archivo vacío</td><td>El archivo está vacío.</td></tr>");
         }
@@ -168,6 +170,36 @@ public class FileService {
         return Map.of("d", deleted);
     }
 
+    /**
+     * Elimina exclusivamente el archivo del usuario en el modulo y extension indicados.
+     * @param request modulo y extension
+     * @param userEmail correo de la sesion
+     * @return resultado booleano de la eliminacion
+     * @throws IOException si falla el acceso o la eliminacion
+     */
+    public Map<String, Object> deleteUploaded(CheckFileRequest request, String userEmail) throws IOException {
+        if (request == null || blank(userEmail)) {
+            return Map.of("d", false);
+        }
+        String module = sanitizeModule(request.fileType());
+        String extension = sanitizeExtension(request.extension());
+        if (module == null || extension == null || !userEmail.equals(fileClass.getSafeFileName(userEmail))
+                || userEmail.equals(".") || userEmail.equals("..") || userEmail.contains("/")
+                || userEmail.contains("\\")) {
+            return Map.of("d", false);
+        }
+
+        Path directory = uploadRoot.resolve(module);
+        if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)) {
+            return Map.of("d", false);
+        }
+        Path file = directory.resolve(userEmail + extension);
+        if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
+            return Map.of("d", false);
+        }
+        return Map.of("d", Files.deleteIfExists(file));
+    }
+
     public Map<String, Object> deleteAll(DeleteFileRequest request) throws IOException {
         if (request == null || blank(request.filePath())) {
             return Map.of("d", false);
@@ -207,8 +239,77 @@ public class FileService {
         }
     }
 
+    /**
+     * Genera un XLSX de reporte dentro de la carpeta de archivos del modulo.
+     * Los valores se escriben como texto para conservar los identificadores y su precision.
+     *
+     * @param rows filas que comparten los mismos nombres de columnas
+     * @param module nombre del modulo propietario del reporte
+     * @return ruta del archivo generado con un nombre unico
+     * @throws IllegalArgumentException si el modulo o las filas no son validos
+     * @throws IOException si no se puede generar el archivo
+     */
+    public String buildXlsx(List<Map<String, Object>> rows, String module) throws IOException {
+        String safeModule = sanitizeModule(module);
+        if (safeModule == null || rows == null || rows.isEmpty() || rows.get(0) == null
+                || rows.get(0).isEmpty()) {
+            throw new IllegalArgumentException("Se requieren un modulo y filas con columnas validas");
+        }
+        List<String> columns = List.copyOf(rows.get(0).keySet());
+        for (Map<String, Object> row : rows) {
+            if (row == null || !row.keySet().equals(rows.get(0).keySet())) {
+                throw new IllegalArgumentException("Las filas deben contener las mismas columnas");
+            }
+        }
+        try (Workbook workbook = new XSSFWorkbook()) {
+            Sheet sheet = workbook.createSheet("Reporte");
+            Row header = sheet.createRow(0);
+            for (int column = 0; column < columns.size(); column++) {
+                header.createCell(column).setCellValue(columns.get(column));
+            }
+            for (int index = 0; index < rows.size(); index++) {
+                Row excelRow = sheet.createRow(index + 1);
+                for (int column = 0; column < columns.size(); column++) {
+                    Object value = rows.get(index).get(columns.get(column));
+                    if (value != null) {
+                        excelRow.createCell(column).setCellValue(value.toString());
+                    }
+                }
+            }
+            Files.createDirectories(uploadRoot);
+            Path root = uploadRoot.toRealPath();
+            Path moduleDirectory = root.resolve(safeModule);
+            Files.createDirectories(moduleDirectory);
+            moduleDirectory = moduleDirectory.toRealPath();
+            if (!moduleDirectory.startsWith(root)) {
+                throw new IOException("El directorio del modulo esta fuera de la carpeta de archivos");
+            }
+            Path directory = moduleDirectory.resolve("Reportes");
+            Files.createDirectories(directory);
+            directory = directory.toRealPath();
+            if (!directory.startsWith(moduleDirectory)) {
+                throw new IOException("El directorio del reporte esta fuera de la carpeta de archivos");
+            }
+            Path report = Files.createTempFile(directory, "Reporte-" + safeModule + "-", ".xlsx");
+            try (OutputStream output = Files.newOutputStream(report)) {
+                workbook.write(output);
+            } catch (IOException | RuntimeException error) {
+                try {
+                    Files.deleteIfExists(report);
+                } catch (IOException cleanupError) {
+                    error.addSuppressed(cleanupError);
+                }
+                throw error;
+            }
+            return report.toString();
+        }
+    }
+
     public Object[][] getExcelArray(String module, String extension,
                                     String userEmail, boolean allowDuplicateEntries) throws IOException {
+        if (userEmail != null && userEmail.isBlank()) {
+            throw new IllegalArgumentException("El correo del usuario no puede estar vacio");
+        }
         String safeModule = sanitizeModule(module);
         String safeExtension = sanitizeExtension(extension);
         if (safeModule == null || safeExtension == null) {
@@ -465,6 +566,9 @@ public class FileService {
                     return emailFile;
                 }
             } catch (IllegalArgumentException ignored) {
+            }
+            if (userEmail != null) {
+                return null;
             }
         }
 

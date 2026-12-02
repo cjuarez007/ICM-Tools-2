@@ -1,6 +1,7 @@
+@if (accesoPermitido) {
 <section class="upload-panel" aria-labelledby="upload-panel-title">
   <header class="upload-panel__header">
-    <h1 id="upload-panel-title">Seleccione archivo a cargar (Opcional)</h1>
+    <h1 id="upload-panel-title">Seleccione archivo a cargar</h1>
   </header>
 
   <form class="upload-panel__body" [formGroup]="formulario" novalidate>
@@ -20,19 +21,36 @@
       <div class="form-row">
         <label for="sociedad">{{ etiquetaSociedad }}</label>
         <select id="sociedad" class="form-select" formControlName="sociedad">
-          <option [ngValue]="null">Seleccione</option>
-          @for (sociedad of sociedades; track sociedad.value) {
-            <option [ngValue]="sociedad.value">{{ sociedad.label }}</option>
+          @if (soloTodas) {
+            <option [ngValue]="-1">(!)TODAS</option>
+          } @else {
+            @if (sociedadesCargando) {
+              <option [ngValue]="null">Cargando...</option>
+            } @else if (errorSociedades) {
+              <option [ngValue]="null">Error al cargar</option>
+            } @else {
+              <option [ngValue]="null">Seleccione</option>
+              @for (sociedad of sociedades ?? sociedadesCargadas; track sociedad.value) {
+                <option [ngValue]="sociedad.value">{{ sociedad.label }}</option>
+              }
+            }
           }
         </select>
+        @if (errorSociedades) {
+          <p role="alert">{{ errorSociedades }}</p>
+        }
       </div>
 
       <div class="form-row">
         <label for="division-personal">{{ etiquetaDivision }}</label>
         <select id="division-personal" class="form-select" formControlName="division">
-          <option [ngValue]="null">Seleccione</option>
-          @for (division of divisiones; track division.value) {
-            <option [ngValue]="division.value">{{ division.label }}</option>
+          @if (soloTodas) {
+            <option [ngValue]="-1">(!)TODAS</option>
+          } @else {
+            <option [ngValue]="null">Seleccione</option>
+            @for (division of divisiones; track division.value) {
+              <option [ngValue]="division.value">{{ division.label }}</option>
+            }
           }
         </select>
       </div>
@@ -41,9 +59,11 @@
     <div class="upload-panel__right">
       <label for="archivo-tienda">{{ etiquetaArchivo }}</label>
       <input
+        #archivoInput
         id="archivo-tienda"
         class="file-input"
         type="file"
+        [disabled]="cargandoArchivo || procesando"
         accept=".csv,.xlsx"
         (change)="onArchivoSeleccionado($event)"
       />
@@ -64,18 +84,74 @@
   </form>
 
   <footer class="upload-panel__footer">
-    <button type="button" class="action-button download-button" (click)="descargarPlantilla()">
+    <div class="upload-panel__progress">
+      @if (mostrarProgreso) {
+        <app-loading-bar></app-loading-bar>
+      }
+    </div>
+    <button type="button" class="action-button download-button" [disabled]="procesando" (click)="descargarPlantilla()">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 3v12m0 0 5-5m-5 5-5-5M5 20h14"></path>
       </svg>
       <span>Descargar Plantilla</span>
     </button>
 
-    <button type="button" class="action-button import-button" (click)="iniciarImportacion()">
+    <button type="button" class="action-button import-button" [disabled]="cargandoArchivo || procesando || importacionDeshabilitada || formulario.controls.archivo.invalid" (click)="iniciarImportacion()">
       <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 16V4m0 0 5 5m-5-5-5 5M5 20h14"></path>
+        @if (archivoValido) {
+          <path d="M8 5v14l11-7z"></path>
+        } @else {
+          <path d="M12 16V4m0 0 5 5m-5-5-5 5M5 20h14"></path>
+        }
       </svg>
-      <span>Iniciar Importación</span>
+      <span>{{ etiquetaImportacion }}</span>
     </button>
   </footer>
 </section>
+@if (estadoResultado === 'processing') {
+  <p class="aviso-procesamiento" role="status">
+    <svg class="aviso-procesamiento__icono" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 2 1 21h22L12 2zm-1 6h2v6h-2V8zm0 8h2v2h-2v-2z"></path>
+    </svg>
+    <span><strong>¡Importante!</strong> Espere por favor, no actualice la página...</span>
+  </p>
+}
+@if (estadoResultado === 'error') {
+  <section class="resultado-carga resultado-carga--error" aria-label="Errores de importación" role="alert">
+    <header class="resultado-carga__header">
+      <h2>Detalle de problemas</h2>
+      <span class="resultado-carga__badge"><span aria-hidden="true">!</span> Problema</span>
+    </header>
+    <div class="resultado-carga__contenido">
+      <div [innerHTML]="mensajeError"></div>
+      @if (detalleError) {
+        <p>{{ detalleError }}</p>
+      }
+    </div>
+  </section>
+}
+@if (estadoResultado === 'success') {
+  <section class="resultado-carga" aria-label="Resultado de importación" role="status">
+    <header class="resultado-carga__header">
+      <h2>Confirmación de Carga Exitosa de {{ nombreCarga }}</h2>
+      <span class="resultado-carga__badge"><span aria-hidden="true">✓</span> Listo</span>
+    </header>
+    <div class="resultado-carga__contenido" [innerHTML]="mensajeResultado"></div>
+  </section>
+}
+@if (estadoResultado === 'partial') {
+  <section class="resultado-carga resultado-carga--parcial" aria-label="Resultado parcial de importación" role="status">
+    <header class="resultado-carga__header">
+      <h2>Confirmación de carga parcial de {{ nombreCarga }}</h2>
+      <span class="resultado-carga__badge"><span class="resultado-carga__advertencia-icono" aria-hidden="true">!</span> Advertencia</span>
+    </header>
+    <div class="resultado-carga__contenido" [innerHTML]="mensajeResultado"></div>
+  </section>
+}
+@if (mensajeCarga) {
+  <p role="status">{{ mensajeCarga }}</p>
+}
+}
+@if (mensajeAcceso) {
+  <p role="status">{{ mensajeAcceso }}</p>
+}

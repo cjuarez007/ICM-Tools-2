@@ -37,6 +37,7 @@ import { PanelCarga } from './components/panel-carga/panel-carga';
 import { PanelDobleCarga } from './components/panel-doble-carga/panel-doble-carga';
 import { Encabezado } from './components/encabezado/encabezado';
 import { Menu } from './components/menu/menu';
+import { LoadingBar } from '../shared/loading-bar/loading-bar';
 
 @NgModule({
   declarations: [
@@ -80,6 +81,7 @@ import { Menu } from './components/menu/menu';
     MatMenuModule,
     MatToolbarModule,
     MatSidenavModule,
+    LoadingBar,
   ],
 })
 export class MainModule {}
