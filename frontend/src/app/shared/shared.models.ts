@@ -91,7 +91,7 @@ export interface ImportResult {
   isPartial: boolean;
   requiresReview: boolean;
   message?: string;
-  file?: string | null;
+  file?: string;
 }
 
 export interface ImportFormState {
