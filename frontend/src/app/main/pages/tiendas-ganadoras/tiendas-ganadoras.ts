@@ -194,7 +194,7 @@ export class TiendasGanadoras implements OnInit {
     try {
       await this.insertSuccess.insertDataOnSuccess(response, {
         logPage: 'Tiendas Ganadoras',
-        uploadData: () => this.tiendasGanadoras.uploadData(),
+        apiUploadData: '/api/tiendasganadoras/uploaddata',
         activateSuccess: () => this.activateTable('success'),
         activateTable: () => this.activateTable('error'),
       });

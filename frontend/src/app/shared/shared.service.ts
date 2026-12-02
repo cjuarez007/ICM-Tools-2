@@ -39,7 +39,7 @@ export class SharedService {
     return this.http.get<ImportResponse>('/api/shared/successmessage', { params });
   }
 
-  loadSocieties(): Observable<(CatalogOption & { value: string; text: string; label: string })[]> {
+  loadSocieties(): Observable<CatalogOption[]> {
     return this.http.get<{ IDSociety: string; Description: string }[]>('/api/shared/societies').pipe(
       map((societies) => societies.map((society) => ({
         value: society.IDSociety,
@@ -206,7 +206,7 @@ loadPeriods(model: string, limit?: number): Observable<PeriodResponse[]> {
         isPartial: false,
         requiresReview: false,
         message: response.r,
-        file: response.f,
+        file: response.f ?? undefined,
       };
     }
 
@@ -217,7 +217,7 @@ loadPeriods(model: string, limit?: number): Observable<PeriodResponse[]> {
       isPartial: code === 2,
       requiresReview: code === 5,
       message: response.r,
-      file: response.f,
+      file: response.f ?? undefined,
     };
   }
 }

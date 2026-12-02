@@ -10,7 +10,6 @@ import java.util.List;
 
 import com.icmtools.backend.appcode.User;
 import com.icmtools.shared.controllers.SharedController;
-import com.icmtools.shared.periods.application.services.PeriodService;
 import com.icmtools.shared.personaldivisions.application.services.PersonalDivisionService;
 import com.icmtools.shared.sociedades.application.dto.SociedadDto;
 import com.icmtools.shared.sociedades.application.services.SociedadService;
@@ -23,8 +22,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 class SharedSocietiesControllerTest {
     private final SociedadService societies = Mockito.mock(SociedadService.class);
     private final MockMvc mvc = MockMvcBuilders.standaloneSetup(
-            new SharedController(societies, Mockito.mock(PersonalDivisionService.class),
-                    Mockito.mock(PeriodService.class))).build();
+            new SharedController(societies, Mockito.mock(PersonalDivisionService.class))).build();
 
     @Test
     void loadsSocietiesUsingSessionAndSerializesCatalog() throws Exception {
