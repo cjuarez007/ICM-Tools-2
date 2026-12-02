@@ -6,16 +6,18 @@ import { map, of, switchMap } from 'rxjs';
 import { SharedService } from '../../../shared/shared.service';
 import type { ImportResponse } from '../../../shared/shared.models';
 import { PanelCargaOption } from '../../components/panel-carga/panel-carga';
+import { EnfoqueService } from './enfoque.service';
 
 @Component({
   selector: 'app-enfoque',
   standalone: false,
-  providers: [SharedService],
+  providers: [SharedService, EnfoqueService],
   styleUrl: './enfoque.css',
   templateUrl: './enfoque.html',
 })
 export class Enfoque {
   private readonly shared = inject(SharedService);
+  private readonly enfoque = inject(EnfoqueService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly cargando = signal(false);
@@ -146,11 +148,11 @@ export class Enfoque {
             return of({ tipo: 'validacion' as const, respuesta });
           }
           this.setLoadingBar('Preparando importación...', 70);
-          return this.shared.getEnfoqueCsrfToken().pipe(
+          return this.enfoque.getCsrfToken().pipe(
             switchMap(({ token }) => {
               this.setLoadingBar('Importando a la base de datos...', 85);
               importacionEnviada = true;
-              return this.shared.importarEnfoque(importRequest, token);
+              return this.enfoque.importar(importRequest, token);
             }),
             map((resultado) => ({ tipo: 'importacion' as const, respuesta: resultado })),
           );

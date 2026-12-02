@@ -56,22 +56,9 @@ public class IcmToolsProperties {
     }
 
     public static class Mail {
-        private boolean enabled;
-        private String from = "icmtools@localhost";
         /** Destinatario adicional que siempre recibe el correo de confirmacion. */
         private String to = "";
-        private String subject = "ICM Tools";
-        private String body = "";
-
-        public boolean isEnabled() { return enabled; }
-        public void setEnabled(boolean enabled) { this.enabled = enabled; }
-        public String getFrom() { return from; }
-        public void setFrom(String from) { this.from = from; }
         public String getTo() { return to; }
         public void setTo(String to) { this.to = to; }
-        public String getSubject() { return subject; }
-        public void setSubject(String subject) { this.subject = subject; }
-        public String getBody() { return body; }
-        public void setBody(String body) { this.body = body; }
     }
 }

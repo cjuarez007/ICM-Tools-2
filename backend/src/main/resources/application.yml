@@ -17,10 +17,6 @@ spring:
     driver-class-name: org.h2.Driver
     username: sa
     password: ""
-  jpa:
-    hibernate:
-      ddl-auto: update
-    open-in-view: false
   servlet:
     multipart:
       max-file-size: 100MB
@@ -166,12 +162,8 @@ icmtools:
     model: femcoepdev
   # Correo de confirmacion provisional (la pantalla Enfoque ya usa PlantillaCorreo 12)
   mail:
-    enabled: false
-    from: icmtools@localhost
     # Destinatario adicional que siempre recibe el correo de confirmacion
     to: dsuazo@exsoinf.com
-    subject: ICM Tools - Importacion de Enfoque
-    body: Se adjunta el resultado de la importacion de Enfoque.
   # Mensajes por pantalla y clave (mismos del legado; {0}=total, {1}=invalidos)
   messages:
     enfoque:

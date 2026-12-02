@@ -138,6 +138,36 @@ ofrece algunas operaciones relacionadas:
 - `insertData(apiUrl)` envía un cuerpo vacío; todavía no permite enviar
   `FileType` y `Extension`.
 
+#### Patrón para llamadas a APIs específicas de una pantalla
+
+Las llamadas a endpoints propios de una funcionalidad deben vivir en un
+servicio de esa pantalla, no directamente en su componente. Por ejemplo,
+`TiendasGanadorasService`
+(`frontend/src/app/main/pages/tiendas-ganadoras/tiendas-ganadoras.service.ts`)
+encapsula los endpoints de acceso, carga de archivo e importación de Tiendas
+Ganadoras.
+
+- Inyecta `HttpClient` en el servicio y expón métodos con nombres de operación
+  (`checkAccess`, `uploadFile`, `insertData`, `uploadData`) que devuelvan
+  `Observable` con tipos de respuesta explícitos.
+- Mantén en el servicio las rutas HTTP, los métodos y la construcción de
+  cuerpos propios del endpoint, como `FormData`.
+- Define el prefijo común de los endpoints una sola vez como una propiedad
+  `private readonly baseUrl`. En Tiendas Ganadoras su valor es
+  `'/api/tiendasganadoras'`; cada método agrega la ruta de su operación, por
+  ejemplo, `` `${this.baseUrl}/access` ``.
+- Declara el servicio en los `providers` del componente de pantalla para
+  mantener la dependencia acotada a esa funcionalidad.
+- Deja en el componente la coordinación del flujo y la presentación: estados
+  de carga, mensajes, navegación y reacción a respuestas o errores.
+- Para operaciones compartidas entre pantallas, reutiliza los servicios
+  compartidos existentes; no dupliques sus endpoints en el servicio de página.
+- Si un servicio compartido necesita iniciar una operación específica de la
+  página, pásale un callback tipado. Por ejemplo,
+  `InsertDataSuccessService` recibe `uploadData` en sus opciones para ejecutar
+  la carga parcial a través de `TiendasGanadorasService`, sin conocer la ruta
+  de ese endpoint.
+
 `LoadingBar` (`frontend/src/app/shared/loading-bar/loading-bar.ts`) reemplaza
 `setLoadingBar`: llama `setLoadingBar(status, loadingValue)` en la instancia
 del componente para mostrar el texto, el ancho y el porcentaje accesible. El
@@ -224,7 +254,7 @@ paneles de éxito o carga parcial; los errores se publican en
 `formStatus.errorMessage()`. Los callbacks opcionales `activateSuccess` y
 `activateTable` deben esperar a que Angular renderice el panel correspondiente
 antes de localizar su tabla, y devolver una promesa si la activación es
-asíncrona. `options` incluye `logPage` y `apiUploadData`.
+asíncrona. `options` incluye `logPage` y el callback `uploadData`.
 `insertDataOnSuccess(response, options)` implementa el delegador
 `InsertData_OnSuccess` para un archivo y devuelve la promesa de `idOnSuccess`,
 incluidos sus posibles errores.
@@ -342,6 +372,11 @@ importación; el resultado puede ser completo, parcial o sin registros importado
 Para importar se requiere una sesión autenticada o el usuario de desarrollo
 configurado. Si se configura `icmtools.icm`, la importación también vacía y
 recarga los catálogos de Enfoque en PostgreSQL.
+
+`enfoque.service.ts` encapsula la obtención del token CSRF y la importación.
+La subida y validación de archivos siguen siendo compartidas. En Java, los
+contratos están en `com.icmtools.enfoque.dto` y el controlador y la lógica
+de importación en `com.icmtools.enfoque.services`.
 
 ### Conexión a PostgreSQL
 
@@ -470,11 +505,13 @@ En Tiendas Ganadoras, `insertdata` devuelve la ruta del reporte en `f` cuando
 corresponde, y carga y envía la información por SFTP cuando la validación es
 completa. El frontend de esa pantalla integra este flujo de importación.
 
-Por defecto, la carpeta se encuentra en `./data/UploadedFiles`, relativa al
+Por defecto, la carpeta se encuentra en `./UploadedFiles`, relativa al
 directorio de trabajo desde el que se inicia el backend. Por ejemplo:
 
-- Si se inicia desde la raíz del repositorio: `<repositorio>/data/UploadedFiles`.
-- Si se inicia desde `backend`: `<repositorio>/backend/data/UploadedFiles`.
+- Si se inicia desde la raíz del repositorio: `<repositorio>/UploadedFiles`.
+- Si se inicia desde `backend`: `<repositorio>/backend/UploadedFiles`.
+
+Git ignora ambas carpetas y los archivos locales de H2; no se incluyen en el commit.
 
 Los archivos CSV temporales de `Log` se guardan en esa carpeta y los archivos
 de Tiendas Ganadoras en su subcarpeta `TiendasGanadoras`. Las carpetas se crean

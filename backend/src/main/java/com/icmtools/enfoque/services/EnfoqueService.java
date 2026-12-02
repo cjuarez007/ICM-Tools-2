@@ -1,4 +1,4 @@
-package com.icmtools.backend.services;
+package com.icmtools.enfoque.services;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -16,10 +16,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.icmtools.backend.config.PostgresConnectionFactory;
+import com.icmtools.enfoque.dto.RegistroEnfoque;
 
 /**
  * Logica de Enfoque: importa los catalogos del modelo ICM (BulkInserts del
@@ -77,13 +77,6 @@ public class EnfoqueService {
                 tiendas.stream()
                         .map(row -> new Object[] { row.get("IDStore"), row.get("IDSociety"), row.get("IDPersonalDivision") })
                         .toList());
-    }
-
-    /** Registro de Enfoque serializado con los mismos nombres que el legado. */
-    public record RegistroEnfoque(
-            @JsonProperty("IDStore") String idStore,
-            @JsonProperty("Date") String date,
-            @JsonProperty("Value") String value) {
     }
 
     /**

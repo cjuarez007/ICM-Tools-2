@@ -1,4 +1,4 @@
-package com.icmtools.backend.controllers;
+package com.icmtools.enfoque.services;
 
 import java.nio.file.Path;
 import java.time.LocalDateTime;
@@ -26,9 +26,9 @@ import com.icmtools.backend.appcode.User;
 import com.icmtools.backend.config.IcmToolsProperties;
 import com.icmtools.backend.customservice.EnvioPGPClass;
 import com.icmtools.backend.security.CsrfTokenValidator;
-import com.icmtools.backend.services.EnfoqueService;
 import com.icmtools.backend.services.MessageService;
 import com.icmtools.backend.services.SanitizationService;
+import com.icmtools.enfoque.dto.EnfoqueInsertDataRequest;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -76,13 +76,6 @@ public class EnfoqueController {
         this.fileFunctions = new FileControllerFunctions(Path.of(uploadedFilesDirectory));
     }
 
-    public record ConfirmExceptionsRequest(
-            String FileType,
-            String Extension,
-            String Society,
-            String PersonnelDivision
-    ) {}
-
     @GetMapping("/csrf")
     public ResponseEntity<Map<String, String>> csrf(HttpServletRequest request, HttpServletResponse response,
                                                      HttpSession session) {
@@ -96,7 +89,7 @@ public class EnfoqueController {
     }
 
     @PostMapping("/insertar")
-    public ResponseEntity<?> insertar(@RequestBody ConfirmExceptionsRequest request,
+    public ResponseEntity<?> insertar(@RequestBody EnfoqueInsertDataRequest request,
                                       HttpServletRequest httpRequest,
                                       HttpSession session) {
         User user = currentUser(session);

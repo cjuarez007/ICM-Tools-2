@@ -47,7 +47,7 @@ describe('InsertDataSuccessService', () => {
     status.setProgressTarget(progress);
     options = {
       logPage: 'Tiendas Ganadoras',
-      apiUploadData: '/api/tiendasganadoras/uploaddata',
+      uploadData: () => shared.insertData('/api/tiendasganadoras/uploaddata'),
       activateSuccess: vi.fn(),
       activateTable: vi.fn(),
     };
@@ -129,7 +129,7 @@ describe('InsertDataSuccessService', () => {
     expect(progress.setLoadingBar).toHaveBeenCalledWith('¡Proceso Incompleto!', 90);
     expect(download.downloadAndDeleteFile).toHaveBeenCalledWith('reporte.xlsx');
     expect(alert).toHaveBeenCalledOnce();
-    http.expectNone(options.apiUploadData);
+    http.expectNone('/api/tiendasganadoras/uploaddata');
   });
 
   it('renders the confirmation page name as text instead of HTML', async () => {
@@ -161,7 +161,7 @@ describe('InsertDataSuccessService', () => {
     const operation = service.idOnSuccess({ d: 5, r: 'Incompleto', f: 'reporte.xlsx' }, options);
     await vi.waitFor(() => expect(status.status()).toBe('processing'));
     expect(progress.setLoadingBar).toHaveBeenCalledWith('Realizando carga parcial...', 90);
-    const request = http.expectOne(options.apiUploadData);
+    const request = http.expectOne('/api/tiendasganadoras/uploaddata');
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({});
     request.flush({ d: 2, r: 'Carga parcial' });
@@ -176,7 +176,7 @@ describe('InsertDataSuccessService', () => {
     const operation = service.idOnSuccess({ d: 5, f: 'reporte.xlsx' }, options);
     const rejected = expect(operation).rejects.toMatchObject({ status: 500 });
     await vi.waitFor(() => expect(status.status()).toBe('processing'));
-    http.expectOne(options.apiUploadData).flush({}, { status: 500, statusText: 'Error' });
+    http.expectOne('/api/tiendasganadoras/uploaddata').flush({}, { status: 500, statusText: 'Error' });
     await rejected;
     expect(status.status()).toBe('error');
     expect(status.errorMessage()).toBe('Error de comunicación (insert).');
@@ -189,6 +189,6 @@ describe('InsertDataSuccessService', () => {
     await expect(service.idOnSuccess({ d: 5, f: 'reporte.xlsx' }, options))
       .rejects.toThrow('Descarga fallida');
     expect(alert).not.toHaveBeenCalled();
-    http.expectNone(options.apiUploadData);
+    http.expectNone('/api/tiendasganadoras/uploaddata');
   });
 });

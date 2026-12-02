@@ -1,4 +1,4 @@
-package com.icmtools.backend.controllers;
+package com.icmtools.enfoque.services;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -25,7 +25,6 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import com.icmtools.backend.appcode.Log;
 import com.icmtools.backend.config.IcmToolsProperties;
 import com.icmtools.backend.security.CsrfTokenValidator;
-import com.icmtools.backend.services.EnfoqueService;
 import com.icmtools.backend.services.MessageService;
 import com.icmtools.backend.services.SanitizationService;
 
