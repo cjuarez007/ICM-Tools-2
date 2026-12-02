@@ -4,8 +4,8 @@ export interface CatalogOption {
   Text?: string;
 
   // Angular normalized response
-  value: string | number;
-  text: string;
+  value?: string | number;
+  text?: string;
   label?: string;
 }
 
@@ -91,7 +91,7 @@ export interface ImportResult {
   isPartial: boolean;
   requiresReview: boolean;
   message?: string;
-  file?: string;
+  file?: string | null;
 }
 
 export interface ImportFormState {
