@@ -154,9 +154,3 @@ icmtools:
   mail:
     # Destinatario adicional que siempre recibe el correo de confirmacion
     to: dsuazo@exsoinf.com
-  # Mensajes por pantalla y clave (mismos del legado; {0}=total, {1}=invalidos)
-  messages:
-    enfoque:
-      sinimportacion: "No se encontraron registros por importar. Total: {0}. Invalidos: {1}."
-      cargaparcial: "Se realizo una carga parcial. Total: {0}. Invalidos: {1}."
-      cargacompleta: "Se realizo una carga exitosa. Total: {0}."

@@ -5,30 +5,15 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.hamcrest.Matchers.containsString;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class SharedControllerTest {
 
     private final SharedController controller = new SharedController();
-
-    @Test
-    void servesSuccessMessageAtTheSharedUrl() throws Exception {
-        MockMvcBuilders.standaloneSetup(controller).build()
-                .perform(get("/shared/successmessage").param("pantalla", "Enfoque").param("cantidadTotal", "3"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.d").value(1))
-                .andExpect(jsonPath("$.r").value(containsString("Carga de Enfoque")))
-                .andExpect(jsonPath("$.r").value(containsString("Enviados: 3, Insertados: 3.")));
-    }
 
     @ParameterizedTest
     @CsvSource({

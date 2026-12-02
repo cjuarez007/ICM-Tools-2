@@ -6,7 +6,7 @@ Repositorio monorepo preparado para contener el frontend Angular y el backend.
 
 ```text
 frontend/   Aplicación Angular
-backend/    Backend REST
+backend/    Backend REST (pendiente de crear)
 share.txt   Referencia original de shared.js
 ```
 
@@ -346,40 +346,30 @@ corresponde al flujo que invoca el servicio.
 
 ### Ejecutar desde Visual Studio Code
 
-1.  Abrir la raíz del repositorio en VS Code y presionar **Ctrl + Shift + D**.
-2.  Elegir `BackendIcmtools - DEV`, `BackendIcmtools - QA` o `BackendIcmtools - PRD`.
-3.  Presionar **F5** para iniciar Spring Boot. Iniciar Angular por separado
-    desde `frontend` con `npm start`.
+1.  Presionar **Ctrl + Shift + D** para abrir la vista **Run and
+    Debug**.
+2.  En el selector de configuraciones, elegir el ambiente que se desea
+    ejecutar:
+    -   `BackendIcmtools-DEV`
+    -   `BackendIcmtools-QA`
+    -   `BackendIcmtools-PRD`
+3.  Presionar **F5** o seleccionar **Start Debugging**.
 
 La configuración seleccionada activa el perfil Spring correspondiente
 (`dev`, `qa` o `prd`).
 
 
-El proxy del frontend dirige `/api/*` al backend.
-Usa estas rutas relativas desde Angular; no se habilita CORS para llamar al
-puerto del backend directamente desde otro origen.
+Los endpoints consumidos por el frontend deben implementarse en el backend bajo `/api/shared/*` y `/api/files/*`.
 
-Los archivos de carga se guardan por defecto en `backend/data/UploadedFiles` al
-ejecutar el backend desde su directorio. La propiedad `app.uploaded-files-dir`
-permite cambiar ese directorio tanto para los archivos como para Enfoque.
-En Enfoque, después de validar el archivo se inicia automáticamente la
-importación; el resultado puede ser completo, parcial o sin registros importados.
-La carga, validación e importación usan el archivo del usuario de sesión,
-igual que Tiendas Ganadoras. Si se configura `icmtools.icm`, la importación también vacía y
-recarga los catálogos de Enfoque en PostgreSQL.
+### Carga de Enfoque
 
-`enfoque.service.ts` encapsula la obtención del token CSRF y la importación.
-La subida y validación de archivos siguen siendo compartidas. En Java, los
-contratos están en `com.icmtools.enfoque.dto`, el controlador en
-`com.icmtools.enfoque.application.service` y la lógica de importación en `com.icmtools.enfoque.services`.
-Al igual que Tiendas Ganadoras, Enfoque inyecta `FileService` para leer las
-cargas y generar reportes; no implementa otro lector de CSV o Excel.
-El endpoint compartido `GET /api/shared/successmessage` reutiliza el generador de
-mensajes de Tiendas Ganadoras y devuelve `d` (estado) y `r` (tabla HTML).
-`PanelCarga` carga sociedades y divisiones para Enfoque; el backend atiende
-ambos formatos de respuesta de divisiones desde `PersonalDivisionService`.
-La pantalla reutiliza `FileDownloadService` y `SuccessTableService` para
-descargar y presentar los resultados.
+Con una sesión iniciada, Enfoque acepta CSV y XLSX de hasta 100 MB con las
+columnas `IDStore`, `Date` y `Value`. Usa la carga y validación de archivos
+compartidas y luego llama a `/api/enfoque/csrf` y `/api/enfoque/insertar`.
+El controlador está en `com.icmtools.enfoque.application.service`.
+El modelo fuente `icmtools.icm` es opcional: si se configura, la importación
+recarga los catálogos de Enfoque en PostgreSQL. El panel muestra los resultados
+con los mismos mensajes que Tiendas y permite descargar los registros inválidos.
 
 ### Conexión a PostgreSQL
 
@@ -502,8 +492,6 @@ directorio de trabajo desde el que se inicia el backend. Por ejemplo:
 - Si se inicia desde la raíz del repositorio: `<repositorio>/data/UploadedFiles`.
 - Si se inicia desde `backend`: `<repositorio>/backend/data/UploadedFiles`.
 
-Git ignora ambas carpetas y los archivos locales de H2; no se incluyen en el commit.
-
 Los archivos CSV temporales de `Log` se guardan en esa carpeta y los archivos
 de Tiendas Ganadoras en su subcarpeta `TiendasGanadoras`. Las carpetas se crean
 al guardar el primer archivo. Se puede cambiar la ruta base mediante la
@@ -559,9 +547,7 @@ una consulta sin registros no se considera un error.
 Obtén una instancia nueva para cada operación, por ejemplo inyectando
 `ObjectProvider<EnvioPGPClass>` y llamando a `getObject()`; no la compartas
 entre solicitudes ni inyectes una única instancia en un servicio singleton
-para reutilizarla. La pantalla Enfoque la utiliza tras una carga exitosa o
-parcial (`EnfoqueController.sendSftp`).
-`TiendasGanadorasController` sigue este patron en su metodo
+para reutilizarla. `TiendasGanadorasController` sigue este patron en su metodo
 privado `sendSftp()`, que selecciona la pantalla `TiendasGanadoras` y llama a
 `enviar()`. El endpoint `POST /api/tiendasganadoras/uploaddata` requiere un
 usuario de sesion, genera el mensaje `CargaParcial`, ejecuta

@@ -3,12 +3,9 @@ package com.icmtools.shared.services;
 import java.text.NumberFormat;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
 
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.util.HtmlUtils;
 
@@ -18,13 +15,6 @@ import org.springframework.web.util.HtmlUtils;
 @RestController
 @RequestMapping("/shared")
 public class SharedController {
-
-    @GetMapping("/successmessage")
-    public Map<String, Object> getSuccessMessage(
-            @RequestParam("pantalla") String pantalla,
-            @RequestParam(value = "cantidadTotal", defaultValue = "0") int cantidadTotal) {
-        return Map.of("d", 1, "r", getMessage(pantalla, "CargaCompleta", cantidadTotal));
-    }
 
     /**
      * Genera un mensaje sin cantidades ni detalles de registros.

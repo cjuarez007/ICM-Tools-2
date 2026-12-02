@@ -1,10 +1,9 @@
-import { afterRenderEffect, Component, DestroyRef, ElementRef, inject, signal, ViewChild, viewChild } from '@angular/core';
+import { afterRenderEffect, Component, DestroyRef, ElementRef, inject, signal, ViewChild } from '@angular/core';
 import type { Api } from 'datatables.net';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { map, of, switchMap } from 'rxjs';
 import { SharedService } from '../../../shared/shared.service';
-import type { ImportResponse } from '../../../shared/shared.models';
 import { FileDownloadService } from '../../../shared/file-download/file-download.service';
 import { FileDeleteService } from '../../../shared/file-delete/file-delete.service';
 import { FormStatusService } from '../../../shared/form-status/form-status.service';
@@ -33,23 +32,23 @@ export class Enfoque {
     this.formStatus.setFormTarget(panel);
   }
   readonly archivoResultado = signal('');
-  readonly registros = signal<ImportResponse['registros']>(undefined);
   protected sociedad: string | number | null = null;
   protected division: string | number | null = null;
-  private readonly tablaResultado = viewChild<ElementRef<HTMLTableElement>>('tablaResultado');
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   constructor() {
     afterRenderEffect((onCleanup) => {
-      const tabla = this.tablaResultado()?.nativeElement;
       const estado = this.formStatus.status();
-      if (!tabla || (estado !== 'error' && estado !== 'success')) return;
+      if (estado !== 'error' && estado !== 'success' && estado !== 'partial') return;
+      const tabla = this.host.nativeElement.querySelector<HTMLTableElement>('.resultado-carga__contenido table');
+      if (!tabla) return;
       let activa = true;
       let api: Api | undefined;
       onCleanup(() => {
         activa = false;
         api?.destroy();
       });
-      const resultado = estado === 'success'
+      const resultado = estado !== 'error'
         ? this.tables.activateSuccess(tabla, 'Confirmación de Enfoque')
         : this.tables.activateTable(tabla, 'Problemas de Enfoque');
       void resultado.then(resultado => { if (activa) api = resultado; else resultado.destroy(); });
@@ -57,7 +56,6 @@ export class Enfoque {
   }
 
   limpiarResultado(): void {
-    this.registros.set(undefined);
     this.archivoResultado.set('');
     this.formStatus.setFormStatus('newfile');
     this.mensaje.set('');
@@ -142,7 +140,6 @@ export class Enfoque {
             this.formStatus.setFormStatus(respuesta.d === 2 ? 'partial' : 'success');
             return;
           }
-          this.registros.set(respuesta.registros);
           this.setLoadingBar('No se completó la importación', 100);
           this.mostrarError(respuesta.r || respuesta.m || 'No se importaron registros.');
         },
@@ -174,7 +171,6 @@ export class Enfoque {
       await this.download.downloadAndDeleteFile(this.archivoResultado());
       this.archivoResultado.set('');
     } catch {
-      this.registros.set(undefined);
       this.mostrarError('No se pudo descargar el archivo de registros inválidos.');
     }
   }

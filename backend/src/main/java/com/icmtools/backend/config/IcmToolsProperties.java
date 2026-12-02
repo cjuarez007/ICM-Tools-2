@@ -1,14 +1,9 @@
 package com.icmtools.backend.config;
 
-import java.text.MessageFormat;
-import java.util.LinkedHashMap;
-import java.util.Map;
-
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Configuracion equivalente al Web.config del sistema legado
- * (PGSQL_CONNECTION, SFTP, correo, rutas de archivos y mensajes).
+ * Configuracion de catalogos, modelo de desarrollo y correo de Enfoque.
  */
 @ConfigurationProperties(prefix = "icmtools")
 public class IcmToolsProperties {
@@ -16,28 +11,11 @@ public class IcmToolsProperties {
     private String debugModel = "femcoepdev";
     private final Datasource icm = new Datasource();
     private final Mail mail = new Mail();
-    private Map<String, Map<String, String>> messages = new LinkedHashMap<>();
 
     public String getDebugModel() { return debugModel; }
     public void setDebugModel(String debugModel) { this.debugModel = debugModel; }
     public Datasource getIcm() { return icm; }
     public Mail getMail() { return mail; }
-    public Map<String, Map<String, String>> getMessages() { return messages; }
-    public void setMessages(Map<String, Map<String, String>> messages) { this.messages = messages; }
-
-    public String formatMessage(String pantalla, String clave, Object... args) {
-        for (var screen : messages.entrySet()) {
-            if (pantalla.equalsIgnoreCase(screen.getKey())) {
-                for (var message : screen.getValue().entrySet()) {
-                    if (clave.equalsIgnoreCase(message.getKey())) {
-                        String template = message.getValue();
-                        return args.length == 0 ? template : MessageFormat.format(template, args);
-                    }
-                }
-            }
-        }
-        return clave;
-    }
 
     public static class Datasource {
         private String url = "";

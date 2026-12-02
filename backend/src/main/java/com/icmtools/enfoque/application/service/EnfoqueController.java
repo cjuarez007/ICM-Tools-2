@@ -27,6 +27,7 @@ import com.icmtools.backend.security.CsrfTokenValidator;
 import com.icmtools.enfoque.dto.EnfoqueInsertDataRequest;
 import com.icmtools.enfoque.services.EnfoqueService;
 import com.icmtools.files.application.services.FileService;
+import com.icmtools.shared.services.SharedController;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -47,6 +48,7 @@ public class EnfoqueController {
     private final IcmToolsProperties props;
     private final CsrfTokenValidator csrfValidator;
     private final FileService fileService;
+    private final SharedController mensajes;
     private final EnfoqueService enfoqueService;
     private final Log log;
     private final ObjectProvider<PlantillaCorreo> plantillas;
@@ -58,7 +60,7 @@ public class EnfoqueController {
                              Log log,
                              ObjectProvider<PlantillaCorreo> plantillas,
                              ObjectProvider<EnvioPGPClass> enviosPgp,
-                             FileService fileService) {
+                             FileService fileService, SharedController mensajes) {
         this.props = props;
         this.csrfValidator = csrfValidator;
         this.enfoqueService = enfoqueService;
@@ -66,6 +68,7 @@ public class EnfoqueController {
         this.plantillas = plantillas;
         this.enviosPgp = enviosPgp;
         this.fileService = fileService;
+        this.mensajes = mensajes;
     }
 
     @GetMapping("/csrf")
@@ -135,17 +138,17 @@ public class EnfoqueController {
 
             if (cantidadTotal == 0) {
                 codigoRespuesta = 0;
-                mensaje = props.formatMessage(NOMBRE_PANTALLA, "SinImportacion");
+                mensaje = mensajes.getMessage(NOMBRE_PANTALLA, "SinImportacion");
                 log.insertLog(NOMBRE_PANTALLA, "Insertar",
                         "No se encontraron registros por importar");
             } else if (countIncorrectos == cantidadTotal) {
                 codigoRespuesta = 0;
-                mensaje = props.formatMessage(NOMBRE_PANTALLA, "SinImportacion", cantidadTotal, countIncorrectos);
+                mensaje = mensajes.getMessage(NOMBRE_PANTALLA, "SinImportacion", cantidadTotal, countIncorrectos);
                 log.insertLog(NOMBRE_PANTALLA, "Insertar",
                         "No se encontraron registros válidos por importar. Inválidos: " + cantidadTotal);
             } else if (countIncorrectos > 0) {
                 codigoRespuesta = 2;
-                mensaje = props.formatMessage(NOMBRE_PANTALLA, "CargaParcial", cantidadTotal, countIncorrectos);
+                mensaje = mensajes.getMessage(NOMBRE_PANTALLA, "CargaParcial", cantidadTotal, countIncorrectos);
                 sendSuccessResponse(user);
                 sendSftp();
                 log.insertLog(NOMBRE_PANTALLA, "Insertar",
@@ -154,7 +157,7 @@ public class EnfoqueController {
                                 + ". Inválidos: " + countIncorrectos);
             } else {
                 codigoRespuesta = 1;
-                mensaje = props.formatMessage(NOMBRE_PANTALLA, "CargaCompleta", cantidadTotal);
+                mensaje = mensajes.getMessage(NOMBRE_PANTALLA, "CargaCompleta", cantidadTotal);
                 sendSuccessResponse(user);
                 sendSftp();
                 log.insertLog(NOMBRE_PANTALLA, "Insertar",

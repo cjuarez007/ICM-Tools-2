@@ -19,13 +19,6 @@ ng serve
 
 Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
 
-Para probar la subida de Enfoque, inicia también el backend en el puerto 8080
-con `.\mvnw.cmd spring-boot:run` desde `backend`. El servidor de desarrollo
-redirige `/api` al backend. Al iniciar la importación, Enfoque
-sube y valida el archivo antes de enviarlo a la base de datos. El componente
-de Enfoque muestra el progreso y la tabla de resultados o errores.
-Si el servidor genera un archivo de registros inválidos, se puede descargar desde la misma pantalla.
-
 ## Code scaffolding
 
 Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
