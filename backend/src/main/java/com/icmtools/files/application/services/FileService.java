@@ -7,6 +7,8 @@ import com.icmtools.files.application.dto.DeleteFileRequest;
 import com.icmtools.files.application.dto.ValidateFileRequest;
 
 import org.apache.poi.ss.usermodel.DataFormatter;
+import org.apache.poi.ss.usermodel.CellType;
+import org.apache.poi.ss.usermodel.DateUtil;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
@@ -330,7 +332,7 @@ public class FileService {
 
         Object[][] result = safeExtension.equals(".csv")
                 ? readCsv(file)
-                : readXlsx(file);
+                : readXlsx(file, "MTTVEntradaEnfoque".equalsIgnoreCase(safeModule));
         return allowDuplicateEntries ? result : deleteDuplicates(result);
     }
 
@@ -493,7 +495,7 @@ public class FileService {
         return result;
     }
 
-    private Object[][] readXlsx(Path file) throws IOException {
+    private Object[][] readXlsx(Path file, boolean entradaEnfoque) throws IOException {
         List<String[]> rows = new ArrayList<>();
         try (Workbook workbook = WorkbookFactory.create(file.toFile())) {
             Sheet sheet = workbook.getNumberOfSheets() == 0 ? null : workbook.getSheetAt(0);
@@ -504,7 +506,14 @@ public class FileService {
             DataFormatter formatter = new DataFormatter();
             int columns = 0;
             for (Row row : sheet) {
-                if (row != null) {
+                if (entradaEnfoque) {
+                    // La plantilla MTTV incluye celdas con estilo pero sin datos despues de ENDDA.
+                    for (var cell : row) {
+                        if (!formatter.formatCellValue(cell).isBlank()) {
+                            columns = Math.max(columns, cell.getColumnIndex() + 1);
+                        }
+                    }
+                } else if (row != null) {
                     columns = Math.max(columns, row.getLastCellNum());
                 }
             }
@@ -516,7 +525,11 @@ public class FileService {
                 String[] values = new String[Math.max(columns, 3)];
                 boolean hasValue = false;
                 for (int column = 0; column < values.length; column++) {
-                    String formatted = formatter.formatCellValue(row.getCell(column));
+                    var cell = row.getCell(column);
+                    String formatted = entradaEnfoque && cell != null && cell.getCellType() == CellType.NUMERIC
+                            && DateUtil.isCellDateFormatted(cell)
+                            ? cell.getLocalDateTimeCellValue().toLocalDate().toString()
+                            : formatter.formatCellValue(cell);
                     values[column] = formatted == null ? "" : formatted;
                     if (!values[column].isBlank()) {
                         hasValue = true;
@@ -556,7 +569,8 @@ public class FileService {
 
     private Path findFile(Path directory, String extension, String userEmail) throws IOException {
         String module = directory.getFileName().toString();
-        if (userEmail == null && ("Enfoque".equalsIgnoreCase(module) || "TiendasGanadoras".equalsIgnoreCase(module))) {
+        if (userEmail == null && ("Enfoque".equalsIgnoreCase(module) || "TiendasGanadoras".equalsIgnoreCase(module)
+                || "MTTVEntradaEnfoque".equalsIgnoreCase(module))) {
             userEmail = sessionEmail();
             if (blank(userEmail) || !userEmail.equals(fileClass.getSafeFileName(userEmail))
                     || userEmail.contains("/") || userEmail.contains("\\")) {

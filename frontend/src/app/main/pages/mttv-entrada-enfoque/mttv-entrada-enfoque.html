@@ -1,7 +1,25 @@
 <component-panel-carga
+  #panel
   etiquetaSociedad="Sociedad"
   etiquetaDivision="División de Personal"
   etiquetaArchivo="Archivo de MTTV Entrada Enfoque"
-  [mostrarTercerFiltro]="false"
->
+  nombreCarga="MultiTienda Variable Entrada Enfoque"
+  [permitirLoginLocal]="true"
+  [limiteMb]="100"
+  [cargandoArchivo]="cargando()"
+  [mostrarProgreso]="true"
+  [divisiones]="divisiones()"
+  [estadoResultado]="formStatus.status()"
+  [mensajeResultado]="mensaje()"
+  [mensajeError]="formStatus.errorMessage()"
+  (progresoDisponible)="formStatus.setProgressTarget($event)"
+  (sociedadChange)="cambiarSociedad($event, panel)"
+  (archivoSeleccionado)="limpiarResultado()"
+  (importar)="subirArchivo($event)">
 </component-panel-carga>
+@if (errorDivisiones()) {
+  <p role="alert">{{ errorDivisiones() }}</p>
+}
+@if (archivoResultado()) {
+  <button type="button" (click)="descargarResultado()">Descargar registros inválidos</button>
+}
