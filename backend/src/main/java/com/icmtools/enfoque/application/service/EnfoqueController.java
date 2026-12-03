@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import com.icmtools.shared.plantillacorreo.application.services.EnvioCorreoService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -55,12 +56,15 @@ public class EnfoqueController {
     private final Log log;
     private final ObjectProvider<PlantillaCorreo> plantillas;
     private final ObjectProvider<EnvioPGPClass> enviosPgp;
+    private final EnvioCorreoService envioCorreoService;
+
 
     public EnfoqueController(@Value("${icmtools.mail.to:}") String correoAdicional,
                              EnfoqueService enfoqueService,
                              Log log,
                              ObjectProvider<PlantillaCorreo> plantillas,
                              ObjectProvider<EnvioPGPClass> enviosPgp,
+                             EnvioCorreoService envioCorreoService,
                              FileService fileService, SharedController mensajes, FileClass fileClass,
                              @Value("${app.uploaded-files-dir:./data/UploadedFiles}") String uploadRoot) {
         this.correoAdicional = correoAdicional;
@@ -69,6 +73,7 @@ public class EnfoqueController {
         this.plantillas = plantillas;
         this.enviosPgp = enviosPgp;
         this.fileService = fileService;
+        this.envioCorreoService = envioCorreoService;
         this.mensajes = mensajes;
         this.fileClass = fileClass;
         this.uploadFolder = Path.of(uploadRoot).resolve(NOMBRE_PANTALLA);
@@ -212,7 +217,8 @@ public class EnfoqueController {
             PlantillaCorreo correo = plantillas.getObject();
             correo.setDestinatarios(destinatariosConfirmacion(user));
             correo.setArchivoAdjunto(archivoXlsx);
-            correo.enviar(PLANTILLA_CONFIRMACION);
+            //correo.enviar(PLANTILLA_CONFIRMACION);
+            envioCorreoService.Enviar(12,destinatariosConfirmacion(user),null,archivoXlsx,null,"femcoepprd");
         } catch (Exception ex) {
             registrarFalloCorreo(ex);
         }
