@@ -37,7 +37,6 @@ import { PanelCarga } from './components/panel-carga/panel-carga';
 import { PanelDobleCarga } from './components/panel-doble-carga/panel-doble-carga';
 import { Encabezado } from './components/encabezado/encabezado';
 import { Menu } from './components/menu/menu';
-import { ImportStatus } from '../shared/components/import-status/import-status';
 import { LoadingBar } from '../shared/loading-bar/loading-bar';
 import { ImportStatus } from '../shared/components/import-status/import-status';
 
