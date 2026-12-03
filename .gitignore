@@ -30,6 +30,13 @@ yarn-error.log
 .history/*
 
 # Miscellaneous
+/data/*.mv.db
+/data/*.trace.db
+/UploadedFiles/
+/backend/UploadedFiles/
+/data/UploadedFiles/
+/backend/data/UploadedFiles/
+/.env
 /.angular/cache
 .sass-cache/
 /connect.lock

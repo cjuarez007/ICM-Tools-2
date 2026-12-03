@@ -20,6 +20,7 @@ import jakarta.servlet.http.HttpSession;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 @RestController("societiesAndDivisionsController")
 @RequestMapping("/shared")
@@ -77,15 +78,25 @@ public class SharedController {
     }
 
     @GetMapping("/personneldivisions")
-    public ResponseEntity<List<PersonalDivisionDto>> getPersonnelDivisions(
-            @RequestParam String email,
-            @RequestParam String model,
-            @RequestParam String society) {
+    public ResponseEntity<?> getPersonnelDivisions(
+            @RequestParam(required = false) String email,
+            @RequestParam(required = false) String model,
+            @RequestParam(required = false) String society,
+            @RequestParam(name = "Society", required = false) String catalogSociety, HttpServletRequest request) {
 
-        if (email.isBlank() || model.isBlank() || society.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Los parámetros email, model y society son obligatorios."
-            );
+        if (catalogSociety != null) {
+            if (society != null || email != null || model != null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Society requiere el usuario de sesion");
+            }
+            society = catalogSociety;
+        }
+        if (email == null && model == null) {
+            User user = usuarioSesion(request);
+            email = user.getEmail().toLowerCase(Locale.ROOT);
+            model = "DEBUG".equalsIgnoreCase(user.getModel()) ? "femcoepdev" : user.getModel();
+        }
+        if (email == null || model == null || society == null || email.isBlank() || model.isBlank() || society.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Se requieren email, model y society");
         }
 
         var result = personalDivisionService.getPersonnelDExternalTables(
@@ -94,7 +105,22 @@ public class SharedController {
                 society
         );
 
+        if (catalogSociety != null) {
+            return ResponseEntity.ok(Map.of("l", result.stream().map(d -> Map.of(
+                    "PersonnelDivisionValue", d.personalDivision(), "PersonnelDivisionName", d.description())).toList()));
+        }
         return ResponseEntity.ok(result);
+    }
+
+    private User usuarioSesion(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        Object sessionUser = session == null ? null : session.getAttribute("User");
+        if (!(sessionUser instanceof User user)
+                || user.getEmail() == null || user.getEmail().isBlank()
+                || user.getModel() == null || user.getModel().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Se requiere un usuario de sesion con correo y modelo");
+        }
+        return user;
     }
 
     @GetMapping("/periods")
