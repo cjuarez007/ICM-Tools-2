@@ -125,7 +125,8 @@ public class MttvEntradaEnfoqueController {
     private void enviarConfirmacion(String email, List<RegistroMttvEntradaEnfoque> registros) {
         try {
             String destinos = correoAdicional.isBlank() ? email : email + ";" + correoAdicional;
-            correo.Enviar(PLANTILLA_CONFIRMACION, destinos, null, generarReporteEnviados(registros), null, "femcoepprd");
+            correo.Enviar(PLANTILLA_CONFIRMACION, destinos, null, generarReporteEnviados(registros), null,
+                    "femcoepprd", PANTALLA);
         } catch (IOException | RuntimeException ex) {
             LOGGER.warn("No se pudo enviar el correo de confirmación de {}", PANTALLA, ex);
             try {

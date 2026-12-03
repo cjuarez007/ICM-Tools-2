@@ -35,6 +35,11 @@ public class EnvioCorreoService {
     }
 
     public void Enviar(int id, String destinatarios, String cc, String filePath, Map<String, String> parametros, String model) {
+        Enviar(id, destinatarios, cc, filePath, parametros, model, null);
+    }
+
+    public void Enviar(int id, String destinatarios, String cc, String filePath, Map<String, String> parametros,
+                       String model, String asuntoPersonalizado) {
 
         PlantillaCorreo plantilla = plantillaCorreoService
                 .getById(id)
@@ -48,7 +53,7 @@ public class EnvioCorreoService {
 
         String destinatariosFinal = destinatariosParametro + plantilla.getDestinatarios();
         String ccFinal = ccParametro + plantilla.getCc();
-        String asunto = plantilla.getAsunto();
+        String asunto = asuntoPersonalizado == null ? plantilla.getAsunto() : asuntoPersonalizado;
         String mensaje = plantilla.getMensaje()
                 .replace("\n", "")
                 .replace("\t", "");

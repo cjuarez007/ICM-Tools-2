@@ -393,11 +393,12 @@ plantilla (`TDA`, `ENFOQ`, `BEGDA`, `ENDDA`) y guarda la carga por usuario en
 `MTTVEntradaEnfoque`. Tras `POST /api/mttventradaenfoque/uploadfile` y la
 validación compartida, `POST /api/mttventradaenfoque/insertdata` consulta
 `CatStore.IDStore` en el modelo de la sesión y pasa el catálogo y las filas
-a `public.z_mt_inc_variable_entrada_enfoque`. Como en el legado, sociedad
-y división no son parámetros de esa función. Los rechazos se pueden descargar
+a `public.z_mt_inc_variable_entrada_enfoque`. Sociedad y División de Personal
+muestran únicamente `(!)TODAS` (valor `-1`); la pantalla no consulta esos catálogos
+ni envía esos filtros a la función. Los rechazos se pueden descargar
 en Excel. Si hay filas aceptadas, la configuración PGP/SFTP `EntradaEnfoque`
 exporta desde `FEMCOEPSAP_ENFOQUE_TDA`. Las cargas completas y parciales usan
-la misma confirmación por correo que Enfoque (plantilla 12, usuario de sesión y
+la confirmación con asunto `MultiTienda Variable Entrada Enfoque` (plantilla 12, usuario de sesión y
 destinatario adicional `icmtools.mail.to`). El Excel adjunto detalla las filas
 enviadas en esa carga de MTTV, no solo las aceptadas. El reporte de rechazados
 sigue disponible por separado en la pantalla. No se envía correo si ninguna fila fue aceptada.

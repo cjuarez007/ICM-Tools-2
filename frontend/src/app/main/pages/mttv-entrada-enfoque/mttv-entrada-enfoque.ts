@@ -2,13 +2,13 @@ import { afterRenderEffect, Component, DestroyRef, ElementRef, inject, signal, V
 import type { Api } from 'datatables.net';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
-import { map, of, Subscription, switchMap } from 'rxjs';
+import { map, of, switchMap } from 'rxjs';
 import { SharedService } from '../../../shared/shared.service';
 import { FileDownloadService } from '../../../shared/file-download/file-download.service';
 import { FileDeleteService } from '../../../shared/file-delete/file-delete.service';
 import { FormStatusService } from '../../../shared/form-status/form-status.service';
 import { SuccessTableService } from '../../../shared/success-table/success-table.service';
-import { PanelCarga, type PanelCargaOption } from '../../components/panel-carga/panel-carga';
+import { PanelCarga } from '../../components/panel-carga/panel-carga';
 import { MttvEntradaEnfoqueService } from './mttv-entrada-enfoque.service';
 
 @Component({
@@ -32,9 +32,6 @@ export class MttvEntradaEnfoque {
     this.formStatus.setFormTarget(panel);
   }
   readonly archivoResultado = signal('');
-  readonly divisiones = signal<PanelCargaOption[]>([]);
-  readonly errorDivisiones = signal('');
-  private consultaDivisiones?: Subscription;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   constructor() {
@@ -54,22 +51,6 @@ export class MttvEntradaEnfoque {
         : this.tables.activateTable(tabla);
       void resultado.then(resultado => { if (activa) api = resultado; else resultado.destroy(); });
     });
-  }
-
-  cambiarSociedad(sociedad: string | number | null, panel: PanelCarga): void {
-    this.consultaDivisiones?.unsubscribe();
-    panel.formulario.controls.division.reset(null);
-    this.divisiones.set([]);
-    this.errorDivisiones.set('');
-    if (sociedad == null || sociedad === '') return;
-    this.consultaDivisiones = this.shared.loadPersonnelDivisions(String(sociedad))
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: ({ l }) => this.divisiones.set(l.map(d => ({
-          value: d.PersonnelDivisionValue, label: d.PersonnelDivisionName,
-        }))),
-        error: () => this.errorDivisiones.set('No se pudieron cargar las divisiones.'),
-      });
   }
 
   limpiarResultado(): void {

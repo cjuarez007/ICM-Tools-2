@@ -22,6 +22,11 @@ import com.icmtools.mttventradaenfoque.application.service.MttvEntradaEnfoqueCon
 import com.icmtools.mttventradaenfoque.services.MttvEntradaEnfoqueService;
 import com.icmtools.shared.services.SharedController;
 import com.icmtools.shared.plantillacorreo.application.services.EnvioCorreoService;
+import com.icmtools.shared.plantillacorreo.application.services.CorreoAttachmentFactory;
+import com.icmtools.shared.plantillacorreo.application.services.PlantillaCorreoService;
+import com.icmtools.shared.plantillacorreo.domain.entities.PlantillaCorreo;
+import com.icmtools.integrations.application.dto.IcmEmailRequestDto;
+import com.icmtools.integrations.infrastructure.clients.RestIcmClient;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -95,7 +100,8 @@ class MttvEntradaEnfoqueTest {
         if (rechazados < 2) when(envios.getObject()).thenReturn(envio);
         if (fallaCorreo) {
             doThrow(new IllegalStateException("Correo no disponible")).when(correo)
-                    .Enviar(eq(12), anyString(), isNull(), anyString(), isNull(), eq("femcoepprd"));
+                    .Enviar(eq(12), anyString(), isNull(), anyString(), isNull(), eq("femcoepprd"),
+                            eq("MultiTienda Variable Entrada Enfoque"));
         }
 
         var respuesta = controller.insertar(new CheckFileRequest(MODULO, ".csv"), usuario);
@@ -108,7 +114,7 @@ class MttvEntradaEnfoqueTest {
         if (rechazados < 2) {
             var adjunto = ArgumentCaptor.forClass(String.class);
             verify(correo).Enviar(eq(12), eq("usuario@example.com;adicional@example.com"), isNull(),
-                    adjunto.capture(), isNull(), eq("femcoepprd"));
+                    adjunto.capture(), isNull(), eq("femcoepprd"), eq("MultiTienda Variable Entrada Enfoque"));
             assertNotEquals(respuesta.get("f"), adjunto.getValue());
             try (var libro = WorkbookFactory.create(Path.of(adjunto.getValue()).toFile())) {
                 var hoja = libro.getSheetAt(0);
@@ -127,6 +133,29 @@ class MttvEntradaEnfoqueTest {
         } else {
             verifyNoInteractions(envios, correo);
         }
+    }
+
+    @Test
+    void personalizaSoloElAsuntoDeEsteEnvioSinModificarLaPlantillaCompartida() {
+        var plantillas = mock(PlantillaCorreoService.class);
+        var cliente = mock(RestIcmClient.class);
+        var envio = new EnvioCorreoService(plantillas, new CorreoAttachmentFactory(), cliente);
+        var plantilla = new PlantillaCorreo();
+        plantilla.setAsunto("Enfoque");
+        plantilla.setMensaje("Detalle de la carga");
+        plantilla.setDestinatarios("usuario@example.com");
+        plantilla.setCc("");
+        when(plantillas.getById(12)).thenReturn(java.util.Optional.of(plantilla));
+
+        envio.Enviar(12, null, null, null, null, "modelo", "MultiTienda Variable Entrada Enfoque");
+        envio.Enviar(12, "modelo");
+
+        var payload = ArgumentCaptor.forClass(IcmEmailRequestDto.class);
+        verify(cliente, times(2)).sendMail(payload.capture(), eq("modelo"));
+        var correos = payload.getAllValues();
+        assertEquals("MultiTienda Variable Entrada Enfoque", correos.getFirst().subject());
+        assertEquals("Enfoque", correos.getLast().subject());
+        assertEquals("Detalle de la carga", correos.getFirst().body());
     }
 
     private User usuario() {
