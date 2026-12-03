@@ -356,7 +356,8 @@ corresponde al flujo que invoca el servicio.
 3.  Presionar **F5** o seleccionar **Start Debugging**.
 
 La configuración seleccionada activa el perfil Spring correspondiente
-(`dev`, `qa` o `prd`).
+(`dev`, `qa` o `prd`). Al iniciar el backend desde VS Code, los tres perfiles
+cargan las variables de `backend/.env`, no del `.env` de la raíz.
 
 
 Los endpoints consumidos por el frontend deben implementarse en el backend bajo `/api/shared/*` y `/api/files/*`.
