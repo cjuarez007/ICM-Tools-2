@@ -1,6 +1,6 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
-import { Injectable } from '@angular/core';
-import { BehaviorSubject, map, Observable } from 'rxjs';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { Injectable, isDevMode } from '@angular/core';
+import { BehaviorSubject, catchError, map, Observable, switchMap, throwError } from 'rxjs';
 import {
   CatalogOption,
   FileCheckRequest,
@@ -39,8 +39,20 @@ export class SharedService {
     return this.http.get<ImportResponse>('/api/shared/successmessage', { params });
   }
 
-  loadSocieties(): Observable<(CatalogOption & { value: string; text: string; label: string })[]> {
-    return this.http.get<{ IDSociety: string; Description: string }[]>('/api/shared/societies').pipe(
+  createTemporarySession(): Observable<void> {
+    return this.http.post<void>('/api/login', {});
+  }
+
+  loadSocieties(allowLocalLogin = false): Observable<(CatalogOption & { value: string; text: string; label: string })[]> {
+    const request = this.http.get<{ IDSociety: string; Description: string }[]>('/api/shared/societies');
+    return request.pipe(
+      catchError((error: unknown) => {
+        if (allowLocalLogin && isDevMode() && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+            && error instanceof HttpErrorResponse && error.status === 401) {
+          return this.createTemporarySession().pipe(switchMap(() => request));
+        }
+        return throwError(() => error);
+      }),
       map((societies) => societies.map((society) => ({
         value: society.IDSociety,
         text: society.Description,

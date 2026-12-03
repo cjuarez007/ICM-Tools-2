@@ -19,6 +19,11 @@ ng serve
 
 Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
 
+En desarrollo local, Enfoque permite entrar sin abrir la pantalla de login. Si la
+consulta de sociedades responde `401`, crea una sesión temporal con `POST /api/login`
+y reintenta la consulta una vez. Usa el perfil `dev` del backend para probarlo.
+Este comportamiento no está activo en compilaciones de producción.
+
 ## Code scaffolding
 
 Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
