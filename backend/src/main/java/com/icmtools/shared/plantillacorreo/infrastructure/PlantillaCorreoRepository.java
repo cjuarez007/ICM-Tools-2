@@ -24,7 +24,7 @@ public class PlantillaCorreoRepository {
                     "CC" AS cc,
                     "Asunto" AS asunto,
                     "Mensaje" AS mensaje
-                FROM public."PlantillaCorreo"(?)
+                FROM public."PlantillaCorreoTest"(?)
                 """;
 
         return jdbcTemplate.query(
