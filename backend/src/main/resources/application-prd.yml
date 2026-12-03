@@ -7,3 +7,9 @@ logging:
   level:
     root: WARN
     com.icmtools: INFO
+
+spring:
+  datasource:
+    url: jdbc:postgresql://servidor-compartido:5432/icm
+    username: ${PGSQL_USERNAME}
+    password: ${PGSQL_PASSWORD}

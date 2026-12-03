@@ -11,7 +11,6 @@ import java.util.regex.Pattern;
 import javax.sql.DataSource;
 
 import com.icmtools.backend.appcode.Log;
-import com.icmtools.backend.config.PostgresConnectionFactory;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
@@ -26,11 +25,10 @@ public class PostgreService {
     /**
      * Crea el servicio con la configuracion PostgreSQL y el registro de errores.
      *
-     * @param connectionFactory fabrica de conexiones PostgreSQL
      * @param log servicio de registro y notificacion de errores
      */
-    public PostgreService(PostgresConnectionFactory connectionFactory, Log log) {
-        this.dataSource = connectionFactory.createDataSource();
+    public PostgreService(DataSource dataSource, Log log) {
+        this.dataSource = dataSource;
         this.log = log;
     }
 
