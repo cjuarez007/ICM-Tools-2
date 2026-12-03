@@ -12,12 +12,13 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.icmtools.backend.config.PostgresConnectionFactory;
+import org.springframework.jdbc.core.JdbcTemplate;
 import com.icmtools.enfoque.dto.RegistroEnfoque;
 import com.icmtools.integrations.application.services.IcmTableService;
 
@@ -37,17 +38,23 @@ public class EnfoqueService {
 
     private static final DateTimeFormatter JSON_DATE = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss");
 
-    private final JdbcTemplate pgsql;
+    private final JdbcTemplate jdbcTemplate;
     private final TransactionTemplate transaccion;
     private final IcmTableService icm;
     private final boolean actualizarCatalogos;
     private final ObjectMapper objectMapper;
 
-    public EnfoqueService(PostgresConnectionFactory connectionFactory, IcmTableService icm, ObjectMapper objectMapper,
-                          @Value("${icmtools.enfoque.actualizar-catalogos:false}") boolean actualizarCatalogos) {
-        var dataSource = connectionFactory.createDataSource();
-        this.pgsql = new JdbcTemplate(dataSource);
-        this.transaccion = new TransactionTemplate(new DataSourceTransactionManager(dataSource));
+
+    public EnfoqueService(
+            JdbcTemplate jdbcTemplate,
+            PlatformTransactionManager transactionManager,
+            IcmTableService icm,
+            ObjectMapper objectMapper,
+            @Value("${icmtools.enfoque.actualizar-catalogos:false}")
+            boolean actualizarCatalogos) {
+
+        this.jdbcTemplate = jdbcTemplate;
+        this.transaccion = new TransactionTemplate(transactionManager);
         this.icm = icm;
         this.objectMapper = objectMapper;
         this.actualizarCatalogos = actualizarCatalogos;
@@ -66,12 +73,12 @@ public class EnfoqueService {
         String tipos = icm.getTableAsJson("CatEnfoqueTipos", List.of("Codigo", "Descripcion"), modelo);
         String tiendas = icm.getTableAsJson("CfgStoreHierarchy", List.of("IDStore", "IDSociety", "IDPersonalDivision"), modelo);
         transaccion.executeWithoutResult(status -> {
-            pgsql.execute("TRUNCATE TABLE public.\"Enfoque_CatEnfoqueTipos\", public.\"Enfoque_CfgStoreHierarchy\"");
-            pgsql.update("""
+            jdbcTemplate.execute("TRUNCATE TABLE public.\"Enfoque_CatEnfoqueTipos\", public.\"Enfoque_CfgStoreHierarchy\"");
+            jdbcTemplate.update("""
                     INSERT INTO public."Enfoque_CatEnfoqueTipos" ("Codigo", "Descripcion")
                     SELECT "Codigo", "Descripcion" FROM json_populate_recordset(NULL::public."Enfoque_CatEnfoqueTipos", ?::json)
                     """, tipos);
-            pgsql.update("""
+            jdbcTemplate.update("""
                     INSERT INTO public."Enfoque_CfgStoreHierarchy" ("IDStore", "IDSociety", "IDPersonalDivision")
                     SELECT "IDStore", "IDSociety", "IDPersonalDivision" FROM json_populate_recordset(NULL::public."Enfoque_CfgStoreHierarchy", ?::json)
                     """, tiendas);
@@ -103,7 +110,7 @@ public class EnfoqueService {
 
     public int ejecutarValidaciones(String usuario, String modelo, LocalDateTime fechaHora,
                                     String society, String personnelDivision, String fileDataJson) {
-        Integer result = pgsql.queryForObject(
+        Integer result = jdbcTemplate.queryForObject(
                 "SELECT * FROM public.\"Enfoque_Validaciones\"(?, ?, ?, ?, ?, ?::json)",
                 Integer.class,
                 usuario, modelo, java.sql.Date.valueOf(fechaHora.toLocalDate()), society, personnelDivision, fileDataJson);
@@ -111,11 +118,11 @@ public class EnfoqueService {
     }
 
     public List<Map<String, Object>> registrosInvalidos() {
-        return pgsql.queryForList("SELECT * FROM public.\"Enfoque_RegistrosInvalidos\"()");
+        return jdbcTemplate.queryForList("SELECT * FROM public.\"Enfoque_RegistrosInvalidos\"()");
     }
 
     public List<Map<String, Object>> informacionCorreo() {
-        return pgsql.queryForList("SELECT * FROM \"Enfoque_InformacionCorreo\"()");
+        return jdbcTemplate.queryForList("SELECT * FROM \"Enfoque_InformacionCorreo\"()");
     }
 
     /** Convierte texto en fecha aceptando dd/MM/yyyy, dd-MM-yyyy o yyyy-MM-dd. */
