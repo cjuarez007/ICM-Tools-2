@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.icmtools.backend.appcode.Log;
-import com.icmtools.backend.appcode.PlantillaCorreo;
+import com.icmtools.shared.plantillacorreo.application.services.EnvioCorreoService;
 import com.icmtools.backend.appcode.User;
 import org.springframework.beans.factory.annotation.Value;
 import com.icmtools.backend.customservice.EnvioPGPClass;
@@ -53,20 +53,20 @@ public class EnfoqueController {
     private final SharedController mensajes;
     private final EnfoqueService enfoqueService;
     private final Log log;
-    private final ObjectProvider<PlantillaCorreo> plantillas;
+    private final EnvioCorreoService envioCorreoService;
     private final ObjectProvider<EnvioPGPClass> enviosPgp;
 
     public EnfoqueController(@Value("${icmtools.mail.to:}") String correoAdicional,
                              EnfoqueService enfoqueService,
                              Log log,
-                             ObjectProvider<PlantillaCorreo> plantillas,
+                             EnvioCorreoService envioCorreoService,
                              ObjectProvider<EnvioPGPClass> enviosPgp,
                              FileService fileService, SharedController mensajes, FileClass fileClass,
                              @Value("${app.uploaded-files-dir:./data/UploadedFiles}") String uploadRoot) {
         this.correoAdicional = correoAdicional;
         this.enfoqueService = enfoqueService;
         this.log = log;
-        this.plantillas = plantillas;
+        this.envioCorreoService = envioCorreoService;
         this.enviosPgp = enviosPgp;
         this.fileService = fileService;
         this.mensajes = mensajes;
@@ -209,10 +209,8 @@ public class EnfoqueController {
         try {
             List<Map<String, Object>> informacion = enfoqueService.informacionCorreo();
             String archivoXlsx = generarReporte(informacion);
-            PlantillaCorreo correo = plantillas.getObject();
-            correo.setDestinatarios(destinatariosConfirmacion(user));
-            correo.setArchivoAdjunto(archivoXlsx);
-            correo.enviar(PLANTILLA_CONFIRMACION);
+            envioCorreoService.Enviar(PLANTILLA_CONFIRMACION, destinatariosConfirmacion(user),
+                    null, archivoXlsx, null, "femcoepprd");
         } catch (Exception ex) {
             registrarFalloCorreo(ex);
         }
