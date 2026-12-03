@@ -90,7 +90,7 @@ public class EnvioCorreoService {
         }
 
         return Arrays.stream(correos.split(";"))
-                .map(String::trim)
+                .map(correo -> correo.trim())
                 .filter(correo -> !correo.isEmpty())
                 .collect(Collectors.toList());
     }
