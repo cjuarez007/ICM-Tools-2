@@ -7,7 +7,7 @@
             "name": "BackendIcmtools - DEV",
             "request": "launch",
             "mainClass": "com.icmtools.BackendIcmtoolsApplication",
-            "projectName": "backend-icmtools",
+            "projectName": "backend",
             "args": "--spring.profiles.active=dev",
             "envFile": "${workspaceFolder}/.env"
         },
