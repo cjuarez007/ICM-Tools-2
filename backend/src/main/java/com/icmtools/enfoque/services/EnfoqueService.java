@@ -3,10 +3,9 @@ package com.icmtools.enfoque.services;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.time.format.ResolverStyle;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -18,6 +17,7 @@ import org.springframework.stereotype.Service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.icmtools.enfoque.dto.RegistroEnfoque;
+import com.icmtools.enfoque.FechaEnfoque;
 import com.icmtools.integrations.application.services.IcmTableService;
 
 /**
@@ -28,11 +28,6 @@ import com.icmtools.integrations.application.services.IcmTableService;
  */
 @Service
 public class EnfoqueService {
-
-    private static final List<DateTimeFormatter> DATE_FORMATS = List.of(
-            DateTimeFormatter.ofPattern("dd/MM/uuuu", Locale.ROOT).withResolverStyle(ResolverStyle.STRICT),
-            DateTimeFormatter.ofPattern("dd-MM-uuuu", Locale.ROOT).withResolverStyle(ResolverStyle.STRICT),
-            DateTimeFormatter.ofPattern("uuuu-MM-dd", Locale.ROOT).withResolverStyle(ResolverStyle.STRICT));
 
     private static final DateTimeFormatter JSON_DATE = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss");
 
@@ -123,27 +118,20 @@ public class EnfoqueService {
         return jdbcTemplate.queryForList("SELECT * FROM \"Enfoque_InformacionCorreo\"()");
     }
 
-    /** Convierte texto en fecha aceptando dd/MM/yyyy, dd-MM-yyyy o yyyy-MM-dd. */
+    /** Convierte la columna Date en formato dd/MM/yyyy. */
     public LocalDate parseDate(Object valor) {
         if (valor == null) {
             throw new IllegalArgumentException("El texto de la fecha no puede ser nulo o vacio.");
-        }
-        if (valor instanceof java.util.Date date) {
-            return new java.sql.Date(date.getTime()).toLocalDate();
         }
         String texto = String.valueOf(valor).trim();
         if (texto.isEmpty()) {
             throw new IllegalArgumentException("El texto de la fecha no puede ser nulo o vacio.");
         }
-        for (DateTimeFormatter format : DATE_FORMATS) {
-            try {
-                return LocalDate.parse(texto, format);
-            } catch (Exception ignored) {
-                // Probar el siguiente formato.
-            }
+        try {
+            return FechaEnfoque.parse(texto);
+        } catch (DateTimeParseException ex) {
+            throw new IllegalArgumentException("La columna Date requiere una fecha válida en formato dd/MM/yyyy.", ex);
         }
-        throw new IllegalArgumentException(
-                "No se pudo convertir el texto '" + texto + "' a un valor de fecha valido.");
     }
 
     private String asText(Object value) {
