@@ -2,5 +2,19 @@
   etiquetaSociedad="Sociedad"
   etiquetaDivision="División de Personal"
   etiquetaArchivo="Archivo de MTTV Entrada Ventas"
-  [mostrarTercerFiltro]="false">
+  nombreCarga="MTTV Entrada Ventas"
+  [estadoResultado]="formStatus.status()"
+  [mensajeResultado]="insertSuccess.message()"
+  [mensajeError]="formStatus.errorMessage()"
+  [detalleError]="formStatus.errorDetail()"
+  [mensajeCarga]="mensajeCarga"
+  [accesoPermitido]="accesoPermitido"
+  [mensajeAcceso]="mensajeAcceso"
+  [mostrarProgreso]="true"
+  [mostrarTercerFiltro]="false"
+  [soloTodas]="true"
+  [cargandoArchivo]="cargandoArchivo || importando"
+  (archivoSeleccionado)="subirArchivo($event)"
+  (importar)="importar($event)"
+  (progresoDisponible)="formStatus.setProgressTarget($event)">
 </component-panel-carga>
