@@ -43,16 +43,21 @@ export class SharedService {
     return this.http.post<void>('/api/login', {});
   }
 
-  loadSocieties(allowLocalLogin = false): Observable<(CatalogOption & { value: string; text: string; label: string })[]> {
-    const request = this.http.get<{ IDSociety: string; Description: string }[]>('/api/shared/societies');
+  withLocalSession<T>(request: Observable<T>): Observable<T> {
     return request.pipe(
       catchError((error: unknown) => {
-        if (allowLocalLogin && isDevMode() && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+        if (isDevMode() && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
             && error instanceof HttpErrorResponse && error.status === 401) {
           return this.createTemporarySession().pipe(switchMap(() => request));
         }
         return throwError(() => error);
       }),
+    );
+  }
+
+  loadSocieties(allowLocalLogin = false): Observable<(CatalogOption & { value: string; text: string; label: string })[]> {
+    const request = this.http.get<{ IDSociety: string; Description: string }[]>('/api/shared/societies');
+    return (allowLocalLogin ? this.withLocalSession(request) : request).pipe(
       map((societies) => societies.map((society) => ({
         value: society.IDSociety,
         text: society.Description,
