@@ -2,6 +2,7 @@ package com.icmtools.files.application.services;
 
 import com.icmtools.backend.appcode.User;
 import com.icmtools.backend.customservice.FileClass;
+import com.icmtools.enfoque.FechaEnfoque;
 import com.icmtools.files.application.dto.CheckFileRequest;
 import com.icmtools.files.application.dto.DeleteFileRequest;
 import com.icmtools.files.application.dto.ValidateFileRequest;
@@ -332,7 +333,7 @@ public class FileService {
 
         Object[][] result = safeExtension.equals(".csv")
                 ? readCsv(file)
-                : readXlsx(file, "MTTVEntradaEnfoque".equalsIgnoreCase(safeModule));
+                : readXlsx(file, safeModule);
         return allowDuplicateEntries ? result : deleteDuplicates(result);
     }
 
@@ -386,7 +387,14 @@ public class FileService {
                         }
                     }
                     case "Date", "Datetime" -> {
-                        if (!isValidDate(value)) {
+                        if ("Enfoque".equalsIgnoreCase(request.fileType()) && "Date".equalsIgnoreCase(columnName)) {
+                            try {
+                                FechaEnfoque.parse(value);
+                            } catch (DateTimeParseException ex) {
+                                errors.append(columnRowError(row + 1, columnName,
+                                        "debe ser una fecha válida en formato dd/MM/yyyy"));
+                            }
+                        } else if (!isValidDate(value)) {
                             errors.append(columnRowError(row + 1, columnName,
                                     "no es una fecha válida"));
                         }
@@ -495,7 +503,9 @@ public class FileService {
         return result;
     }
 
-    private Object[][] readXlsx(Path file, boolean entradaEnfoque) throws IOException {
+    private Object[][] readXlsx(Path file, String module) throws IOException {
+        boolean entradaEnfoque = "MTTVEntradaEnfoque".equalsIgnoreCase(module);
+        boolean enfoque = "Enfoque".equalsIgnoreCase(module);
         List<String[]> rows = new ArrayList<>();
         try (Workbook workbook = WorkbookFactory.create(file.toFile())) {
             Sheet sheet = workbook.getNumberOfSheets() == 0 ? null : workbook.getSheetAt(0);
@@ -526,10 +536,17 @@ public class FileService {
                 boolean hasValue = false;
                 for (int column = 0; column < values.length; column++) {
                     var cell = row.getCell(column);
-                    String formatted = entradaEnfoque && cell != null && cell.getCellType() == CellType.NUMERIC
-                            && DateUtil.isCellDateFormatted(cell)
-                            ? cell.getLocalDateTimeCellValue().toLocalDate().toString()
-                            : formatter.formatCellValue(cell);
+                    String formatted;
+                    // Excel localiza la fecha corta integrada (14) al abrir el libro.
+                    boolean fechaCorta = enfoque && column == 1 && cell != null
+                            && cell.getCellStyle().getDataFormat() == 14;
+                    if ((entradaEnfoque || fechaCorta) && cell != null && cell.getCellType() == CellType.NUMERIC
+                            && DateUtil.isCellDateFormatted(cell)) {
+                        LocalDate fecha = cell.getLocalDateTimeCellValue().toLocalDate();
+                        formatted = fechaCorta ? FechaEnfoque.format(fecha) : fecha.toString();
+                    } else {
+                        formatted = formatter.formatCellValue(cell);
+                    }
                     values[column] = formatted == null ? "" : formatted;
                     if (!values[column].isBlank()) {
                         hasValue = true;
