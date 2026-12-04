@@ -26,7 +26,7 @@ import com.icmtools.shared.services.SharedController;
 import com.icmtools.files.application.services.FileService;
 import com.icmtools.integrations.application.services.IcmTableService;
 import com.icmtools.tiendasganadoras.dto.TiendasGanadorasInsertDataRequest;
-import com.icmtools.tiendasganadoras.dto.Registro;
+import com.icmtools.tiendasganadoras.dto.TiendasGanadorasRegistro;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -200,8 +200,8 @@ public class TiendasGanadorasController {
                         "r", sharedController.getMessage("Tiendas Ganadoras", "SinRegistros")));
             }
 
-            List<Registro> jTable = new ArrayList<>();
-            Set<Registro> registrosUnicos = new HashSet<>();
+            List<TiendasGanadorasRegistro> jTable = new ArrayList<>();
+            Set<TiendasGanadorasRegistro> registrosUnicos = new HashSet<>();
             for (int row = 1; row < excelArray.length; row++) {
                 Object[] celdas = excelArray[row];
                 if (celdas == null || celdas.length < 3) {
@@ -213,7 +213,7 @@ public class TiendasGanadorasController {
                 if (plaza.isBlank() && tienda.isBlank()) {
                     continue;
                 }
-                Registro registro = new Registro(plaza, tienda, concurso);
+                TiendasGanadorasRegistro registro = new TiendasGanadorasRegistro(plaza, tienda, concurso);
                 if (!registrosUnicos.add(registro)) {
                     return ResponseEntity.ok(Map.of("d", false,
                             "r", sharedController.getMessage("Tiendas Ganadoras", "Duplicados")));
