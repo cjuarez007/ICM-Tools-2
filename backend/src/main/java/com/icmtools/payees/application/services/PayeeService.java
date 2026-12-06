@@ -1,47 +1,73 @@
-package com.icmtools.payees.application.services;
+    package com.icmtools.payees.application.services;
 
-import com.icmtools.integrations.application.dto.IcmQueryRequestDto;
-import com.icmtools.integrations.application.mappers.IcmQueryMapper;
-import com.icmtools.integrations.infrastructure.clients.RestIcmClient;
-import com.icmtools.payees.application.dto.PayeeDto;
+    import com.icmtools.integrations.application.dto.IcmQueryRequestDto;
+    import com.icmtools.integrations.application.dto.IcmQueryResponseDto;
+    import com.icmtools.integrations.application.mappers.IcmQueryMapper;
+    import com.icmtools.integrations.infrastructure.clients.RestIcmClient;
+    import com.icmtools.payees.application.dto.PayeeDto;
 
-import org.springframework.stereotype.Service;
+    import org.springframework.stereotype.Service;
 
-import java.util.Optional;
+    import java.util.Optional;
 
-@Service
-public class PayeeService {
+    @Service
+    public class PayeeService {
 
-    private final RestIcmClient icmClient;
+        private final RestIcmClient icmClient;
 
-    public PayeeService(RestIcmClient icmClient) {
-        this.icmClient = icmClient;
-    }
+        public PayeeService(RestIcmClient icmClient) {
+            this.icmClient = icmClient;
+        }
 
-    public Optional<String> getPayeeByUserEmail(
-            String email,
-            String model) {
+        public Optional<String> getPayeeByUserEmail(
+                String email,
+                String model) {
 
-        String query = """
-                SELECT "PayeeID_"
+            String query = """
+                    SELECT "PayeeID_"
+                    FROM "Payee_"
+                    WHERE LOWER("Email_") = '%s'
+                    LIMIT 1
+                    """.formatted(email.toLowerCase());
+
+            var request = new IcmQueryRequestDto(
+                    query,
+                    0,
+                    1
+            );
+
+            var response = icmClient.query(request, model);
+
+            return IcmQueryMapper.mapResponse(
+                            response,
+                            PayeeDto.class
+                    ).stream()
+                    .findFirst()
+                    .map(PayeeDto::PayeeID_);
+        }
+
+        public boolean validate_Payee_byUserEmailAndModel(
+                String userEmail,
+                String model) {
+
+            String safeEmail = userEmail.replace("'", "''");
+
+            String queryString = """
+                SELECT 1
                 FROM "Payee_"
-                WHERE LOWER("Email_") = '%s'
+                WHERE UPPER("Email_") = UPPER('%s')
                 LIMIT 1
-                """.formatted(email.toLowerCase());
+                """.formatted(safeEmail);
 
-        var request = new IcmQueryRequestDto(
-                query,
-                0,
-                1
-        );
+            IcmQueryRequestDto request = new IcmQueryRequestDto(
+                    queryString,
+                    0,
+                    1
+            );
 
-        var response = icmClient.query(request, model);
+            IcmQueryResponseDto response = icmClient.query(request, model);
 
-        return IcmQueryMapper.mapResponse(
-                        response,
-                        PayeeDto.class
-                ).stream()
-                .findFirst()
-                .map(PayeeDto::PayeeID_);
+            return response.data() != null
+                    && !response.data().isEmpty();
+        }
     }
-}
