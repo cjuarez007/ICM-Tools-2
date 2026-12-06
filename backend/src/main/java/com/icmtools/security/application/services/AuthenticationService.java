@@ -25,14 +25,16 @@ public class AuthenticationService {
 
     private final SecurityProperties securityProperties;
     private final PayeeService payeeService;
-
+    private final ModelPermissionService modelPermissionService;
 
     public AuthenticationService(
             SecurityProperties securityProperties,
-            PayeeService payeeService) {
+            PayeeService payeeService,
+            ModelPermissionService modelPermissionService) {
 
         this.securityProperties = securityProperties;
         this.payeeService = payeeService;
+        this.modelPermissionService = modelPermissionService;
     }
 
     public void SessionStart(SessionStartRequest request) {
@@ -74,6 +76,13 @@ public class AuthenticationService {
             throw new ApplicationException(
                     ApiErrorCode.USER_NOT_AUTHORIZED
             );
+        }
+
+        boolean modelAuthorized = modelPermissionService
+                .hasModelPermission(model, user);
+
+        if (!modelAuthorized) {
+            throw new ApplicationException(ApiErrorCode.USER_NOT_AUTHORIZED);
         }
 
     }
