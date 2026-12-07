@@ -5,6 +5,8 @@ import { ActivatedRoute } from '@angular/router';
 import { MatSidenav } from '@angular/material/sidenav';
 import { map } from 'rxjs';
 
+import { AuthService } from '../core/auth/auth.service';
+
 @Component({
   selector: 'app-main-layout',
   standalone: false,
@@ -12,7 +14,11 @@ import { map } from 'rxjs';
   styleUrl: './main-layout.css',
 })
 export class MainLayout {
+
+  readonly authService = inject(AuthService);
+
   readonly ruta = inject(ActivatedRoute);
+
   readonly opciones = (this.ruta.routeConfig?.children ?? []).flatMap((ruta) => {
     if (!ruta.component || !ruta.path || typeof ruta.title !== 'string') {
       return [];
@@ -20,6 +26,7 @@ export class MainLayout {
 
     const grupo: unknown = ruta.data?.['grupoMenu'];
     const etiqueta: unknown = ruta.data?.['etiquetaMenu'];
+
     return [
       {
         path: ruta.path,
@@ -28,7 +35,11 @@ export class MainLayout {
       },
     ];
   });
-  readonly opcionesDirectas = this.opciones.filter((opcion) => opcion.grupo === null);
+
+  readonly opcionesDirectas = this.opciones.filter(
+    (opcion) => opcion.grupo === null
+  );
+
   readonly grupos = Array.from(
     new Set(
       this.opciones
@@ -39,12 +50,14 @@ export class MainLayout {
     titulo,
     opciones: this.opciones.filter((opcion) => opcion.grupo === titulo),
   }));
+
   readonly compacto = toSignal(
     inject(BreakpointObserver)
       .observe('(max-width: 700px)')
       .pipe(map((resultado) => resultado.matches)),
     { initialValue: false },
   );
+
   readonly menuAbierto = signal(false);
 
   cerrarEnMovil(lateral: MatSidenav): void {

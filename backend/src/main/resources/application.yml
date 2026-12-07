@@ -26,8 +26,8 @@ server:
     context-path: /api
     session:
       cookie:
-        http-only: false
-        secure: true
+        http-only: true
+        secure: false
         same-site: lax
 
 # Las claves privadas y contrasenas se proporcionan mediante variables de entorno.
