@@ -330,7 +330,7 @@ public class ExcepcionesController {
         List<Map<String, Object>> informacion = excepcionesService.informacionCorreo(lot);
         String archivoXlsx = generarReporte(informacion);
         // excepcionesService.enviarCorreoLote(user.getEmail(), lot, cuerpo, archivoXlsx, MODELO_CORREO);
-        excepcionesService.enviarCorreoLote("hzermeno@exsoif.com", lot, cuerpo, archivoXlsx, MODELO_CORREO);
+        excepcionesService.enviarCorreoLote("homero2504@gmail.com", lot, cuerpo, archivoXlsx, MODELO_CORREO);
     }
 
     private String generarReporte(List<Map<String, Object>> filas) throws IOException {

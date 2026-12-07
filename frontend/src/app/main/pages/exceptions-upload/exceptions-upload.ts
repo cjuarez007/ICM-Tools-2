@@ -123,10 +123,15 @@ export class ExceptionsUpload implements OnInit {
       return;
     }
 
+    let porcentaje = 0;
+    let mensaje = '';
+
     this.cargando.set(true);
     this.limpiarResultado();
     this.formStatus.setFormStatus('processing');
-    this.setLoadingBar('Subiendo archivo...', 10);
+    porcentaje = 10;
+    mensaje = 'Verificando archivo...';
+    this.setLoadingBar(mensaje, porcentaje);
     const extension = archivo.name.substring(archivo.name.lastIndexOf('.')).toLowerCase();
     const file = { FileType: 'Excepciones', Extension: extension };
     const importRequest = {
@@ -140,14 +145,18 @@ export class ExceptionsUpload implements OnInit {
       .pipe(
         switchMap((respuesta) => {
           if (respuesta.d === true) {
-            this.setLoadingBar('Verificando archivo...', 25);
+            porcentaje = 20;
+            mensaje = 'Iniciando importación...';
+            this.setLoadingBar(mensaje, porcentaje);
             return this.shared.checkFileExists(file);
           }
           return of(respuesta);
         }),
         switchMap((respuesta) => {
           if (respuesta.d === true) {
-            this.setLoadingBar('Validando formato de Excel', 25);
+            porcentaje = 25;
+            mensaje = 'Validando formato de Excel';
+            this.setLoadingBar(mensaje, porcentaje);
             return this.shared.validateExcel({
               ...file,
               columns: ['Empleado', 'Fecha', 'CCNom', 'Monto', 'Motivo'],
@@ -165,26 +174,34 @@ export class ExceptionsUpload implements OnInit {
           if (respuesta.d !== true) {
             return of({ tipo: 'validacion' as const, respuesta });
           }
-          this.setLoadingBar('Importando a la base de datos...', 75);
+          porcentaje = 50;
+          mensaje = 'Preparando registros para iniciar validación...';
+          this.setLoadingBar(mensaje, porcentaje);
           importacionEnviada = true;
           return this.excepciones.importar(importRequest).pipe(
             switchMap((importacion) => {
               if (importacion.d !== true && importacion.d !== 1 && importacion.d !== 2) {
                 return of({ tipo: 'importacion' as const, respuesta: importacion });
               }
-              this.setLoadingBar('Validando registros en base de datos...', 80);
+              porcentaje = 75;
+              mensaje = 'Validando Excepciones en ICM...';
+              this.setLoadingBar(mensaje, porcentaje);
               return this.excepciones.validarInfoIcm(importRequest).pipe(
                 switchMap((validacion) => {
                   if (validacion.d !== true) {
                     return of({ tipo: 'rechazo' as const, respuesta: validacion });
                   }
-                  this.setLoadingBar('Insertando Excepciones', 90);
+                  porcentaje = 90;
+                  mensaje = 'Insertando Excepciones';
+                  this.setLoadingBar(mensaje, porcentaje);
                   return this.excepciones.insertarExcepciones(importRequest).pipe(
                     switchMap((insercion) => {
                       if (insercion.d !== true) {
                         return of({ tipo: 'rechazo' as const, respuesta: { d: false, r: 'No se pudieron insertar los registros.' } });
                       }
-                      this.setLoadingBar('Finalizando confirmaciones', 95);
+                      porcentaje = 95;
+                      mensaje = 'Finalizando confirmaciones';
+                      this.setLoadingBar(mensaje, porcentaje);
                       return this.excepciones.confirmarExcepciones(importRequest).pipe(
                         map((confirmacion) => (confirmacion.d === true
                           ? { tipo: 'importacion' as const, respuesta: importacion }
@@ -204,26 +221,27 @@ export class ExceptionsUpload implements OnInit {
           this.cargando.set(false);
           if (tipo === 'validacion') {
             const resumen = 'm' in respuesta && typeof respuesta.m === 'string' && respuesta.m
-              ? respuesta.m : 'No se pudo validar el archivo.';
+              ? respuesta.m : 'Por favor ajuste el archivo de acuerdo a los problemas detectados y vuelva a intentar la carga.<br>';
             this.mostrarError(typeof respuesta.d === 'string' ? `${resumen}<br>${respuesta.d}` : resumen);
             return;
           }
           if (tipo === 'rechazo') {
-            this.setLoadingBar('No se completó la importación', 100);
+            this.setLoadingBar(mensaje, porcentaje);
             this.mostrarError(respuesta.r || 'Se encontraron registros inválidos.');
             return;
           }
           this.archivoResultado.set(respuesta.f || '');
 
           if (respuesta.d === true || respuesta.d === 1 || respuesta.d === 2) {
-            this.setLoadingBar(respuesta.d === 2 ? '¡Carga parcial completada!' : '¡Completado!', 100);
+            porcentaje = 100;
+            this.setLoadingBar(respuesta.d === 2 ? '¡Carga completada!' : '¡Completado!', porcentaje);
             this.mensaje.set(respuesta.r || (respuesta.d === 2
-              ? 'La importación se completó parcialmente.'
+              ? 'La importación se completó exitosamente.'
               : 'La importación se completó correctamente.'));
             this.formStatus.setFormStatus(respuesta.d === 2 ? 'partial' : 'success');
             return;
           }
-          this.setLoadingBar('No se completó la importación', 100);
+          this.setLoadingBar(mensaje, porcentaje);
           this.mostrarError(respuesta.r || respuesta.m || 'No se importaron registros.');
         },
         error: (error: unknown) => {
