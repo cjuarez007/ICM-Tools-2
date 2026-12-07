@@ -3,6 +3,7 @@ package com.icmtools.security.application.services;
 import com.icmtools.payees.application.services.PayeeService;
 import com.icmtools.security.application.dto.SessionStartRequest;
 import com.icmtools.security.config.SecurityProperties;
+import com.icmtools.security.domain.entities.User;
 import com.icmtools.security.shared.domain.enums.ApiErrorCode;
 import com.icmtools.security.shared.domain.exceptions.ApplicationException;
 
@@ -37,7 +38,7 @@ public class AuthenticationService {
         this.modelPermissionService = modelPermissionService;
     }
 
-    public void SessionStart(SessionStartRequest request) {
+    public User SessionStart(SessionStartRequest request) {
 
         if (securityProperties.maintenance().enabled()) {
             throw new ApplicationException(
@@ -84,6 +85,11 @@ public class AuthenticationService {
         if (!modelAuthorized) {
             throw new ApplicationException(ApiErrorCode.USER_NOT_AUTHORIZED);
         }
+
+        return new User(
+                model,
+                user.toLowerCase()
+        );
 
     }
 
