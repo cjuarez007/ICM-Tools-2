@@ -1,12 +1,7 @@
-icm:
-  femco: femcoqa
-  femcovs: femcovsqa
-  femcoep: femcoepqa
-
 logging:
   level:
-    root: INFO
-    com.icmtools: INFO
+    root: WARN
+    com.icmtools: WARN
 
 springdoc:
   api-docs:
@@ -20,3 +15,7 @@ spring:
     url: jdbc:postgresql://servidor-compartido:5432/icm
     username: ${PGSQL_USERNAME}
     password: ${PGSQL_PASSWORD}
+
+icmtools:
+  logging:
+    environment: qa

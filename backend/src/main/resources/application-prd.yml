@@ -1,15 +1,14 @@
-icm:
-  femco: femcoprd
-  femcovs: femcovsprd
-  femcoep: femcoepprd
-
 logging:
   level:
     root: WARN
-    com.icmtools: INFO
+    com.icmtools: WARN
 
 spring:
   datasource:
     url: jdbc:postgresql://servidor-compartido:5432/icm
     username: ${PGSQL_USERNAME}
     password: ${PGSQL_PASSWORD}
+
+icmtools:
+  logging:
+    environment: prd
