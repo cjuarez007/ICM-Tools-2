@@ -1,21 +1,41 @@
 package com.icmtools.excepciones.services;
 
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.Path;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellType;
+import org.apache.poi.ss.usermodel.DataFormatter;
+import org.apache.poi.ss.usermodel.DateUtil;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.icmtools.backend.appcode.Log;
 import com.icmtools.excepciones.dto.RegistroExcepciones;
 import com.icmtools.integrations.application.dto.IcmEmailRequestDto;
 import com.icmtools.integrations.infrastructure.clients.RestIcmClient;
@@ -28,10 +48,12 @@ import com.icmtools.shared.plantillacorreo.application.services.CorreoAttachment
 @Service
 public class ExcepcionesService {
 
-    private static final List<DateTimeFormatter> DATE_FORMATS = List.of(
-            DateTimeFormatter.ofPattern("dd/MM/uuuu", Locale.ROOT).withResolverStyle(ResolverStyle.STRICT),
-            DateTimeFormatter.ofPattern("dd-MM-uuuu", Locale.ROOT).withResolverStyle(ResolverStyle.STRICT),
-            DateTimeFormatter.ofPattern("uuuu-MM-dd", Locale.ROOT).withResolverStyle(ResolverStyle.STRICT));
+    private static final DateTimeFormatter FECHA_TEXTO =
+            DateTimeFormatter.ofPattern("dd/MM/uuuu", Locale.ROOT).withResolverStyle(ResolverStyle.STRICT);
+
+    private static final String MENSAJE_FECHA = "El valor en la columna Fecha no es una fecha válida (formato dd/mm/aaaa).";
+
+    private static final int COLUMNA_FECHA = 1;
 
     private static final DateTimeFormatter JSON_DATE = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss");
 
@@ -40,6 +62,9 @@ public class ExcepcionesService {
     private final ObjectMapper objectMapper;
     private final RestIcmClient restIcmClient;
     private final CorreoAttachmentFactory attachmentFactory;
+    private final Log log;
+
+    private static final Pattern KEY_PLACEHOLDER = Pattern.compile("@Key1Value@|@Key1Field@");
 
     private static final String PENDIENTE = "Reglas de negocio de Excepciones pendientes de definir.";
 
@@ -59,12 +84,13 @@ public class ExcepcionesService {
             + "FROM \"ICMToolsExceptionsUploadLog\" WHERE \"Lot\" = ?";
 
     public ExcepcionesService(JdbcTemplate jdbcTemplate, TransactionTemplate transactionManager, ObjectMapper objectMapper,
-                              RestIcmClient restIcmClient, CorreoAttachmentFactory attachmentFactory) {
+                              RestIcmClient restIcmClient, CorreoAttachmentFactory attachmentFactory, Log log) {
         this.jdbcTemplate = jdbcTemplate;
         this.transaccion = transactionManager;
         this.objectMapper = objectMapper;
         this.restIcmClient = restIcmClient;
         this.attachmentFactory = attachmentFactory;
+        this.log = log;
     }
 
     public String procesarExcelExcepciones(Object[][] excelArray) {
@@ -178,6 +204,95 @@ public class ExcepcionesService {
         return jdbcTemplate.queryForList(SQL_INFORMACION_CORREO, lot);
     }
 
+    /** Cuenta o modifica los intentos de carga del usuario (fn_icmtools_manage_upload_attempts). */
+    public int actionTryCount(String user, String key, String action) {
+        Integer intentos = jdbcTemplate.queryForObject(
+                "SELECT attempts FROM public.fn_icmtools_manage_upload_attempts(?, ?, ?)",
+                Integer.class, user, key, action);
+        return intentos == null ? 0 : intentos;
+    }
+
+    /** Reinicia todos los contadores de intentos. */
+    public void actionResetAll() {
+        jdbcTemplate.execute("CALL public.\"ResetAll\"()");
+    }
+
+    /**
+     * Aborta una carga utilizando la configuracion de la pantalla en PostgreSQL.
+     * Los errores se registran y notifican, y se propagan al llamador.
+     *
+     * @throws IllegalStateException si la pantalla no tiene una tabla configurada
+     */
+    public void abortLoad(String user, String screen) {
+        try {
+            ScreenConfig config = jdbcTemplate.query("SELECT * FROM \"GetScreenMap\"(?)",
+                    (result, rowNum) -> readScreenConfig(result), screen).stream().findFirst().orElse(null);
+
+            if (config == null || config.table.isBlank()) {
+                String message = "La Pantalla " + screen + " no esta mapeada en ExcepcionesService.";
+                IllegalStateException error = new IllegalStateException(message);
+                try {
+                    log.insertApplicationLog(screen, "AbortLoad", "Error", message);
+                } catch (SQLException | RuntimeException logError) {
+                    error.addSuppressed(logError);
+                }
+                throw error;
+            }
+
+            String userLiteral = "'" + (user == null ? "" : user.replace("'", "''")) + "'";
+            String key1Identifier = "\"" + config.key1Field.replace("\"", "\"\"") + "\"";
+            String key2Query = KEY_PLACEHOLDER.matcher(config.key2Value).replaceAll(match ->
+                    Matcher.quoteReplacement(match.group().equals("@Key1Value@") ? userLiteral : key1Identifier));
+            jdbcTemplate.update("CALL public.\"AbortLoad\"(?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    config.table, config.key1Field, user, config.key2Field, key2Query,
+                    config.statusField, config.statusValue, config.messageField, config.messageValue);
+        } catch (RuntimeException error) {
+            try {
+                log.insertApplicationLog(screen, "AbortLoad", "Error",
+                        "Ocurrio un error al abortar la carga: " + error + ".");
+            } catch (SQLException | RuntimeException logError) {
+                error.addSuppressed(logError);
+            }
+            try {
+                log.notificacionError(error, screen + " - AbortLoad");
+            } catch (SQLException | IOException | RuntimeException notificationError) {
+                error.addSuppressed(notificationError);
+            }
+            throw error;
+        }
+    }
+
+    private static ScreenConfig readScreenConfig(ResultSet result) throws SQLException {
+        ScreenConfig config = new ScreenConfig();
+        config.table = readScreenValue(result, "Table");
+        config.key1Field = readScreenValue(result, "Key1Field");
+        config.key1Value = readScreenValue(result, "Key1Value");
+        config.key2Field = readScreenValue(result, "Key2Field");
+        config.key2Value = readScreenValue(result, "Key2Value");
+        config.statusField = readScreenValue(result, "StatusField");
+        config.statusValue = readScreenValue(result, "StatusValue");
+        config.messageField = readScreenValue(result, "MessageField");
+        config.messageValue = readScreenValue(result, "MessageValue");
+        return config;
+    }
+
+    private static String readScreenValue(ResultSet result, String column) throws SQLException {
+        String value = result.getString(column);
+        return value == null ? "" : value.trim();
+    }
+
+    private static class ScreenConfig {
+        String table;
+        String key1Field;
+        String key1Value;
+        String key2Field;
+        String key2Value;
+        String statusField;
+        String statusValue;
+        String messageField;
+        String messageValue;
+    }
+
     /** Envia el correo de confirmacion del lote con el Excel adjunto. */
     public void enviarCorreoLote(String destinatario, long lot, String cuerpo, String archivoXlsx, String model) {
         IcmEmailRequestDto payload = new IcmEmailRequestDto(
@@ -191,27 +306,75 @@ public class ExcepcionesService {
         restIcmClient.sendMail(payload, model);
     }
 
-    /** Convierte texto en fecha aceptando dd/MM/yyyy, dd-MM-yyyy o yyyy-MM-dd. */
-    public LocalDate parseDate(Object valor) {
-        if (valor == null) {
-            throw new IllegalArgumentException("El texto de la fecha no puede ser nulo o vacio.");
-        }
-        if (valor instanceof java.util.Date date) {
-            return new java.sql.Date(date.getTime()).toLocalDate();
-        }
-        String texto = String.valueOf(valor).trim();
-        if (texto.isEmpty()) {
-            throw new IllegalArgumentException("El texto de la fecha no puede ser nulo o vacio.");
-        }
-        for (DateTimeFormatter format : DATE_FORMATS) {
-            try {
-                return LocalDate.parse(texto, format);
-            } catch (Exception ignored) {
-                // Probar el siguiente formato.
+    /**
+     * Lee el Excel de Excepciones. Las celdas de fecha con formato de fecha se conservan como numero serial
+     * para no depender del formato regional con que POI las muestra como texto. Mismas reglas de filas que
+     * FileService.getExcelArray: se omiten filas vacias y duplicados.
+     */
+    public Object[][] leerExcel(Path archivo) throws IOException {
+        List<Object[]> filas = new ArrayList<>();
+        try (Workbook workbook = WorkbookFactory.create(archivo.toFile())) {
+            if (workbook.getNumberOfSheets() == 0) {
+                return null;
+            }
+            Sheet sheet = workbook.getSheetAt(0);
+            DataFormatter formatter = new DataFormatter();
+            int columnas = 0;
+            for (Row row : sheet) {
+                columnas = Math.max(columnas, row.getLastCellNum());
+            }
+            for (Row row : sheet) {
+                Object[] valores = new Object[Math.max(columnas, 5)];
+                boolean tieneValor = false;
+                for (int columna = 0; columna < valores.length; columna++) {
+                    Cell celda = row.getCell(columna);
+                    Object valor = esFechaNumerica(celda, columna)
+                            ? (Object) celda.getNumericCellValue()
+                            : formatter.formatCellValue(celda);
+                    valores[columna] = valor == null ? "" : valor;
+                    if (!String.valueOf(valores[columna]).isBlank()) {
+                        tieneValor = true;
+                    }
+                }
+                if (tieneValor) {
+                    filas.add(valores);
+                }
             }
         }
-        throw new IllegalArgumentException(
-                "No se pudo convertir el texto '" + texto + "' a un valor de fecha valido.");
+        return eliminarDuplicados(filas);
+    }
+
+    private static boolean esFechaNumerica(Cell celda, int columna) {
+        return columna == COLUMNA_FECHA && celda != null
+                && celda.getCellType() == CellType.NUMERIC && DateUtil.isCellDateFormatted(celda);
+    }
+
+    private static Object[][] eliminarDuplicados(List<Object[]> filas) {
+        Map<String, Object[]> unicas = new LinkedHashMap<>();
+        for (Object[] fila : filas) {
+            unicas.putIfAbsent(Arrays.toString(fila), fila);
+        }
+        return unicas.values().toArray(Object[][]::new);
+    }
+
+    /**
+     * Convierte la celda de fecha en LocalDate: acepta el numero serial de Excel o texto dd/MM/uuuu estricto.
+     *
+     * @throws IllegalArgumentException si el valor no es una fecha valida
+     */
+    public LocalDate parseDate(Object valor) {
+        if (valor instanceof Number numero) {
+            Date fecha = DateUtil.getJavaDate(numero.doubleValue());
+            if (fecha == null) {
+                throw new IllegalArgumentException(MENSAJE_FECHA);
+            }
+            return fecha.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+        }
+        try {
+            return LocalDate.parse(valor == null ? "" : String.valueOf(valor).trim(), FECHA_TEXTO);
+        } catch (DateTimeParseException ex) {
+            throw new IllegalArgumentException(MENSAJE_FECHA, ex);
+        }
     }
 
     private BigDecimal parseMonto(Object valor) {

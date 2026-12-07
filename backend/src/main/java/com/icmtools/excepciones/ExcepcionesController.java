@@ -22,16 +22,15 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.util.HtmlUtils;
 
 import com.icmtools.backend.appcode.Log;
 import com.icmtools.backend.appcode.User;
 import com.icmtools.backend.customservice.EnvioPGPClass;
 import com.icmtools.backend.customservice.FileClass;
-import com.icmtools.backend.customservice.PostgreService;
 import com.icmtools.excepciones.dto.ExcepcionesInsertDataRequest;
 import com.icmtools.excepciones.services.ExcepcionesService;
 import com.icmtools.files.application.services.FileService;
-import com.icmtools.shared.services.SharedController;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -41,6 +40,7 @@ import jakarta.servlet.http.HttpSession;
 @RequestMapping("/excepciones")
 public class ExcepcionesController {
     private static final String NOMBRE_PANTALLA = "Excepciones";
+    private static final List<String> ENCABEZADOS_RECHAZO = List.of("Empleado", "Fecha", "CCNom", "Monto", "Motivo", "Rechazo");
     private static final Logger LOGGER = LoggerFactory.getLogger(ExcepcionesController.class);
     /** Intentos de carga permitidos. Confirmar: attemptLimit del legado no esta en el repositorio. */
     private static final int LIMITE_INTENTOS = 3;
@@ -53,24 +53,19 @@ public class ExcepcionesController {
     private final FileService fileService;
     private final FileClass fileClass;
     private final Path uploadFolder;
-    private final SharedController mensajes;
     private final ExcepcionesService excepcionesService;
-    private final PostgreService postgreService;
     private final Log log;
     private final ObjectProvider<EnvioPGPClass> enviosPgp;
 
     public ExcepcionesController(ExcepcionesService excepcionesService,
                                  Log log,
                                  ObjectProvider<EnvioPGPClass> enviosPgp,
-                                 FileService fileService, SharedController mensajes, FileClass fileClass,
-                                 PostgreService postgreService,
+                                 FileService fileService, FileClass fileClass,
                                  @Value("${app.uploaded-files-dir:./data/UploadedFiles}") String uploadRoot) {
         this.excepcionesService = excepcionesService;
-        this.postgreService = postgreService;
         this.log = log;
         this.enviosPgp = enviosPgp;
         this.fileService = fileService;
-        this.mensajes = mensajes;
         this.fileClass = fileClass;
         this.uploadFolder = Path.of(uploadRoot).resolve(NOMBRE_PANTALLA);
     }
@@ -103,90 +98,6 @@ public class ExcepcionesController {
                 && user.getEmail() != null && !user.getEmail().isBlank() ? user : null;
     }
 
-    // @PostMapping(value = "/insertar", consumes = MediaType.APPLICATION_JSON_VALUE)
-    // public ResponseEntity<?> insertar(@RequestBody ExcepcionesInsertDataRequest request,
-    //                                   HttpServletRequest httpRequest) {
-    //     User user = usuarioSesion(httpRequest);
-    //     if (user == null || user.getModel() == null || user.getModel().isBlank()) {
-    //         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Session Expired or User Not Authenticated");
-    //     }
-    //     try {
-    //         String safeFileType = limpiarTexto(request.FileType());
-    //         String safeExtension = limpiarTexto(request.Extension());
-    //         String personnelDivision = limpiarTexto(request.PersonnelDivision());
-    //         String society = limpiarTexto(request.Society());
-
-    //         if (personnelDivision == null || personnelDivision.isBlank()) {
-    //             personnelDivision = "-1";
-    //         }
-    //         if (society == null || society.isBlank()) {
-    //             society = "-1";
-    //         }
-
-    //         if (!NOMBRE_PANTALLA.equals(safeFileType)) {
-    //             return ResponseEntity.badRequest().body("Tipo de archivo no válido para Excepciones.");
-    //         }
-    //         Object[][] excelArray = fileService.getExcelArray(safeFileType, safeExtension, user.getEmail(), false);
-    //         int countCorrectos = 0;
-    //         int countIncorrectos = 0;
-    //         List<Map<String, Object>> registrosInvalidos = List.of();
-
-    //         if (excelArray != null) {
-    //             String fileDataJson = excepcionesService.procesarExcelExcepciones(excelArray);
-    //             countCorrectos = excepcionesService.ejecutarValidaciones(
-    //                     user.getEmail(), getModel(user), LocalDateTime.now(),
-    //                     society, personnelDivision, fileDataJson);
-    //             registrosInvalidos = excepcionesService.registrosInvalidos();
-    //             countIncorrectos = registrosInvalidos.size();
-    //         }
-
-    //         String filePath = countIncorrectos > 0
-    //                 ? generarReporte(registrosInvalidos)
-    //                 : "";
-
-    //         int codigoRespuesta;
-    //         String mensaje;
-    //         int cantidadTotal = countCorrectos + countIncorrectos;
-
-    //         if (cantidadTotal == 0) {
-    //             codigoRespuesta = 0;
-    //             mensaje = mensajes.getMessage(NOMBRE_PANTALLA, "SinImportacion");
-    //             log.insertLog(NOMBRE_PANTALLA, "Insertar",
-    //                     "No se encontraron registros por importar");
-    //         } else if (countIncorrectos == cantidadTotal) {
-    //             codigoRespuesta = 0;
-    //             mensaje = mensajes.getMessage(NOMBRE_PANTALLA, "SinImportacion", cantidadTotal, countIncorrectos);
-    //             log.insertLog(NOMBRE_PANTALLA, "Insertar",
-    //                     "No se encontraron registros válidos por importar. Inválidos: " + cantidadTotal);
-    //         } else if (countIncorrectos > 0) {
-    //             codigoRespuesta = 2;
-    //             mensaje = mensajes.getMessage(NOMBRE_PANTALLA, "CargaParcial", cantidadTotal, countIncorrectos);
-    //             sendSuccessResponse(user);
-    //             sendSftp();
-    //             log.insertLog(NOMBRE_PANTALLA, "Insertar",
-    //                     "Se realizó una carga parcial. Enviados: " + cantidadTotal
-    //                             + ". Insertados: " + countCorrectos
-    //                             + ". Inválidos: " + countIncorrectos);
-    //         } else {
-    //             codigoRespuesta = 1;
-    //             mensaje = mensajes.getMessage(NOMBRE_PANTALLA, "CargaCompleta", cantidadTotal);
-    //             sendSuccessResponse(user);
-    //             sendSftp();
-    //             log.insertLog(NOMBRE_PANTALLA, "Insertar",
-    //                     "Se realizó una carga exitosa. Insertados: " + cantidadTotal);
-    //         }
-
-    //         return ResponseEntity.ok(Map.of("d", codigoRespuesta, "f", filePath, "r", mensaje,
-    //                 "registros", Map.of("enviados", cantidadTotal, "insertados", countCorrectos,
-    //                         "invalidos", countIncorrectos)));
-
-    //     } catch (Exception ex) {
-    //         registrarError(ex);
-    //         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-    //                 .body(Map.of("error", String.valueOf(ex.getMessage())));
-    //     }
-    // }
-
     @PostMapping(value = "/insertar", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<?> insertar(@RequestBody ExcepcionesInsertDataRequest request,
                                       HttpServletRequest httpRequest) {
@@ -205,7 +116,7 @@ public class ExcepcionesController {
             if (!NOMBRE_PANTALLA.equals(safeFileType)) {
                 return ResponseEntity.badRequest().body("Tipo de archivo no válido para Excepciones.");
             }
-            Object[][] excelArray = fileService.getExcelArray(safeFileType, safeExtension, user.getEmail(), false);
+            Object[][] excelArray = leerArchivo(safeFileType, safeExtension, user.getEmail());
             if (excelArray == null) {
                 return ResponseEntity.ok(Map.of("d", false));
             }
@@ -214,7 +125,7 @@ public class ExcepcionesController {
             httpRequest.getSession().setAttribute("Sociedad", safeSociety);
             httpRequest.getSession().setAttribute("DivisionPersonal", safeDivPer);
 
-            int intentos = postgreService.actionTryCount(user.getEmail(), safeDivPer, "GET");
+            int intentos = excepcionesService.actionTryCount(user.getEmail(), safeDivPer, "GET");
             if (intentos >= LIMITE_INTENTOS) {
                 eliminarArchivo(filePath);
                 return ResponseEntity.badRequest().body("LIMIT_EXCEED");
@@ -228,6 +139,8 @@ public class ExcepcionesController {
             incrementarIntentos(user.getEmail(), safeDivPer);
             return ResponseEntity.ok(Map.of("d", false, "r", String.valueOf(ex.getMessage())));
         } catch (Exception ex) {
+            System.out.println("Error: " + ex.getMessage());
+            ex.printStackTrace();
             eliminarArchivo(filePath);
             incrementarIntentos(user.getEmail(), safeDivPer);
             registrarError(ex);
@@ -249,15 +162,13 @@ public class ExcepcionesController {
             if (rechazos.isEmpty()) {
                 return ResponseEntity.ok(Map.of("d", true));
             }
-            List<String> filas = rechazos.stream().map(ExcepcionesController::filaRechazo).toList();
-            String tabla = mensajes.getMessage(NOMBRE_PANTALLA, "registrosinvalidos",
-                    List.of("Empleado", "Fecha", "CCNom", "Monto", "Motivo", "Rechazo"), filas);
-            return ResponseEntity.ok(Map.of("d", false, "r", tabla));
+            List<List<String>> filas = rechazos.stream().map(ExcepcionesController::celdasRechazo).toList();
+            return ResponseEntity.ok(Map.of("d", false, "r", tablaRechazos(filas)));
         } catch (Exception ex) {
             incrementarIntentos(user.getEmail(), safeDivPer);
             registrarError(ex);
             try {
-                postgreService.abortLoad(user.getEmail(), NOMBRE_PANTALLA);
+                excepcionesService.abortLoad(user.getEmail(), NOMBRE_PANTALLA);
             } catch (Exception abortEx) {
                 registrarError(abortEx);
             }
@@ -281,7 +192,7 @@ public class ExcepcionesController {
             incrementarIntentos(user.getEmail(), safeDivPer);
             registrarError(ex);
             try {
-                postgreService.abortLoad(user.getEmail(), NOMBRE_PANTALLA);
+                excepcionesService.abortLoad(user.getEmail(), NOMBRE_PANTALLA);
             } catch (Exception abortEx) {
                 registrarError(abortEx);
             }
@@ -308,7 +219,7 @@ public class ExcepcionesController {
                 registrarError(mailEx);
                 return ResponseEntity.ok(Map.of("d", false, "r", MENSAJE_ERROR_CORREO));
             }
-            postgreService.actionTryCount(user.getEmail(), safeDivPer, "RESET");
+            excepcionesService.actionTryCount(user.getEmail(), safeDivPer, "RESET");
             return ResponseEntity.ok(Map.of("d", true));
         } catch (Exception ex) {
             incrementarIntentos(user.getEmail(), safeDivPer);
@@ -318,14 +229,36 @@ public class ExcepcionesController {
         }
     }
 
-    private static String filaRechazo(Map<String, Object> fila) {
-        return String.join("|",
+    private static List<String> celdasRechazo(Map<String, Object> fila) {
+        return List.of(
                 Objects.toString(fila.get("payee"), ""),
                 formatoFecha(fila.get("fecha")),
                 Objects.toString(fila.get("idwagetype"), ""),
                 Objects.toString(fila.get("amount"), ""),
                 Objects.toString(fila.get("reason"), ""),
                 Objects.toString(fila.get("rejectionreason"), ""));
+    }
+
+    /**
+     * Genera el mensaje de registros rechazados: un texto introductorio seguido de una tabla de nivel superior,
+     * para que la pantalla la active como DataTable.
+     */
+    private static String tablaRechazos(List<List<String>> filas) {
+        StringBuilder html = new StringBuilder(
+                "<p>Por favor ajuste el archivo de acuerdo a los problemas detectados y vuelva a intentar la carga.</p>"
+                        + "<table id='Table' class='table table-sm table-hover'><thead><tr>");
+        for (String encabezado : ENCABEZADOS_RECHAZO) {
+            html.append("<th>").append(encabezado).append("</th>");
+        }
+        html.append("</tr></thead><tbody>");
+        for (List<String> fila : filas) {
+            html.append("<tr>");
+            for (String celda : fila) {
+                html.append("<td>").append(HtmlUtils.htmlEscape(celda)).append("</td>");
+            }
+            html.append("</tr>");
+        }
+        return html.append("</tbody></table>").toString();
     }
 
     /** Equivalente a Convert.ToDateTime(valor).ToString() del legado (dd/MM/yyyy HH:mm:ss). */
@@ -358,7 +291,7 @@ public class ExcepcionesController {
 
     private void incrementarIntentos(String email, String divisionPersonal) {
         try {
-            postgreService.actionTryCount(email, divisionPersonal, "INCREMENT");
+            excepcionesService.actionTryCount(email, divisionPersonal, "INCREMENT");
         } catch (Exception ex) {
             registrarError(ex);
         }
@@ -367,6 +300,18 @@ public class ExcepcionesController {
     private static String limpiarTexto(String value) {
         return value == null ? null : value.replaceAll("<[^>]*>", "")
                 .replaceAll("[\\p{Cntrl}]", "").replaceAll("[<>\"'`;\\\\]", "").trim();
+    }
+
+    /** Filas del archivo cargado; .xlsx se lee aqui para conservar las fechas, .csv usa la lectura compartida. */
+    private Object[][] leerArchivo(String fileType, String extension, String email) throws IOException {
+        if (".csv".equalsIgnoreCase(extension)) {
+            return fileService.getExcelArray(fileType, extension, email, false);
+        }
+        if (!".xlsx".equalsIgnoreCase(extension)) {
+            return null;
+        }
+        Path archivo = uploadFolder.resolve(fileClass.getSafeFileName(email) + extension);
+        return Files.exists(archivo) ? excepcionesService.leerExcel(archivo) : null;
     }
 
     /** Modelo del usuario; si es DEBUG regresa el modelo por defecto configurado. */
@@ -384,7 +329,8 @@ public class ExcepcionesController {
     private void sendLotMail(User user, long lot, String cuerpo) throws Exception {
         List<Map<String, Object>> informacion = excepcionesService.informacionCorreo(lot);
         String archivoXlsx = generarReporte(informacion);
-        excepcionesService.enviarCorreoLote(user.getEmail(), lot, cuerpo, archivoXlsx, MODELO_CORREO);
+        // excepcionesService.enviarCorreoLote(user.getEmail(), lot, cuerpo, archivoXlsx, MODELO_CORREO);
+        excepcionesService.enviarCorreoLote("hzermeno@exsoif.com", lot, cuerpo, archivoXlsx, MODELO_CORREO);
     }
 
     private String generarReporte(List<Map<String, Object>> filas) throws IOException {

@@ -147,11 +147,11 @@ export class ExceptionsUpload implements OnInit {
         }),
         switchMap((respuesta) => {
           if (respuesta.d === true) {
-            this.setLoadingBar('Validando formato de Excel', 50);
+            this.setLoadingBar('Validando formato de Excel', 25);
             return this.shared.validateExcel({
               ...file,
               columns: ['Empleado', 'Fecha', 'CCNom', 'Monto', 'Motivo'],
-              types: ['String', 'Date', 'String', 'Decimal', 'String'],
+              types: ['String', 'String', 'String', 'Decimal', 'String'],
               nulleable_columns: [],
               LogPage: 'Excepciones',
               LogType: 'Validar',
