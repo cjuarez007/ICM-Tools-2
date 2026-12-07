@@ -31,7 +31,6 @@ import java.util.stream.Collectors;
 
 import javax.sql.DataSource;
 
-import com.icmtools.backend.config.PostgresConnectionFactory;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.slf4j.Logger;
@@ -46,27 +45,27 @@ import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
-@Component
-@Lazy
-public class Log {
+    @Component
+    @Lazy
+    public class Log {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(Log.class);
-    private static final String INSERT_ACTIVITY_SQL =
-            "CALL public.spicmtoolsactivityloginsert(?, ?, ?, ?, ?, ?)";
-    private static final long MAX_CSV_SIZE = 15L * 1024 * 1024;
-    private DataSource dataSource;
-    private Path uploadedFilesDirectory;
-    private ObjectProvider<PlantillaCorreo> plantillas;
+        private static final Logger LOGGER = LoggerFactory.getLogger(com.icmtools.backend.appcode.Log.class);
+        private static final String INSERT_ACTIVITY_SQL =
+                "CALL public.spicmtoolsactivityloginsert(?, ?, ?, ?, ?, ?)";
+        private static final long MAX_CSV_SIZE = 15L * 1024 * 1024;
+        private final DataSource dataSource;
+        private final Path uploadedFilesDirectory;
+        private ObjectProvider<PlantillaCorreo> plantillas;
 
-    public Log() {
-    }
+        public Log(
+                DataSource dataSource,
+                @Value("${app.uploaded-files-dir:./data/UploadedFiles}") String uploadedFilesDirectory,
+                ObjectProvider<PlantillaCorreo> plantillas) {
 
-    @Autowired
-    void configurarConexion(PostgresConnectionFactory connectionFactory,
-            @Value("${app.uploaded-files-dir:./data/UploadedFiles}") String uploadedFilesDirectory) {
-        this.dataSource = connectionFactory.createDataSource();
-        this.uploadedFilesDirectory = Path.of(uploadedFilesDirectory);
-    }
+            this.dataSource = dataSource;
+            this.uploadedFilesDirectory = Path.of(uploadedFilesDirectory);
+            this.plantillas = plantillas;
+        }
 
     @Autowired
     void configurarPlantillas(ObjectProvider<PlantillaCorreo> plantillas) {

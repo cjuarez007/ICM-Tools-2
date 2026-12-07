@@ -1,100 +1,121 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { afterRenderEffect, Component, DestroyRef, ElementRef, inject, OnInit, signal, ViewChild } from '@angular/core';
+import type { Api } from 'datatables.net';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
-import { map, of, switchMap } from 'rxjs';
+import { map, of, Subscription, switchMap } from 'rxjs';
 import { SharedService } from '../../../shared/shared.service';
-import { PanelCargaOption } from '../../components/panel-carga/panel-carga';
+import type { PeriodResponse, PersonnelDivisionResponse } from '../../../shared/shared.models';
+import { FileDownloadService } from '../../../shared/file-download/file-download.service';
+import { FileDeleteService } from '../../../shared/file-delete/file-delete.service';
+import { FormStatusService } from '../../../shared/form-status/form-status.service';
+import { SuccessTableService } from '../../../shared/success-table/success-table.service';
+import { ExcepcionesService } from './exceptions-upload.service'; 
+import { PanelCarga, type PanelCargaOption } from '../../components/panel-carga/panel-carga';
 
 @Component({
   selector: 'app-exceptions-upload',
   standalone: false,
+  providers: [SharedService, ExcepcionesService, FileDownloadService, FileDeleteService, FormStatusService],
   styleUrl: './exceptions-upload.css',
   templateUrl: './exceptions-upload.html',
 })
-export class ExceptionsUpload {
-  readonly etiquetaSociedad = 'Sociedad';
-  readonly etiquetaDivision = 'División de Personal';
-  readonly etiquetaArchivo = 'Archivo de Excepciones';
-  readonly etiquetaTercerFiltro = 'Periodo';
-  readonly tercerFiltroOpciones = [];
-
-  
+export class ExceptionsUpload implements OnInit {
   private readonly shared = inject(SharedService);
+  private readonly excepciones = inject(ExcepcionesService);
+  private readonly download = inject(FileDownloadService);
+  private readonly tables = inject(SuccessTableService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly cargando = signal(false);
+  readonly formStatus = inject(FormStatusService);
   readonly mensaje = signal('');
-  readonly error = signal(false);
-  readonly detalles = signal('');
+  @ViewChild(PanelCarga) set panelCarga(panel: PanelCarga | undefined) {
+    this.formStatus.setFormTarget(panel);
+  }
   readonly archivoResultado = signal('');
-  readonly mostrarProgreso = signal(false);
-  readonly progreso = signal(0);
-  readonly estadoProgreso = signal('');
-  readonly sociedades = signal<PanelCargaOption[]>([]);
+  protected sociedad: string | number | null = null;
+  protected division: string | number | null = null;
+  protected periodo: string | number | null = null;
+  readonly periodos = signal<PanelCargaOption[]>([]);
   readonly divisiones = signal<PanelCargaOption[]>([]);
-  private sociedad: string | number | null = null;
-  private division: string | number | null = null;
+  readonly errorDivisiones = signal('');
+  readonly errorPeriodos = signal('');
+  private consultaDivisiones?: Subscription;
+  private consultaPeriodos?: Subscription;
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   constructor() {
-    this.cargarSociedades();
+    afterRenderEffect((onCleanup) => {
+      const estado = this.formStatus.status();
+      if (estado !== 'error' && estado !== 'success' && estado !== 'partial') return;
+      const tabla = this.host.nativeElement.querySelector<HTMLTableElement>('.resultado-carga__contenido table');
+      if (!tabla) return;
+      let activa = true;
+      let api: Api | undefined;
+      onCleanup(() => {
+        activa = false;
+        api?.destroy();
+      });
+      const resultado = estado !== 'error'
+        ? this.tables.activateSuccess(tabla)
+        : this.tables.activateTable(tabla);
+      void resultado.then(resultado => { if (activa) api = resultado; else resultado.destroy(); });
+    });
   }
 
-  /** Llena el combo Sociedad desde ICM (equivalente al loadSocieties del legado). */
-  private cargarSociedades(): void {
-    this.shared.loadSocieties()
+  ngOnInit(): void {
+    this.cargarPeriodos();
+  }
+
+  cargarPeriodos(): void {
+    type PeriodoCrudo = { periodId: string; periodName: string };
+    this.consultaPeriodos?.unsubscribe();
+    this.periodos.set([]);
+    this.errorPeriodos.set('');
+    this.consultaPeriodos = this.shared.loadPeriods("femcoepqa")
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (opciones) => {
-          this.sociedades.set(
-            opciones.map((opcion) => ({ value: opcion.value, label: opcion.text })),
-          );
+        next: (respuesta: PeriodResponse | PeriodoCrudo[] | null) => {
+          const lista = respuesta == null ? [] : Array.isArray(respuesta) ? respuesta : respuesta.l;
+          this.periodos.set(lista.map(p => 'periodId' in p
+            ? { value: p.periodId, label: p.periodName }
+            : { value: p.value, label: p.label }));
         },
-        error: () => this.sociedades.set([]),
+        error: () => this.errorPeriodos.set('No se pudieron cargar los periodos.'),
       });
   }
 
-  /** Llena el combo División de Personal según la sociedad elegida. */
-  cambioSociedad(sociedad: string | number | null): void {
+  cambiarSociedad(sociedad: string | number | null, panel: PanelCarga): void {
+    type DivisionCruda = { personalDivision: string | number; description: string };
+
+    this.consultaDivisiones?.unsubscribe();
     this.sociedad = sociedad;
-    this.division = null;
+    panel.formulario.controls.division.reset(null);
     this.divisiones.set([]);
-    if (sociedad === null || sociedad === '') {
-      return;
-    }
-    this.shared.loadPersonnelDivisions(String(sociedad))
+    this.errorDivisiones.set('');
+    if (sociedad == null || sociedad === '') return;
+    this.consultaDivisiones = this.shared.loadPersonnelDivisions(String(sociedad))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (respuesta) => {
-          this.divisiones.set(
-            respuesta.map((division) => ({
-              value: division.personalDivision,
-              label: division.description,
-            })),
-          );
+        next: (respuesta: PersonnelDivisionResponse | DivisionCruda[]) => {
+          const lista = Array.isArray(respuesta) ? respuesta : respuesta.l;
+          this.divisiones.set(lista.map(d => 'personalDivision' in d
+            ? { value: d.personalDivision, label: d.description }
+            : { value: d.PersonnelDivisionValue, label: d.PersonnelDivisionName }));
         },
-        error: () => this.divisiones.set([]),
+        error: () => this.errorDivisiones.set('No se pudieron cargar las divisiones.'),
       });
-  }
-
-  cambioDivision(division: string | number | null): void {
-    this.division = division;
   }
 
   limpiarResultado(): void {
-    this.mensaje.set('');
-    this.detalles.set('');
     this.archivoResultado.set('');
-    this.error.set(false);
-    if (!this.cargando()) {
-      this.mostrarProgreso.set(false);
-      this.setLoadingBar('', 0);
-    }
+    this.formStatus.setFormStatus('newfile');
+    this.mensaje.set('');
   }
 
   /** Actualiza la barra de progreso (equivalente al setLoadingBar del legado). */
-  private setLoadingBar(estado: string, valor: number): void {
-    this.estadoProgreso.set(estado);
-    this.progreso.set(valor);
+  private setLoadingBar(estado: string, progress: number): void {
+    this.formStatus.setLoadingBar(estado, progress);
   }
 
   subirArchivo(archivo: File): void {
@@ -104,17 +125,18 @@ export class ExceptionsUpload {
 
     this.cargando.set(true);
     this.limpiarResultado();
-    this.mostrarProgreso.set(true);
+    this.formStatus.setFormStatus('processing');
     this.setLoadingBar('Subiendo archivo...', 10);
     const extension = archivo.name.substring(archivo.name.lastIndexOf('.')).toLowerCase();
-    const file = { FileType: 'Enfoque', Extension: extension };
+    const file = { FileType: 'Excepciones', Extension: extension };
     const importRequest = {
       ...file,
       Society: this.sociedad == null ? '' : String(this.sociedad),
       PersonnelDivision: this.division == null ? '' : String(this.division),
+      Period: this.periodo == null ? '' : String(this.periodo),
     };
     let importacionEnviada = false;
-    this.shared.uploadFile(archivo, 'Enfoque')
+    this.excepciones.uploadFile(archivo)
       .pipe(
         switchMap((respuesta) => {
           if (respuesta.d === true) {
@@ -128,28 +150,51 @@ export class ExceptionsUpload {
             this.setLoadingBar('Validando formato de Excel', 50);
             return this.shared.validateExcel({
               ...file,
-              columns: ['IDStore', 'Date', 'Value'],
-              types: ['String', 'Date', 'String'],
+              columns: ['Empleado', 'Fecha', 'CCNom', 'Monto', 'Motivo'],
+              types: ['String', 'Date', 'String', 'Decimal', 'String'],
               nulleable_columns: [],
-              LogPage: 'Enfoque',
+              LogPage: 'Excepciones',
               LogType: 'Validar',
               LogBody: '',
             });
           }
+
           return of(respuesta);
         }),
         switchMap((respuesta) => {
           if (respuesta.d !== true) {
             return of({ tipo: 'validacion' as const, respuesta });
           }
-          this.setLoadingBar('Preparando importación...', 70);
-          return this.shared.getExcepcionesCsrfToken().pipe(
-            switchMap(({ token }) => {
-              this.setLoadingBar('Importando a la base de datos...', 85);
-              importacionEnviada = true;
-              return this.shared.importarExcepciones(importRequest, token);
+          this.setLoadingBar('Importando a la base de datos...', 75);
+          importacionEnviada = true;
+          return this.excepciones.importar(importRequest).pipe(
+            switchMap((importacion) => {
+              if (importacion.d !== true && importacion.d !== 1 && importacion.d !== 2) {
+                return of({ tipo: 'importacion' as const, respuesta: importacion });
+              }
+              this.setLoadingBar('Validando registros en base de datos...', 80);
+              return this.excepciones.validarInfoIcm(importRequest).pipe(
+                switchMap((validacion) => {
+                  if (validacion.d !== true) {
+                    return of({ tipo: 'rechazo' as const, respuesta: validacion });
+                  }
+                  this.setLoadingBar('Insertando Excepciones', 90);
+                  return this.excepciones.insertarExcepciones(importRequest).pipe(
+                    switchMap((insercion) => {
+                      if (insercion.d !== true) {
+                        return of({ tipo: 'rechazo' as const, respuesta: { d: false, r: 'No se pudieron insertar los registros.' } });
+                      }
+                      this.setLoadingBar('Finalizando confirmaciones', 95);
+                      return this.excepciones.confirmarExcepciones(importRequest).pipe(
+                        map((confirmacion) => (confirmacion.d === true
+                          ? { tipo: 'importacion' as const, respuesta: importacion }
+                          : { tipo: 'rechazo' as const, respuesta: { d: false, r: confirmacion.r || 'No se pudo confirmar la importación.' } })),
+                      );
+                    }),
+                  );
+                }),
+              );
             }),
-            map((resultado) => ({ tipo: 'importacion' as const, respuesta: resultado })),
           );
         }),
         takeUntilDestroyed(this.destroyRef),
@@ -158,53 +203,56 @@ export class ExceptionsUpload {
         next: ({ tipo, respuesta }) => {
           this.cargando.set(false);
           if (tipo === 'validacion') {
-            this.error.set(true);
-            this.mensaje.set(
-              ('m' in respuesta && typeof respuesta.m === 'string' && respuesta.m) ||
-                'No se pudo validar el archivo.',
-            );
-            if (typeof respuesta.d === 'string') {
-              this.detalles.set(respuesta.d);
-            }
+            const resumen = 'm' in respuesta && typeof respuesta.m === 'string' && respuesta.m
+              ? respuesta.m : 'No se pudo validar el archivo.';
+            this.mostrarError(typeof respuesta.d === 'string' ? `${resumen}<br>${respuesta.d}` : resumen);
+            return;
+          }
+          if (tipo === 'rechazo') {
+            this.setLoadingBar('No se completó la importación', 100);
+            this.mostrarError(respuesta.r || 'Se encontraron registros inválidos.');
             return;
           }
           this.archivoResultado.set(respuesta.f || '');
-          if (respuesta.d === 1 || respuesta.d === 2) {
+
+          if (respuesta.d === true || respuesta.d === 1 || respuesta.d === 2) {
             this.setLoadingBar(respuesta.d === 2 ? '¡Carga parcial completada!' : '¡Completado!', 100);
             this.mensaje.set(respuesta.r || (respuesta.d === 2
               ? 'La importación se completó parcialmente.'
               : 'La importación se completó correctamente.'));
+            this.formStatus.setFormStatus(respuesta.d === 2 ? 'partial' : 'success');
             return;
           }
-          this.error.set(true);
           this.setLoadingBar('No se completó la importación', 100);
-          this.mensaje.set(respuesta.r || respuesta.m || 'No se importaron registros.');
+          this.mostrarError(respuesta.r || respuesta.m || 'No se importaron registros.');
         },
         error: (error: unknown) => {
           this.cargando.set(false);
-          this.error.set(true);
-          if (error instanceof HttpErrorResponse && error.status === 400 &&
-              error.error === 'Session Expired or User Not Authenticated') {
-            this.mensaje.set('La sesión no está autenticada. Inicia sesión o configura el usuario de desarrollo.');
-          } else if (error instanceof HttpErrorResponse && error.status === 400 &&
-              error.error === 'Token de Seguridad Inválido') {
-            this.mensaje.set('El token de seguridad no es válido. Vuelve a intentar la operación.');
+          let message: string;
+          if (error instanceof HttpErrorResponse && error.status === 401) {
+            message = 'La sesión no está autenticada. Inicia sesión antes de importar.';
           } else if (importacionEnviada) {
-            this.mensaje.set('No se pudo confirmar el resultado de la importación. Verifica los datos antes de reintentar.');
+            message = 'No se pudo confirmar el resultado de la importación. Verifica los datos antes de reintentar.';
           } else {
-            this.mensaje.set('No se pudo subir o validar el archivo. Verifica que el backend esté disponible.');
+            message = 'No se pudo subir o validar el archivo. Verifica que el backend esté disponible.';
           }
+          this.mostrarError(message);
         },
       });
   }
 
+  private mostrarError(message: string): void {
+    this.formStatus.setFormStatus('error');
+    this.formStatus.setErrorMessage(message);
+  }
+
   async descargarResultado(): Promise<void> {
     try {
-      await this.shared.downloadAndDeleteFile(this.archivoResultado());
+      await this.download.downloadAndDeleteFile(this.archivoResultado());
       this.archivoResultado.set('');
     } catch {
-      this.error.set(true);
-      this.mensaje.set('No se pudo descargar el archivo de registros inválidos.');
+      this.mostrarError('No se pudo descargar el archivo de registros inválidos.');
     }
   }
+
 }

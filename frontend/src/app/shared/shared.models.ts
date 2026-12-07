@@ -19,8 +19,12 @@ export interface PersonnelDivisionResponse {
 }
 
 export interface PeriodResponse {
-  periodId: string;
-  periodName: string;
+  l: PeriodOption[];
+}
+
+export interface PeriodOption {
+  value: string;
+  label: string;
 }
 
 

@@ -50,27 +50,24 @@ export class SharedService {
   }
 
   loadPersonnelDivisions(society: string): Observable<PersonnelDivisionResponse> {
-    const params = new HttpParams().set('Society', society);
+    let params = new HttpParams().set('society', society);
     return this.http.get<PersonnelDivisionResponse>('/api/shared/personneldivisions', { params });
   }
 
   loadPersonnelDivisionsEx(society: string): Observable<PersonnelDivisionResponse> {
-    const params = new HttpParams().set('Society', society);
+    let params = new HttpParams().set('society', society);
     return this.http.get<PersonnelDivisionResponse>('/api/shared/personneldivisionsex', { params });
   }
 
-loadPeriods(model: string, limit?: number): Observable<PeriodResponse[]> {
-  let params = new HttpParams().set('model', model);
+  loadPeriods(model: string, limit?: number): Observable<PeriodResponse> {
+    let params = new HttpParams().set('model', model);
 
-  if (limit !== undefined) {
-    params = params.set('limit', limit);
+    if (limit !== undefined) {
+      params = params.set('limit', limit);
+    }
+
+    return this.http.get<PeriodResponse>('/api/shared/periods', { params });
   }
-  
-loadPeriods(model: string, limit?: number): Observable<PeriodResponse[]> {
-  let params = new HttpParams().set('model', model);
-
-  return this.http.get<PeriodResponse[]>('/api/shared/periods', { params });
-}
 
   loadAllPersonnelDivisionsEx(society: string): Observable<PersonnelDivisionResponse> {
     const params = new HttpParams().set('Society', society);

@@ -4,6 +4,13 @@
     "configurations": [
         {
             "type": "java",
+            "name": "BackendIcmtoolsApplication",
+            "request": "launch",
+            "mainClass": "com.icmtools.BackendIcmtoolsApplication",
+            "projectName": "backend"
+        },
+        {
+            "type": "java",
             "name": "BackendIcmtools - DEV",
             "request": "launch",
             "mainClass": "com.icmtools.BackendIcmtoolsApplication",

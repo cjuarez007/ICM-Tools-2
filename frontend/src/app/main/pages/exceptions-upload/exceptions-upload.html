@@ -1,31 +1,32 @@
 <component-panel-carga
-  [etiquetaSociedad]="etiquetaSociedad"
-  [etiquetaDivision]="etiquetaDivision"
-  [etiquetaArchivo]="etiquetaArchivo"
+  #panel
+  etiquetaSociedad="Sociedad"
+  etiquetaDivision="División de Personal"
+  etiquetaArchivo="Archivo de Excepciones"
   [mostrarTercerFiltro]="true"
-  [etiquetaTercerFiltro]="etiquetaTercerFiltro"
-  [tercerFiltroOpciones]="tercerFiltroOpciones"
-  [sociedades]="sociedades()"
-  [divisiones]="divisiones()"
+  nombreCarga="Excepciones"
   [limiteMb]="100"
-  [cargando]="cargando()"
-  [mostrarProgreso]="mostrarProgreso()"
-  [progreso]="progreso()"
-  [estadoProgreso]="estadoProgreso()"
-  [progresoError]="error()"
-  (sociedadChange)="cambioSociedad($event)"
-  (divisionChange)="cambioDivision($event)"
-  (archivoChange)="limpiarResultado()"
+  etiquetaTercerFiltro="Periodo"
+  [tercerFiltroOpciones]="periodos()"
+  [cargandoArchivo]="cargando()"
+  [mostrarProgreso]="true"
+  [divisiones]="divisiones()"
+  [estadoResultado]="formStatus.status()"
+  [mensajeResultado]="mensaje()"
+  [mensajeError]="formStatus.errorMessage()"
+  (progresoDisponible)="formStatus.setProgressTarget($event)"
+  (sociedadChange)="cambiarSociedad($event, panel)"
+  (divisionChange)="division = $event"
+  (tercerFiltroChange)="periodo = $event"
+  (archivoSeleccionado)="limpiarResultado()"
   (importar)="subirArchivo($event)">
 </component-panel-carga>
-@if (mensaje()) {
-  <div class="resultado" [class.resultado--error]="error()" [attr.role]="error() ? 'alert' : 'status'">
-    <p>{{ mensaje() }}</p>
-    @if (detalles()) {
-      <div [innerHTML]="detalles()"></div>
-    }
-    @if (archivoResultado()) {
-      <button type="button" (click)="descargarResultado()">Descargar registros inválidos</button>
-    }
-  </div>
+@if (errorDivisiones()) {
+  <p role="alert">{{ errorDivisiones() }}</p>
+}
+@if (errorPeriodos()) {
+  <p role="alert">{{ errorPeriodos() }}</p>
+}
+@if (archivoResultado()) {
+  <button type="button" (click)="descargarResultado()">Descargar registros inválidos</button>
 }

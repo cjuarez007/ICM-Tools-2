@@ -308,11 +308,6 @@ La configuración se distribuye de la siguiente manera:
 -   `application-qa.yml`: configuración específica de calidad.
 -   `application-prd.yml`: configuración específica de producción.
 
-La configuración base de JPA usa H2 y guarda la base en
-`./data/icmtools.mv.db`, relativo al directorio desde donde se inicia el
-backend. Para usar la base local existente, inicia la aplicación desde
-`backend`. Maven incluye el controlador H2 en tiempo de ejecución.
-
 El perfil activo determina los valores específicos que utilizará la
 aplicación, incluyendo el modelo de ICM correspondiente al ambiente.
 
@@ -375,8 +370,10 @@ Con una sesión iniciada, Enfoque acepta CSV y XLSX de hasta 100 MB con las
 columnas `IDStore`, `Date` y `Value`. La pantalla sube el archivo a
 `POST /api/enfoque/uploadfile`, usa la validación compartida y luego envía JSON
 a `POST /api/enfoque/insertar` con la sesión del usuario.
-Solo Enfoque normaliza las celdas de fecha de Excel a `dd/MM/aaaa` y exige
-fechas de calendario válidas. Tiendas conserva el formato de la celda.
+Al elegir una sociedad, la pantalla consulta `GET /api/shared/personneldivisions?Society=...`.
+El correo y el modelo para esa consulta provienen de la sesión.
+Enfoque y Tiendas usan las mismas reglas de lectura y validación de fechas.
+Para comprobar y validar una carga, ambos usan solo el archivo del usuario de sesión.
 El controlador está en `com.icmtools.enfoque.application.service`.
 La recarga de catálogos está desactivada por defecto. Para habilitarla,
 configura `icmtools.enfoque.actualizar-catalogos=true`: Enfoque consulta la

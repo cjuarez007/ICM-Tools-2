@@ -194,7 +194,7 @@ public class EnfoqueController {
 
     /** Modelo del usuario; si es DEBUG regresa el modelo por defecto configurado. */
     private String getModel(User user) {
-        if ("DEBUG".equals(user.getModel())) {
+        if ("DEBUG".equalsIgnoreCase(user.getModel())) {
             return "femcoepdev";
         }
         return user.getModel();
