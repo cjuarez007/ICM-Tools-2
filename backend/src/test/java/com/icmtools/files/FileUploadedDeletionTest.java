@@ -1,0 +1,113 @@
+package com.icmtools.files;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import com.icmtools.backend.appcode.User;
+import com.icmtools.backend.appcode.Log;
+import com.icmtools.backend.customservice.FileClass;
+import com.icmtools.files.application.dto.CheckFileRequest;
+import com.icmtools.files.application.services.FileService;
+import com.icmtools.files.controllers.FileController;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.http.HttpStatus;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.server.ResponseStatusException;
+import static org.mockito.Mockito.mock;
+
+class FileUploadedDeletionTest {
+    @TempDir
+    Path root;
+    private FileService service;
+    private FileController controller;
+    private MockHttpServletRequest httpRequest;
+
+    @BeforeEach
+    void setUp() {
+        service = new FileService(new FileClass(), root.toString());
+        controller = new FileController(service, mock(Log.class));
+        httpRequest = new MockHttpServletRequest();
+    }
+
+    @Test
+    void deletesOnlySessionUsersFileInRequestedModule() throws Exception {
+        Path target = createFile("TiendasGanadoras", "usuario@example.com.xlsx");
+        Path otherModule = createFile("OtroModulo", "usuario@example.com.xlsx");
+        Path otherUser = createFile("TiendasGanadoras", "otro@example.com.xlsx");
+        Path otherExtension = createFile("TiendasGanadoras", "usuario@example.com.csv");
+        User user = new User();
+        user.setEmail("usuario@example.com");
+        httpRequest.getSession().setAttribute("User", user);
+
+        assertEquals(true, controller.deleteUploaded(
+                new CheckFileRequest("TiendasGanadoras", ".xlsx"), httpRequest).get("d"));
+        assertFalse(Files.exists(target));
+        assertTrue(Files.exists(otherModule));
+        assertTrue(Files.exists(otherUser));
+        assertTrue(Files.exists(otherExtension));
+    }
+
+    @Test
+    void rejectsRequestsWithoutSessionOrEmail() {
+        CheckFileRequest request = new CheckFileRequest("TiendasGanadoras", ".xlsx");
+        ResponseStatusException missingSession = assertThrows(ResponseStatusException.class,
+                () -> controller.deleteUploaded(request, httpRequest));
+        assertEquals(HttpStatus.UNAUTHORIZED, missingSession.getStatusCode());
+        httpRequest.getSession().setAttribute("User", new User());
+        ResponseStatusException missingEmail = assertThrows(ResponseStatusException.class,
+                () -> controller.deleteUploaded(request, httpRequest));
+        assertEquals(HttpStatus.UNAUTHORIZED, missingEmail.getStatusCode());
+    }
+
+    @Test
+    void endpointAcceptsFrontendRequestAndRequiresSession() throws Exception {
+        Path target = createFile("TiendasGanadoras", "usuario@example.com.xlsx");
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(controller).build();
+        String body = "{\"FileType\":\"TiendasGanadoras\",\"Extension\":\".xlsx\"}";
+        mvc.perform(delete("/files/deleteuploaded").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isUnauthorized());
+        assertTrue(Files.exists(target));
+
+        User user = new User();
+        user.setEmail("usuario@example.com");
+        MockHttpSession session = new MockHttpSession();
+        session.setAttribute("User", user);
+        mvc.perform(delete("/files/deleteuploaded").session(session)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.d").value(true));
+        assertFalse(Files.exists(target));
+    }
+
+    @Test
+    void rejectsInvalidInputsAndDoesNotDeleteOtherFiles() throws Exception {
+        Path existing = createFile("TiendasGanadoras", "usuario@example.com.xlsx");
+        assertEquals(false, service.deleteUploaded(new CheckFileRequest("../TiendasGanadoras", ".xlsx"),
+                "usuario@example.com").get("d"));
+        assertEquals(false, service.deleteUploaded(new CheckFileRequest("TiendasGanadoras", ".exe"),
+                "usuario@example.com").get("d"));
+        assertEquals(false, service.deleteUploaded(new CheckFileRequest("TiendasGanadoras", ".xlsx"),
+                "../usuario@example.com").get("d"));
+        assertEquals(false, service.deleteUploaded(new CheckFileRequest("TiendasGanadoras", ".csv"),
+                "usuario@example.com").get("d"));
+        assertTrue(Files.exists(existing));
+    }
+
+    private Path createFile(String module, String name) throws Exception {
+        Path directory = Files.createDirectories(root.resolve(module));
+        return Files.writeString(directory.resolve(name), "contenido");
+    }
+}

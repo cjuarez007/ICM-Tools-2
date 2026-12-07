@@ -27,9 +27,9 @@ server:
   servlet:
     context-path: /api
 
-PGSQL_CONNECTION: jdbc:postgresql://oxzposicmd01.postgres.database.azure.com:5432/icm?sslmode=require
-PGSQL_USERNAME: ffparher
-PGSQL_PASSWORD: Cac6YTjx021{=g!
+#PGSQL_CONNECTION: jdbc:postgresql://oxzposicmd01.postgres.database.azure.com:5432/icm?sslmode=require
+#PGSQL_USERNAME: ffparher
+#PGSQL_PASSWORD: Cac6YTjx021{=g!
 
 # Las claves privadas y contrasenas se proporcionan mediante variables de entorno.
 Key_PGP_alter:
