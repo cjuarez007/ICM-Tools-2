@@ -15,5 +15,5 @@
   (importar)="subirArchivo($event)">
 </component-panel-carga>
 @if (archivoResultado()) {
-  <button type="button" (click)="descargarResultado()">Descargar registros inválidos</button>
+  <button type="button" [disabled]="cargando()" (click)="descargarResultado()">Descargar registros inválidos</button>
 }

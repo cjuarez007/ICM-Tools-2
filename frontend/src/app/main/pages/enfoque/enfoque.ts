@@ -155,6 +155,9 @@ export class Enfoque {
               ? 'La importación se completó parcialmente.'
               : 'La importación se completó correctamente.'));
             this.formStatus.setFormStatus(respuesta.d === 2 ? 'partial' : 'success');
+            if (respuesta.d === 2 && respuesta.f) {
+              void this.descargarResultado();
+            }
             return;
           }
           this.setLoadingBar('No se completó la importación', 100);
@@ -181,11 +184,14 @@ export class Enfoque {
   }
 
   async descargarResultado(): Promise<void> {
+    this.cargando.set(true);
     try {
       await this.download.downloadAndDeleteFile(this.archivoResultado());
       this.archivoResultado.set('');
     } catch {
       this.mostrarError('No se pudo descargar el archivo de registros inválidos.');
+    } finally {
+      this.cargando.set(false);
     }
   }
 }

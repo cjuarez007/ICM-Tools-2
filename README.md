@@ -373,6 +373,9 @@ columnas `IDStore`, `Date` y `Value`. La pantalla sube el archivo a
 a `POST /api/enfoque/insertar` con la sesión del usuario.
 Al elegir una sociedad, la pantalla consulta `GET /api/shared/personneldivisions?Society=...`.
 El correo y el modelo para esa consulta provienen de la sesión.
+Si falta un encabezado en Enfoque, la validación indica cuántos encontró y qué columna falta.
+Dentro de un mismo CSV o XLSX, Enfoque conserva la primera fila y omite las copias sin aviso
+si coinciden los tres valores leídos (`IDStore`, `Date` y `Value`). Si cambia `Value`, se procesan ambas filas.
 En los CSV y XLSX de Enfoque, la columna `Date` acepta `dd/MM/yyyy`, `dd-MM-yyyy` o `yyyy-MM-dd`.
 Por ejemplo, `01/04/2025`, `01-04-2025` y `2025-04-01` representan el 1 de abril de 2025. En XLSX también se admite una celda
 de fecha con el formato regional integrado «Fecha corta» de Excel.
@@ -382,7 +385,9 @@ La recarga de catálogos está desactivada por defecto. Para habilitarla,
 configura `icmtools.enfoque.actualizar-catalogos=true`: Enfoque consulta la
 misma API de ICM que Tiendas y guarda ambos catálogos en PostgreSQL mediante
 `PostgresConnectionFactory`. Ya no se usa `icmtools.icm.url`. El panel muestra los resultados
-con los mismos mensajes que Tiendas y permite descargar los registros inválidos.
+con los mismos mensajes que Tiendas. En Enfoque y MTTV Entrada Enfoque,
+una carga parcial descarga automáticamente el Excel de registros inválidos.
+Si falla la descarga, el botón permite reintentar sin repetir la importación.
 Si se necesita un destinatario adicional para la confirmación, configura
 `icmtools.mail.to` en el entorno de despliegue.
 La confirmación se envía por la API de correo de ICM con la plantilla 12 y un
@@ -392,7 +397,13 @@ Excel adjunto. Si falla el correo, se registra el incidente y continúa el enví
 
 Comparte el panel y el flujo de validación de Enfoque, pero usa su propia
 plantilla (`TDA`, `ENFOQ`, `BEGDA`, `ENDDA`) y guarda la carga por usuario en
-`MTTVEntradaEnfoque`. Tras `POST /api/mttventradaenfoque/uploadfile` y la
+`MTTVEntradaEnfoque`. En CSV y XLSX, si se repiten los cuatro valores de una fila,
+solo se procesa la primera aparición, sin marcar las copias como errores. Una misma
+tienda puede aparecer varias veces si cambia el enfoque o alguna fecha.
+Se admiten los CSV UTF-8 de Excel con o sin la marca inicial de codificación (BOM).
+Si una fila con datos tiene campos vacíos, la pantalla muestra la fila y los nombres
+de los campos faltantes y no inicia la importación. Las filas totalmente vacías se ignoran.
+Tras `POST /api/mttventradaenfoque/uploadfile` y la
 validación compartida, `POST /api/mttventradaenfoque/insertdata` consulta
 `CatStore.IDStore` en el modelo de la sesión y pasa el catálogo y las filas
 a `public.z_mt_inc_variable_entrada_enfoque`. Sociedad y División de Personal
@@ -405,13 +416,13 @@ exporta desde `FEMCOEPSAP_ENFOQUE_TDA`. Las cargas completas y parciales usan
 la confirmación con asunto `MultiTienda Variable Entrada Enfoque` (plantilla 12, usuario de sesión y
 destinatario adicional `icmtools.mail.to`). El Excel adjunto detalla las filas
 enviadas en esa carga de MTTV, no solo las aceptadas. El reporte de rechazados
-sigue disponible por separado en la pantalla. No se envía correo si ninguna fila fue aceptada.
+es independiente del adjunto. No se envía correo si ninguna fila fue aceptada.
 
 ### Conexión a PostgreSQL
 
-La configuración del backend utiliza `PGSQL_CONNECTION`, `PGSQL_USERNAME` y
-`PGSQL_PASSWORD`, definidas en `backend/src/main/resources/application.yml`
-o proporcionadas como variables de entorno. No agregues credenciales reales al
+Los perfiles `dev` y `qa` usan la misma conexión PostgreSQL, configurada mediante
+`PGSQL_CONNECTION`. El modelo de la sesión determina qué catálogos se consultan en ICM,
+no qué base PostgreSQL se utiliza. No agregues credenciales reales al
 repositorio; usa variables de entorno o un almacén de secretos para los valores
 sensibles.
 
