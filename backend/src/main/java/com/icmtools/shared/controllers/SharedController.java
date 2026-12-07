@@ -1,26 +1,23 @@
 
 package com.icmtools.shared.controllers;
 
+import com.icmtools.security.domain.entities.User;
 import com.icmtools.shared.periods.application.dto.PeriodDto;
+import com.icmtools.shared.personaldivisions.application.dto.PersonalDivisionDto;
 import com.icmtools.shared.personaldivisions.application.services.PersonalDivisionService;
 import com.icmtools.shared.sociedades.application.dto.SociedadDto;
 import com.icmtools.shared.sociedades.application.services.SociedadService;
 import com.icmtools.shared.periods.application.services.PeriodService;
-
-
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpSession;
-
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
-@RestController("societiesAndDivisionsController")
+@RestController
 @RequestMapping("/shared")
 public class SharedController {
 
@@ -41,72 +38,50 @@ public class SharedController {
 
     @GetMapping("/societies")
     public ResponseEntity<List<SociedadDto>> getSocieties(
-            @RequestParam(required = false) String email,
-            @RequestParam(required = false) String model,
-            HttpServletRequest request) {
-
-        if (email == null || model == null || email.isBlank() || model.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Los parámetros email y model son obligatorios."
-            );
-        }
-
-        String normalizedEmail = email.toLowerCase(Locale.ROOT);
-        String normalizedModel = model.toLowerCase(Locale.ROOT);
+            @AuthenticationPrincipal User user) {
 
         var result = sociedadService.getSocietiesExternalTables(
-                normalizedEmail,
-                normalizedModel
+                user.email().toLowerCase(Locale.ROOT),
+                user.model().toLowerCase(Locale.ROOT)
         );
+
+        if (result.isEmpty()) {
+            return ResponseEntity.noContent().build();
+        }
 
         return ResponseEntity.ok(result);
     }
 
     @GetMapping("/personneldivisions")
-    public ResponseEntity<?> getPersonnelDivisions(
-            @RequestParam(required = false) String email,
-            @RequestParam(required = false) String model,
-            @RequestParam(required = false) String society,
-            @RequestParam(name = "Society", required = false) String catalogSociety, HttpServletRequest request) {
+    public ResponseEntity<List<PersonalDivisionDto>> getPersonnelDivisions(
+            @AuthenticationPrincipal User user,
+            @RequestParam(required = false) String society) {
 
-        if (catalogSociety != null) {
-            if (society != null || email != null || model != null) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Society requiere el usuario de sesion");
-            }
-            society = catalogSociety;
-        }
-
-        if (email == null || model == null || society == null || email.isBlank() || model.isBlank() || society.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Se requieren email, model y society");
+        if (society.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Se requiere society");
         }
 
         var result = personalDivisionService.getPersonnelDExternalTables(
-                email,
-                model.toLowerCase(Locale.ROOT),
+                user.email().toLowerCase(Locale.ROOT),
+                user.model().toLowerCase(Locale.ROOT),
                 society
         );
 
-        if (catalogSociety != null) {
-            return ResponseEntity.ok(Map.of("l", result.stream().map(d -> Map.of(
-                    "PersonnelDivisionValue", d.personalDivision(), "PersonnelDivisionName", d.description())).toList()));
+        if (result.isEmpty()) {
+            return ResponseEntity.noContent().build();
         }
+
         return ResponseEntity.ok(result);
     }
 
     @GetMapping("/periods")
     public ResponseEntity<List<PeriodDto>> getExternalPeriods(
-            @RequestParam(defaultValue = "2") int limit,
-            @RequestParam String model) {
-
-        if (model.isBlank()) {
-            throw new IllegalArgumentException(
-                    "El parámetro model es obligatorio."
-            );
-        }
+            @AuthenticationPrincipal User user,
+            @RequestParam(defaultValue = "2") int limit) {
 
         List<PeriodDto> result = periodService.getPeriods(
                 limit,
-                model.toLowerCase(Locale.ROOT)
+                user.model().toLowerCase(Locale.ROOT)
         );
 
         if (result.isEmpty()) {
