@@ -2,11 +2,14 @@ package com.icmtools.files.application.services;
 
 import com.icmtools.backend.appcode.User;
 import com.icmtools.backend.customservice.FileClass;
+import com.icmtools.enfoque.FechaEnfoque;
 import com.icmtools.files.application.dto.CheckFileRequest;
 import com.icmtools.files.application.dto.DeleteFileRequest;
 import com.icmtools.files.application.dto.ValidateFileRequest;
 
 import org.apache.poi.ss.usermodel.DataFormatter;
+import org.apache.poi.ss.usermodel.CellType;
+import org.apache.poi.ss.usermodel.DateUtil;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
@@ -105,6 +108,21 @@ public class FileService {
 
         int usedRows = excelArray.length;
         int usedColumns = excelArray[0].length;
+        boolean hasDataRows = false;
+        for (int row = 1; row < usedRows; row++) {
+            for (Object value : excelArray[row]) {
+                if (!blank(value)) {
+                    hasDataRows = true;
+                    break;
+                }
+            }
+            if (hasDataRows) {
+                break;
+            }
+        }
+        if (!hasDataRows) {
+            return validationError("<tr><td>Archivo vacío</td><td>El archivo no contiene registros para cargar.</td></tr>");
+        }
 
         if (usedColumns != request.columns().length) {
             return validationError("<tr><td>Cantidad incorrecta de columnas</td><td>El archivo contiene "
@@ -330,7 +348,7 @@ public class FileService {
 
         Object[][] result = safeExtension.equals(".csv")
                 ? readCsv(file)
-                : readXlsx(file);
+                : readXlsx(file, "Enfoque".equalsIgnoreCase(safeModule));
         return allowDuplicateEntries ? result : deleteDuplicates(result);
     }
 
@@ -362,6 +380,9 @@ public class FileService {
     }
 
     private String validateTypes(Object[][] data, ValidateFileRequest request) {
+        if ("MTTVEntradaEnfoque".equalsIgnoreCase(request.fileType())) {
+            return "";
+        }
         StringBuilder errors = new StringBuilder();
         for (int row = 1; row < data.length; row++) {
             for (int column = 0; column < request.columns().length; column++) {
@@ -384,7 +405,14 @@ public class FileService {
                         }
                     }
                     case "Date", "Datetime" -> {
-                        if (!isValidDate(value)) {
+                        if ("Enfoque".equalsIgnoreCase(request.fileType()) && "Date".equalsIgnoreCase(columnName)) {
+                            try {
+                                FechaEnfoque.parse(value);
+                            } catch (DateTimeParseException ex) {
+                                errors.append(columnRowError(row + 1, columnName,
+                                        "debe ser una fecha válida en formato " + FechaEnfoque.FORMATOS_ADMITIDOS));
+                            }
+                        } else if (!isValidDate(value)) {
                             errors.append(columnRowError(row + 1, columnName,
                                     "no es una fecha válida"));
                         }
@@ -421,6 +449,9 @@ public class FileService {
     }
 
     private String validateRequiredCells(Object[][] data, ValidateFileRequest request) {
+        if ("MTTVEntradaEnfoque".equalsIgnoreCase(request.fileType())) {
+            return "";
+        }
         StringBuilder errors = new StringBuilder();
         boolean allowSomeNulls = request.nulleableColumns() != null;
 
@@ -472,8 +503,19 @@ public class FileService {
         try (BufferedReader reader = Files.newBufferedReader(file, charset)) {
             String line;
             while ((line = reader.readLine()) != null) {
-                if (!line.isBlank()) {
-                    lines.add(parseCsvLine(line));
+                if (line.isBlank()) {
+                    continue;
+                }
+                String[] values = parseCsvLine(line);
+                boolean hasValue = false;
+                for (String value : values) {
+                    if (value != null && !value.isBlank()) {
+                        hasValue = true;
+                        break;
+                    }
+                }
+                if (hasValue) {
+                    lines.add(values);
                 }
             }
         }
@@ -493,7 +535,7 @@ public class FileService {
         return result;
     }
 
-    private Object[][] readXlsx(Path file) throws IOException {
+    private Object[][] readXlsx(Path file, boolean enfoque) throws IOException {
         List<String[]> rows = new ArrayList<>();
         try (Workbook workbook = WorkbookFactory.create(file.toFile())) {
             Sheet sheet = workbook.getNumberOfSheets() == 0 ? null : workbook.getSheetAt(0);
@@ -516,7 +558,12 @@ public class FileService {
                 String[] values = new String[Math.max(columns, 3)];
                 boolean hasValue = false;
                 for (int column = 0; column < values.length; column++) {
-                    String formatted = formatter.formatCellValue(row.getCell(column));
+                    var cell = row.getCell(column);
+                    boolean fechaCorta = enfoque && column == 1 && cell != null
+                            && cell.getCellType() == CellType.NUMERIC && cell.getCellStyle().getDataFormat() == 14
+                            && DateUtil.isCellDateFormatted(cell);
+                    String formatted = fechaCorta ? FechaEnfoque.format(cell.getLocalDateTimeCellValue().toLocalDate())
+                            : formatter.formatCellValue(cell);
                     values[column] = formatted == null ? "" : formatted;
                     if (!values[column].isBlank()) {
                         hasValue = true;

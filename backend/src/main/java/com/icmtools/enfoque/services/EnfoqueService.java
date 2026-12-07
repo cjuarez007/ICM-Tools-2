@@ -3,10 +3,10 @@ package com.icmtools.enfoque.services;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.time.format.ResolverStyle;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
+import com.icmtools.enfoque.FechaEnfoque;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -28,11 +28,6 @@ import com.icmtools.integrations.application.services.IcmTableService;
  */
 @Service
 public class EnfoqueService {
-
-    private static final List<DateTimeFormatter> DATE_FORMATS = List.of(
-            DateTimeFormatter.ofPattern("dd/MM/uuuu", Locale.ROOT).withResolverStyle(ResolverStyle.STRICT),
-            DateTimeFormatter.ofPattern("dd-MM-uuuu", Locale.ROOT).withResolverStyle(ResolverStyle.STRICT),
-            DateTimeFormatter.ofPattern("uuuu-MM-dd", Locale.ROOT).withResolverStyle(ResolverStyle.STRICT));
 
     private static final DateTimeFormatter JSON_DATE = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss");
 
@@ -123,7 +118,7 @@ public class EnfoqueService {
         return jdbcTemplate.queryForList("SELECT * FROM \"Enfoque_InformacionCorreo\"()");
     }
 
-    /** Convierte texto en fecha aceptando dd/MM/yyyy, dd-MM-yyyy o yyyy-MM-dd. */
+    /** Convierte la columna Date con los formatos admitidos por Enfoque. */
     public LocalDate parseDate(Object valor) {
         if (valor == null) {
             throw new IllegalArgumentException("El texto de la fecha no puede ser nulo o vacio.");
@@ -135,15 +130,12 @@ public class EnfoqueService {
         if (texto.isEmpty()) {
             throw new IllegalArgumentException("El texto de la fecha no puede ser nulo o vacio.");
         }
-        for (DateTimeFormatter format : DATE_FORMATS) {
-            try {
-                return LocalDate.parse(texto, format);
-            } catch (Exception ignored) {
-                // Probar el siguiente formato.
-            }
+        try {
+            return FechaEnfoque.parse(texto);
+        } catch (DateTimeParseException ex) {
+            throw new IllegalArgumentException("La columna Date requiere una fecha válida en formato "
+                    + FechaEnfoque.FORMATOS_ADMITIDOS + ".", ex);
         }
-        throw new IllegalArgumentException(
-                "No se pudo convertir el texto '" + texto + "' a un valor de fecha valido.");
     }
 
     private String asText(Object value) {
