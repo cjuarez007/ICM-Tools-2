@@ -373,8 +373,8 @@ columnas `IDStore`, `Date` y `Value`. La pantalla sube el archivo a
 a `POST /api/enfoque/insertar` con la sesión del usuario.
 Al elegir una sociedad, la pantalla consulta `GET /api/shared/personneldivisions?Society=...`.
 El correo y el modelo para esa consulta provienen de la sesión.
-En los CSV y XLSX de Enfoque, la columna `Date` solo acepta `dd/MM/yyyy`:
-`01/04/2025` significa 1 de abril de 2025. En XLSX también se admite una celda
+En los CSV y XLSX de Enfoque, la columna `Date` acepta `dd/MM/yyyy`, `dd-MM-yyyy` o `yyyy-MM-dd`.
+Por ejemplo, `01/04/2025`, `01-04-2025` y `2025-04-01` representan el 1 de abril de 2025. En XLSX también se admite una celda
 de fecha con el formato regional integrado «Fecha corta» de Excel.
 Para comprobar y validar una carga, ambos usan solo el archivo del usuario de sesión.
 El controlador está en `com.icmtools.enfoque.application.service`.

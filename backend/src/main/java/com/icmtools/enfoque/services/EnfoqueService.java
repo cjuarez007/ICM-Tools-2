@@ -120,7 +120,7 @@ public class EnfoqueService {
         return jdbcTemplate.queryForList("SELECT * FROM \"Enfoque_InformacionCorreo\"()");
     }
 
-    /** Convierte la columna Date en formato dd/MM/yyyy. */
+    /** Convierte la columna Date con los formatos admitidos por Enfoque. */
     public LocalDate parseDate(Object valor) {
         if (valor == null) {
             throw new IllegalArgumentException("El texto de la fecha no puede ser nulo o vacio.");
@@ -132,7 +132,8 @@ public class EnfoqueService {
         try {
             return FechaEnfoque.parse(texto);
         } catch (DateTimeParseException ex) {
-            throw new IllegalArgumentException("La columna Date requiere una fecha válida en formato dd/MM/yyyy.", ex);
+            throw new IllegalArgumentException("La columna Date requiere una fecha válida en formato "
+                    + FechaEnfoque.FORMATOS_ADMITIDOS + ".", ex);
         }
     }
 

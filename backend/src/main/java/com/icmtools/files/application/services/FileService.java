@@ -108,6 +108,21 @@ public class FileService {
 
         int usedRows = excelArray.length;
         int usedColumns = excelArray[0].length;
+        boolean hasDataRows = false;
+        for (int row = 1; row < usedRows; row++) {
+            for (Object value : excelArray[row]) {
+                if (!blank(value)) {
+                    hasDataRows = true;
+                    break;
+                }
+            }
+            if (hasDataRows) {
+                break;
+            }
+        }
+        if (!hasDataRows) {
+            return validationError("<tr><td>Archivo vacío</td><td>El archivo no contiene registros para cargar.</td></tr>");
+        }
 
         if (usedColumns != request.columns().length) {
             return validationError("<tr><td>Cantidad incorrecta de columnas</td><td>El archivo contiene "
@@ -365,6 +380,9 @@ public class FileService {
     }
 
     private String validateTypes(Object[][] data, ValidateFileRequest request) {
+        if ("MTTVEntradaEnfoque".equalsIgnoreCase(request.fileType())) {
+            return "";
+        }
         StringBuilder errors = new StringBuilder();
         for (int row = 1; row < data.length; row++) {
             for (int column = 0; column < request.columns().length; column++) {
@@ -392,7 +410,7 @@ public class FileService {
                                 FechaEnfoque.parse(value);
                             } catch (DateTimeParseException ex) {
                                 errors.append(columnRowError(row + 1, columnName,
-                                        "debe ser una fecha válida en formato dd/MM/yyyy"));
+                                        "debe ser una fecha válida en formato " + FechaEnfoque.FORMATOS_ADMITIDOS));
                             }
                         } else if (!isValidDate(value)) {
                             errors.append(columnRowError(row + 1, columnName,
@@ -431,6 +449,9 @@ public class FileService {
     }
 
     private String validateRequiredCells(Object[][] data, ValidateFileRequest request) {
+        if ("MTTVEntradaEnfoque".equalsIgnoreCase(request.fileType())) {
+            return "";
+        }
         StringBuilder errors = new StringBuilder();
         boolean allowSomeNulls = request.nulleableColumns() != null;
 
@@ -482,8 +503,19 @@ public class FileService {
         try (BufferedReader reader = Files.newBufferedReader(file, charset)) {
             String line;
             while ((line = reader.readLine()) != null) {
-                if (!line.isBlank()) {
-                    lines.add(parseCsvLine(line));
+                if (line.isBlank()) {
+                    continue;
+                }
+                String[] values = parseCsvLine(line);
+                boolean hasValue = false;
+                for (String value : values) {
+                    if (value != null && !value.isBlank()) {
+                        hasValue = true;
+                        break;
+                    }
+                }
+                if (hasValue) {
+                    lines.add(values);
                 }
             }
         }
