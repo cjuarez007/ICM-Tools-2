@@ -16,6 +16,8 @@ import { CierreVirtual } from './pages/cierre-virtual/cierre-virtual';
 import { EmpleadosLideres } from './pages/empleados-lideres/empleados-lideres';
 import { Enfoque } from './pages/enfoque/enfoque';
 import { ExceptionsUpload } from './pages/exceptions-upload/exceptions-upload';
+import { ExceptionsConfiguration } from './pages/exceptions-configuration/exceptions-configuration';
+import { ExceptionsReportHistory } from './pages/exceptions-report-history/exceptions-report-history';
 import { MultiTiendaFijoEntrada } from './pages/multi-tienda-fijo-entrada/multi-tienda-fijo-entrada';
 import { PagosManualesCarga } from './pages/pagos-manuales-carga/pagos-manuales-carga';
 import { TiendasUpload } from './pages/tiendas-upload/tiendas-upload';
@@ -49,6 +51,8 @@ import { ImportStatus } from '../shared/components/import-status/import-status';
     EmpleadosLideres,
     Enfoque,
     ExceptionsUpload,
+    ExceptionsConfiguration,
+    ExceptionsReportHistory,
     MultiTiendaFijoEntrada,
     PagosManualesCarga,
     TiendasUpload,

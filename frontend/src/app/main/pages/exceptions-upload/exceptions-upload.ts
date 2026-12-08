@@ -237,7 +237,7 @@ export class ExceptionsUpload implements OnInit {
             this.setLoadingBar(respuesta.d === 2 ? '¡Carga completada!' : '¡Completado!', porcentaje);
             this.mensaje.set(respuesta.r || (respuesta.d === 2
               ? 'La importación se completó exitosamente.'
-              : 'La importación se completó correctamente.'));
+              : 'La carga fue realizada con exito, para seguimiento del lote puede revisar el <a href="../Pages/ExceptionsReportHistory.aspx">reporte de historial de cargas</a>'));
             this.formStatus.setFormStatus(respuesta.d === 2 ? 'partial' : 'success');
             return;
           }

@@ -27,6 +27,3 @@
 @if (errorPeriodos()) {
   <p role="alert">{{ errorPeriodos() }}</p>
 }
-@if (archivoResultado()) {
-  <button type="button" (click)="descargarResultado()">Descargar registros inválidos</button>
-}

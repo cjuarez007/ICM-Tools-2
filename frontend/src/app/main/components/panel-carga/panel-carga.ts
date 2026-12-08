@@ -45,6 +45,9 @@ export class PanelCarga implements OnChanges, OnDestroy, OnInit {
   @Input() plantilla: string | null = null;
   @Input() etiquetaSociedad = 'Sociedad';
   @Input() etiquetaDivision = 'División de Personal';
+  @Input() cargaArchivo = true;
+  @Input() soloConsulta = false;
+  @Input() etiquetaConsulta = 'Mostrar';
   @Input() etiquetaArchivo = 'Archivo';
   @Input() nombreCarga = '';
   @Input() estadoResultado: FormStatus | null = null;
@@ -78,6 +81,7 @@ export class PanelCarga implements OnChanges, OnDestroy, OnInit {
   @Output() importar = new EventEmitter<File>();
   @Output() archivoSeleccionado = new EventEmitter<File>();
   @Output() progresoDisponible = new EventEmitter<LoadingBar | undefined>();
+  @Output() consultar = new EventEmitter<void>();
 
   @ViewChild(LoadingBar) set loadingBar(bar: LoadingBar | undefined) {
     this.progresoDisponible.emit(bar);

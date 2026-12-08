@@ -1,0 +1,33 @@
+<component-panel-carga
+  #panel
+  etiquetaSociedad="Sociedad"
+  etiquetaDivision="División de Personal"
+  etiquetaArchivo="Archivo de Excepciones"
+  [cargaArchivo]="false"
+  [soloConsulta]="true"
+  etiquetaConsulta="Mostrar reporte"
+  [mostrarTercerFiltro]="true"
+  nombreCarga="Excepciones"
+  [limiteMb]="100"
+  etiquetaTercerFiltro="Periodo"
+  [tercerFiltroOpciones]="periodos()"
+  [cargandoArchivo]="cargando()"
+  [mostrarProgreso]="false"
+  [divisiones]="divisiones()"
+  [estadoResultado]="formStatus.status()"
+  [mensajeResultado]="mensaje()"
+  [mensajeError]="formStatus.errorMessage()"
+  (progresoDisponible)="formStatus.setProgressTarget($event)"
+  (sociedadChange)="cambiarSociedad($event, panel)"
+  (divisionChange)="division = $event"
+  (tercerFiltroChange)="periodo = $event"
+  (archivoSeleccionado)="limpiarResultado()"
+  (importar)="subirArchivo($event)"
+  (consultar)="mostrarReporte()">
+</component-panel-carga>
+@if (errorDivisiones()) {
+  <p role="alert">{{ errorDivisiones() }}</p>
+}
+@if (errorPeriodos()) {
+  <p role="alert">{{ errorPeriodos() }}</p>
+}

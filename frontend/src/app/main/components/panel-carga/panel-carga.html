@@ -55,32 +55,33 @@
         </select>
       </div>
     </div>
-
-    <div class="upload-panel__right">
-      <label for="archivo-tienda">{{ etiquetaArchivo }}</label>
-      <input
-        #archivoInput
-        id="archivo-tienda"
-        class="file-input"
-        type="file"
-        [disabled]="cargandoArchivo || procesando"
-        accept=".csv,.xlsx"
-        (change)="onArchivoSeleccionado($event)"
-      />
-      <p class="file-restrictions">
-        Formatos permitidos: CSV o XLSX · Tamaño máximo: {{ limiteMb }} MB
-      </p>
-      @if (mensajeArchivo) {
-        <p
-          class="file-validation"
-          [class.file-validation--valid]="archivoValido"
-          [class.file-validation--error]="!archivoValido"
-          role="status"
-        >
-          {{ mensajeArchivo }}
+    @if (cargaArchivo){
+      <div class="upload-panel__right">
+        <label for="archivo-tienda">{{ etiquetaArchivo }}</label>
+        <input
+          #archivoInput
+          id="archivo-tienda"
+          class="file-input"
+          type="file"
+          [disabled]="cargandoArchivo || procesando"
+          accept=".csv,.xlsx"
+          (change)="onArchivoSeleccionado($event)"
+        />
+        <p class="file-restrictions">
+          Formatos permitidos: CSV o XLSX · Tamaño máximo: {{ limiteMb }} MB
         </p>
-      }
-    </div>
+        @if (mensajeArchivo) {
+          <p
+            class="file-validation"
+            [class.file-validation--valid]="archivoValido"
+            [class.file-validation--error]="!archivoValido"
+            role="status"
+          >
+            {{ mensajeArchivo }}
+          </p>
+        }
+      </div>
+    }
   </form>
 
   <app-import-status class="upload-panel__status"></app-import-status>
@@ -91,23 +92,35 @@
         <app-loading-bar></app-loading-bar>
       }
     </div>
-    <button type="button" class="action-button download-button" [disabled]="procesando" (click)="descargarPlantilla()">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 3v12m0 0 5-5m-5 5-5-5M5 20h14"></path>
-      </svg>
-      <span>Descargar Plantilla</span>
-    </button>
+    @if (!soloConsulta) {
+      <button type="button" class="action-button download-button" [disabled]="procesando" (click)="descargarPlantilla()">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3v12m0 0 5-5m-5 5-5-5M5 20h14"></path>
+        </svg>
+        <span>Descargar Plantilla</span>
+      </button>
 
-    <button type="button" class="action-button import-button" [disabled]="cargandoArchivo || procesando || importacionDeshabilitada || formulario.controls.archivo.invalid" (click)="iniciarImportacion()">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        @if (archivoValido) {
-          <path d="M8 5v14l11-7z"></path>
-        } @else {
-          <path d="M12 16V4m0 0 5 5m-5-5-5 5M5 20h14"></path>
-        }
-      </svg>
-      <span>{{ etiquetaImportacion }}</span>
-    </button>
+      <button type="button" class="action-button import-button" [disabled]="cargandoArchivo || procesando || importacionDeshabilitada || formulario.controls.archivo.invalid" (click)="iniciarImportacion()">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          @if (archivoValido) {
+            <path d="M8 5v14l11-7z"></path>
+          } @else {
+            <path d="M12 16V4m0 0 5 5m-5-5-5 5M5 20h14"></path>
+          }
+        </svg>
+        <span>{{ etiquetaImportacion }}</span>
+      </button>
+    }
+    @else {
+      <button type="button" class="action-button" [disabled]="procesando" (click)="consultar.emit()">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <polyline points="23 4 23 10 17 10"></polyline>
+          <polyline points="1 20 1 14 7 14"></polyline>
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+        </svg>
+        <span>{{ etiquetaConsulta }}</span>
+      </button>
+    }
   </footer>
 </section>
 @if (estadoResultado === 'processing') {
@@ -135,7 +148,7 @@
 @if (estadoResultado === 'success') {
   <section class="resultado-carga" aria-label="Resultado de importación" role="status">
     <header class="resultado-carga__header">
-      <h2>Confirmación de Carga Exitosa de {{ nombreCarga }}</h2>
+      <h2>Confirmación</h2>
       <span class="resultado-carga__badge"><span aria-hidden="true">✓</span> Listo</span>
     </header>
     <div class="resultado-carga__contenido" [innerHTML]="mensajeResultado"></div>

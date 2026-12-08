@@ -17,3 +17,5 @@ springdoc:
 spring:
   datasource:
     url: ${PGSQL_CONNECTION}
+    username: ${PGSQL_USERNAME}
+    password: ${PGSQL_PASSWORD}
