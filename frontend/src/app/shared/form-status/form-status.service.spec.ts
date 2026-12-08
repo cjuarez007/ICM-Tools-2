@@ -25,4 +25,17 @@ describe('FormStatusService', () => {
     expect(() => service.setLoadingBar('Procesando', 50)).toThrow();
     expect(service.status()).toBeNull();
   });
+
+  it('updates consultation forms without a progress bar', () => {
+    const service = new FormStatusService();
+    const form = { setFormStatus: vi.fn() };
+    service.setFormTarget(form);
+
+    service.setFormStatus('processing');
+    service.setFormStatus('success');
+
+    expect(form.setFormStatus).toHaveBeenLastCalledWith('success');
+    expect(service.status()).toBe('success');
+    expect(() => service.setLoadingBar('Procesando', 50)).toThrow();
+  });
 });

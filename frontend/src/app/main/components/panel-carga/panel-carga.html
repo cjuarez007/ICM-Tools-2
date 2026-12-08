@@ -148,7 +148,7 @@
 @if (estadoResultado === 'success') {
   <section class="resultado-carga" aria-label="Resultado de importación" role="status">
     <header class="resultado-carga__header">
-      <h2>Confirmación</h2>
+      <h2>{{ mensajeConfirmacion }}</h2>
       <span class="resultado-carga__badge"><span aria-hidden="true">✓</span> Listo</span>
     </header>
     <div class="resultado-carga__contenido" [innerHTML]="mensajeResultado"></div>

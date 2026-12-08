@@ -36,8 +36,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.icmtools.backend.appcode.Log;
+import com.icmtools.excepciones.dto.ConfiguracionExcepcion;
 import com.icmtools.excepciones.dto.RegistroExcepciones;
 import com.icmtools.integrations.application.dto.IcmEmailRequestDto;
+import com.icmtools.integrations.application.services.IcmTableService;
 import com.icmtools.integrations.infrastructure.clients.RestIcmClient;
 import com.icmtools.shared.plantillacorreo.application.services.CorreoAttachmentFactory;
 
@@ -63,6 +65,7 @@ public class ExcepcionesService {
     private final RestIcmClient restIcmClient;
     private final CorreoAttachmentFactory attachmentFactory;
     private final Log log;
+    private final IcmTableService icmTableService;
 
     private static final Pattern KEY_PLACEHOLDER = Pattern.compile("@Key1Value@|@Key1Field@");
 
@@ -84,13 +87,36 @@ public class ExcepcionesService {
             + "FROM \"ICMToolsExceptionsUploadLog\" WHERE \"Lot\" = ?";
 
     public ExcepcionesService(JdbcTemplate jdbcTemplate, TransactionTemplate transactionManager, ObjectMapper objectMapper,
-                              RestIcmClient restIcmClient, CorreoAttachmentFactory attachmentFactory, Log log) {
+                              RestIcmClient restIcmClient, CorreoAttachmentFactory attachmentFactory, Log log,
+                              IcmTableService icmTableService) {
         this.jdbcTemplate = jdbcTemplate;
         this.transaccion = transactionManager;
         this.objectMapper = objectMapper;
         this.restIcmClient = restIcmClient;
         this.attachmentFactory = attachmentFactory;
         this.log = log;
+        this.icmTableService = icmTableService;
+    }
+
+    public List<ConfiguracionExcepcion> listarConfiguracion(String usuario, String modelo,
+                                                           String sociedad, String divisionPersonal) {
+        String sociedades = icmTableService.getTableAsJson("CatSociety", List.of("IDSociety", "Description"), modelo);
+        String divisiones = icmTableService.getTableAsJson(
+                "CatPersonalDivision", List.of("IDPersonalDivision", "Description"), modelo);
+        String ccNom = icmTableService.getTableAsJson("CatWageType", List.of("IDWageType", "Description"), modelo);
+        String funciones = icmTableService.getTableAsJson("CatJobKey", List.of("IDJobKey", "Description"), modelo);
+        String plazas = icmTableService.getTableAsJson("CatPlaza", List.of("IDPlaza", "Description"), modelo);
+        String distritos = icmTableService.getTableAsJson("CatDistrict", List.of("IDDistrict", "Description"), modelo);
+
+        return jdbcTemplate.query(
+                "SELECT * FROM public.spicmtoolsexceptionsconfigurationselect("
+                        + "?, ?, ?, ?, ?::json, ?::json, ?::json, ?::json, ?::json, ?::json)",
+                (result, rowNum) -> new ConfiguracionExcepcion(
+                        result.getString("plaza"), result.getString("district"),
+                        result.getString("IDWageType"), result.getString("IDJobKey"),
+                        result.getBigDecimal("MaximumValue"), result.getBoolean("Allowsnegative"),
+                        result.getBoolean("IsActive")),
+                modelo, usuario, sociedad, divisionPersonal, sociedades, divisiones, ccNom, funciones, plazas, distritos);
     }
 
     public String procesarExcelExcepciones(Object[][] excelArray) {

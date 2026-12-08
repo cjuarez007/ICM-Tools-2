@@ -5,7 +5,8 @@
   etiquetaArchivo="Archivo de Excepciones"
   [cargaArchivo]="false"
   [soloConsulta]="true"
-  etiquetaConsulta="Mostrar reporte"
+  etiquetaConsulta="Mostrar configuración"
+  mensajeConfirmacion="Configuración de conceptos de Excepciones"
   [mostrarTercerFiltro]="false"
   nombreCarga="Excepciones"
   [limiteMb]="100"
@@ -17,12 +18,12 @@
   [estadoResultado]="formStatus.status()"
   [mensajeResultado]="mensaje()"
   [mensajeError]="formStatus.errorMessage()"
+  [detalleError]="formStatus.errorDetail()"
   (progresoDisponible)="formStatus.setProgressTarget($event)"
   (sociedadChange)="cambiarSociedad($event, panel)"
   (divisionChange)="division = $event"
   (tercerFiltroChange)="periodo = $event"
   (archivoSeleccionado)="limpiarResultado()"
-  (importar)="subirArchivo($event)"
   (consultar)="mostrarReporte()">
 </component-panel-carga>
 @if (errorDivisiones()) {

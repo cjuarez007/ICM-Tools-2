@@ -34,11 +34,11 @@ export class FormStatusService {
   }
 
   setFormStatus(status: FormStatus): void {
-    if (!this.form || !this.progress) {
+    if (!this.form) {
       throw new Error('El formulario de importación no está disponible.');
     }
     this.form.setFormStatus(status);
-    this.progress.setFormStatus(status);
+    this.progress?.setFormStatus(status);
     this.currentStatus.set(status);
     if (status !== 'error') {
       this.currentError.set('');

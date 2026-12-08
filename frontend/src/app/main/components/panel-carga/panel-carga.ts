@@ -50,6 +50,7 @@ export class PanelCarga implements OnChanges, OnDestroy, OnInit {
   @Input() etiquetaConsulta = 'Mostrar';
   @Input() etiquetaArchivo = 'Archivo';
   @Input() nombreCarga = '';
+  @Input() mensajeConfirmacion = 'Confirmación';
   @Input() estadoResultado: FormStatus | null = null;
   @Input() mensajeResultado = '';
   @Input() mensajeError = '';

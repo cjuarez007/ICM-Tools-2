@@ -1,0 +1,18 @@
+:host ::ng-deep .resultado-carga__contenido table th:nth-child(-n + 2),
+:host ::ng-deep .resultado-carga__contenido table td:nth-child(-n + 2),
+:host ::ng-deep .resultado-carga__contenido table td > span {
+  display: none;
+}
+
+:host ::ng-deep .resultado-carga__contenido .fa-flag::before {
+  content: '\2691';
+  font-style: normal;
+}
+
+:host ::ng-deep .resultado-carga__contenido .fa-flag.text-success {
+  color: #218838;
+}
+
+:host ::ng-deep .resultado-carga__contenido .fa-flag.text-danger {
+  color: #c62828;
+}

@@ -385,6 +385,32 @@ Si se necesita un destinatario adicional para la confirmación, configura
 La plantilla compartida prepara la confirmación, pero no envía correos.
 Enfoque registra esa condición y continúa la carga.
 
+### Consulta de configuracion de Excepciones
+
+`POST /api/excepciones/configuracion/exceptionconfig` requiere la sesion `User`
+y un JSON con `Society` y `PersonnelDivision` (ambos obligatorios y distintos de `-1`).
+El usuario y el modelo se toman de la sesion; `DEBUG` utiliza `femcoepqa`.
+
+El servicio consulta en vivo los seis catalogos de ICM (`CatSociety`,
+`CatPersonalDivision`, `CatWageType`, `CatJobKey`, `CatPlaza`, `CatDistrict`)
+y los envia como seis parametros JSON independientes a la funcion existente
+`public.spicmtoolsexceptionsconfigurationselect`, despues de modelo, usuario,
+sociedad y division de personal, en ese orden.
+
+La respuesta con registros es `{ "d": true, "r": "<table ...>...</table>" }`;
+sin registros es `{ "d": false }`. La tabla conserva las columnas del legado,
+escapa los textos y representa los indicadores con banderas. A diferencia del
+frontend legado, el consumidor debe leer el HTML de `r`, no de `d`, y tratar
+`d` como booleano. Las solicitudes sin sesion o con filtros invalidos reciben
+HTTP 400; los errores de ICM/PostgreSQL se registran y notifican y reciben
+HTTP 500 con `{ "error": "..." }`. Esta consulta no modifica los intentos de carga.
+
+La pantalla Angular de configuracion llama este endpoint desde `mostrarReporte`
+con los dos filtros seleccionados, sin archivo ni periodo. Muestra `r` en el
+panel de resultados con busqueda y exportacion, o el aviso de ausencia de
+configuracion cuando `d` es `false`. Bloquea nuevas consultas mientras espera
+y permite reintentar despues de un error, sin exigir una barra de progreso.
+
 ### Conexión a PostgreSQL
 
 La configuración del backend utiliza `PGSQL_CONNECTION`, `PGSQL_USERNAME` y

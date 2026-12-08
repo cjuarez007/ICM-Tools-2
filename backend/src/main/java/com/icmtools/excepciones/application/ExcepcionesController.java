@@ -1,9 +1,8 @@
-package com.icmtools.excepciones;
+package com.icmtools.excepciones.application;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -28,6 +27,8 @@ import com.icmtools.backend.appcode.Log;
 import com.icmtools.backend.appcode.User;
 import com.icmtools.backend.customservice.EnvioPGPClass;
 import com.icmtools.backend.customservice.FileClass;
+import com.icmtools.excepciones.dto.ConfiguracionExcepcion;
+import com.icmtools.excepciones.dto.ExcepcionesConfigRequest;
 import com.icmtools.excepciones.dto.ExcepcionesInsertDataRequest;
 import com.icmtools.excepciones.services.ExcepcionesService;
 import com.icmtools.files.application.services.FileService;
@@ -177,6 +178,33 @@ public class ExcepcionesController {
         }
     }
 
+    @PostMapping(value = "/configuracion/exceptionconfig", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> listarConfiguracion(@RequestBody ExcepcionesConfigRequest request,
+                                                 HttpServletRequest httpRequest) {
+        User user = usuarioSesion(httpRequest);
+        if (user == null) {
+            return ResponseEntity.badRequest().body("Session Expired or User Not Authenticated");
+        }
+        String sociedad = request.Society();
+        String division = request.PersonnelDivision();
+        if (sociedad == null || sociedad.isBlank() || "-1".equals(sociedad.trim())
+                || division == null || division.isBlank() || "-1".equals(division.trim())) {
+            return ResponseEntity.badRequest().body("Por favor seleccione Sociedad y División de Personal.");
+        }
+        try {
+            List<ConfiguracionExcepcion> filas = excepcionesService.listarConfiguracion(
+                    user.getEmail(), getModel(user), sociedad.trim(), division.trim());
+            if (filas.isEmpty()) {
+                return ResponseEntity.ok(Map.of("d", false));
+            }
+            return ResponseEntity.ok(Map.of("d", true, "r", tablaConfiguracion(filas)));
+        } catch (Exception ex) {
+            registrarError(ex, "listExceptionsConfiguration");
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", String.valueOf(ex.getMessage())));
+        }
+    }
+
     @PostMapping(value = "/insertexceptions", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<?> insertarExcepciones(@RequestBody ExcepcionesInsertDataRequest request,
                                                  HttpServletRequest httpRequest) {
@@ -227,6 +255,35 @@ public class ExcepcionesController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Map.of("error", String.valueOf(ex.getMessage())));
         }
+    }
+
+    private static String tablaConfiguracion(List<ConfiguracionExcepcion> filas) {
+        StringBuilder html = new StringBuilder(
+                "<table id='Table' class='table table-sm table-hover' style='width:100%;'><thead><tr>"
+                        + "<th style='display: none;'>Plaza</th><th style='display: none;'>Distrito</th>"
+                        + "<th>CCNom</th><th>Función</th><th>Monto máximo</th>"
+                        + "<th>Permite negativo</th><th>Activo</th></tr></thead><tbody>");
+        for (ConfiguracionExcepcion fila : filas) {
+            html.append("<tr>");
+            List<String> celdas = List.of(
+                    Objects.toString(fila.plaza(), ""), Objects.toString(fila.district(), ""),
+                    Objects.toString(fila.idWageType(), ""), Objects.toString(fila.idJobKey(), ""),
+                    "$ " + Objects.toString(fila.maximumValue(), ""));
+            for (int i = 0; i < celdas.size(); i++) {
+                html.append(i < 2 ? "<td style='display: none;'>" : "<td>")
+                        .append(HtmlUtils.htmlEscape(celdas.get(i))).append("</td>");
+            }
+            celdaBandera(html, fila.allowsNegative());
+            celdaBandera(html, fila.isActive());
+            html.append("</tr>");
+        }
+        return html.append("</tbody></table>").toString();
+    }
+
+    private static void celdaBandera(StringBuilder html, boolean valor) {
+        html.append("<td><span style='display: none;'>").append(valor)
+                .append("</span><i class='fas fa-flag text-").append(valor ? "success" : "danger")
+                .append("'></i></td>");
     }
 
     private static List<String> celdasRechazo(Map<String, Object> fila) {
@@ -344,8 +401,12 @@ public class ExcepcionesController {
     }
     /** Registra y notifica el error sin interrumpir la respuesta al cliente. */
     private void registrarError(Exception ex) {
+        registrarError(ex, "Insertar");
+    }
+
+    private void registrarError(Exception ex, String operacion) {
         try {
-            log.insertLog(NOMBRE_PANTALLA, "Insertar", String.valueOf(ex.getMessage()));
+            log.insertLog(NOMBRE_PANTALLA, operacion, String.valueOf(ex.getMessage()));
         } catch (Exception logError) {
             LOGGER.error("No se pudo registrar el error en el log de actividad", logError);
         }

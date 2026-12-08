@@ -9,10 +9,16 @@ interface ExcepcionesImportRequest extends FileCheckRequest {
   Period: string;
 }
 
+export type ExcepcionesConfigResponse = { d: true; r: string } | { d: false };
+
 @Injectable()
 export class ExcepcionesConfigurationService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = '/api/excepciones';
+
+  listarConfiguracion(request: { Society: string; PersonnelDivision: string }): Observable<ExcepcionesConfigResponse> {
+    return this.http.post<ExcepcionesConfigResponse>(`${this.baseUrl}/configuracion/exceptionconfig`, request);
+  }
 
   uploadFile(file: File): Observable<FileCheckResponse> {
     const form = new FormData();

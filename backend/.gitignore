@@ -9,6 +9,10 @@ target/
 /src/test/java/com/*
 !/src/test/java/com/icmtools/
 /src/test/java/com/icmtools/*
+!/src/test/java/com/icmtools/excepciones/
+/src/test/java/com/icmtools/excepciones/*
+!/src/test/java/com/icmtools/excepciones/ExcepcionesConfiguracionTest.java
+!/src/test/java/com/icmtools/excepciones/ExcepcionesConfiguracionServiceTest.java
 !/src/test/java/com/icmtools/files/
 /src/test/java/com/icmtools/files/*
 !/src/test/java/com/icmtools/files/FileUploadedDeletionTest.java
