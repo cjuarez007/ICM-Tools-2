@@ -154,10 +154,25 @@ Ganadoras.
   `Observable` con tipos de respuesta explícitos.
 - Mantén en el servicio las rutas HTTP, los métodos y la construcción de
   cuerpos propios del endpoint, como `FormData`.
-- Define el prefijo común de los endpoints una sola vez como una propiedad
-  `private readonly baseUrl`. En Tiendas Ganadoras su valor es
-  `'/api/tiendasganadoras'`; cada método agrega la ruta de su operación, por
-  ejemplo, `` `${this.baseUrl}/access` ``.
+- Define la ruta común de la pantalla una sola vez en `private readonly pageUrl`,
+  por ejemplo `'/api/tiendasganadoras'`. Inyecta `ConfigService` y construye
+  `baseUrl` mediante un getter que combine la `apiUrl` actual con `pageUrl`,
+  quitando las barras finales de `apiUrl` para evitar barras duplicadas:
+
+  ```typescript
+  private readonly config = inject(ConfigService);
+  private readonly pageUrl = '/api/tiendasganadoras';
+
+  private get baseUrl(): string {
+    return `${this.config.apiUrl.replace(/\/+$/, '')}${this.pageUrl}`;
+  }
+  ```
+
+  Cada método agrega la ruta de su operación, por ejemplo,
+  `` `${this.baseUrl}/access` ``. El getter lee el valor actual en cada petición.
+  `ConfigService` carga `apiUrlDev` de
+  `frontend/src/app/shared/config/config.json` al iniciar la aplicación;
+  la selección de QA o producción aún no está implementada.
 - Declara el servicio en los `providers` del componente de pantalla para
   mantener la dependencia acotada a esa funcionalidad.
 - Deja en el componente la coordinación del flujo y la presentación: estados
@@ -482,6 +497,37 @@ minúsculas. La autenticación y la creación del atributo de sesión aún no es
 implementadas en `User.authenticate()`; la presencia de `User` por sí sola no
 demuestra que se haya autenticado. No registres credenciales ni datos sensibles
 de sesión.
+
+### Sanitización compartida
+
+La clase [SanitizacionClass](backend/src/main/java/com/icmtools/shared/sanitización/SanitizacionClass.java)
+es un componente de Spring que puede inyectarse por constructor en otros
+servicios y controladores. Centraliza las funciones de sanitización migradas:
+
+- `sanitizePathComponents(fileType, extension)` valida el módulo contra la
+  lista interna de módulos permitidos, sin distinguir mayúsculas, y devuelve
+  un arreglo con el nombre autorizado en el índice 0 y la extensión
+  normalizada en el índice 1. Acepta `.csv`, `.xlsx` y `.xls`; rechaza módulos
+  o extensiones no permitidos con `IllegalArgumentException` y reporta errores
+  internos con `IllegalStateException`.
+- `getSafeExtension(extension)` normaliza mayúsculas y espacios alrededor de
+  la extensión y devuelve `INVALID` si no está permitida. La entrada no debe
+  ser nula.
+- `textoADouble(valor)` interpreta el número usando la configuración regional
+  de formato de Java y devuelve `0` para un valor nulo o no convertible. Esta
+  conversión no distingue un cero válido de una entrada inválida.
+
+Por ejemplo, para validar los componentes antes de leer un archivo:
+
+```java
+String[] partes = sanitizacion.sanitizePathComponents(fileType, extension);
+String modulo = partes[0];
+String extensionSegura = partes[1];
+```
+
+La validación de extensión no garantiza que el lector soporte el archivo:
+actualmente `FileService.getExcelArray` solo admite CSV y XLSX, no XLS.
+La clase no reemplaza la comprobación de rutas y permisos al acceder a archivos.
 
 ### Carpeta UploadedFiles
 
