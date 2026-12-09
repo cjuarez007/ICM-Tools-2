@@ -80,7 +80,8 @@ public class MttvEntradaVentasController {
         if (user == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("loginPage", loginPage));
         }
-        log.insertLog("MTTV ENTRADA VENTAS", "ACCESO", "Acceso a MTTV Entrada Ventas");
+// TODO: Reactivar logs cuando PostgreSQL esté disponible.
+        // log.insertLog("MTTV ENTRADA VENTAS", "ACCESO", "Acceso a MTTV Entrada Ventas");
         return ResponseEntity.ok(Map.of("loginPage", loginPage));
     }
 
@@ -107,8 +108,9 @@ public class MttvEntradaVentasController {
         }
 
         fileClass.saveUploadedFile(file, uploadFolder.toString(), user.getEmail());
-        log.insertLog(NOMBRE_PANTALLA, "Archivo Importado",
-                "Archivo de MTTV Entrada Ventas importado: " + fileClass.getSafeFileName(fileName));
+// TODO: Reactivar logs de archivo cuando PostgreSQL esté disponible.
+        // log.insertLog(NOMBRE_PANTALLA, "Archivo Importado",
+        //         "Archivo de MTTV Entrada Ventas importado: " + fileClass.getSafeFileName(fileName));
         return ResponseEntity.ok(Map.of("d", true, "r", "Archivo cargado correctamente"));
     }
 
@@ -125,7 +127,7 @@ public class MttvEntradaVentasController {
         try {
             Object[][] excelArray = fileService.getExcelArray(
                     limpiarTexto(request.fileType()), limpiarTexto(request.extension()),
-                    user.getEmail(), false);
+                    user.getEmail(), true);
             if (excelArray == null) {
                 return ResponseEntity.ok(Map.of("d", 3,
                         "r", mensajeErrorImportacion(), "f", ""));
@@ -135,6 +137,13 @@ public class MttvEntradaVentasController {
             if (registros.isEmpty()) {
                 return ResponseEntity.ok(Map.of("d", 3,
                         "r", mensajeSinFilasValidas(), "f", ""));
+            }
+            int duplicados = contarDuplicados(excelArray);
+            if (duplicados > 0) {
+                return ResponseEntity.ok(Map.of("d", false,
+                        "r", mensajes.getMessage("MTTV Entrada Ventas", "Duplicados",
+                                List.of(), List.of(), registros.size(), duplicados),
+                        "f", ""));
             }
 
             String model = user.getModel();
@@ -152,20 +161,19 @@ public class MttvEntradaVentasController {
                     registrosJson, catStore, catPlaza);
 
             String filePath = null;
-            if (!success.isEmpty()) {
+            if (success.isEmpty()) {
+                sendSftp();
+            } else if (success.size() < registros.size()) {
                 Object[][] reporte = convertirReporte(success);
                 filePath = fileService.buildXlsx(reporte, NOMBRE_CARGA);
-            }
-
-            if (registros.size() != success.size()) {
                 sendSftp();
             }
 
             Map<String, Object> response = new LinkedHashMap<>();
-            if (registros.size() > 0 && registros.size() == success.size()) {
+            if (registros.size() > 0 && success.size() == registros.size()) {
                 response.put("d", 3);
                 response.put("r", mensajeSinInformacionValida());
-            } else if (registros.size() > 0 && filePath == null) {
+            } else if (success.isEmpty()) {
                 response.put("d", 1);
                 response.put("r", mensajeCargaCompleta());
             } else {
@@ -175,14 +183,6 @@ public class MttvEntradaVentasController {
             response.put("f", filePath == null ? "" : filePath);
             return ResponseEntity.ok(response);
         } catch (IOException | SQLException | RuntimeException error) {
-            try {
-                log.insertLog(NOMBRE_PANTALLA, "InsertData",
-                        error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage());
-            } catch (SQLException | RuntimeException logError) {
-                if (logError != error) {
-                    error.addSuppressed(logError);
-                }
-            }
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
                     "No se pudo procesar el archivo de MTTV Entrada Ventas", error);
         }
@@ -213,10 +213,33 @@ public class MttvEntradaVentasController {
             BigDecimal ventaContable = parseDecimal(texto(cells[4]), "VTACONTABLE", row + 1);
 
             registros.add(new Registro(idPlaza, crTienda,
-                    fecha.format(DateTimeFormatter.ofPattern("uuuu/MM/dd HH:mm:ss", Locale.ROOT)),
+                    fecha.atStartOfDay().format(DateTimeFormatter.ofPattern("uuuu/MM/dd HH:mm:ss", Locale.ROOT)),
                     trafico, ventaContable));
         }
         return registros;
+    }
+
+    private int contarDuplicados(Object[][] excelArray) {
+        java.util.Set<String> registrosUnicos = new java.util.LinkedHashSet<>();
+        int duplicados = 0;
+        if (excelArray == null) {
+            return duplicados;
+        }
+        for (int row = 1; row < excelArray.length; row++) {
+            Object[] cells = excelArray[row];
+            if (cells == null) {
+                continue;
+            }
+            String clave = texto(cells.length > 0 ? cells[0] : null).trim()
+                    + "|" + texto(cells.length > 1 ? cells[1] : null).trim()
+                    + "|" + texto(cells.length > 2 ? cells[2] : null).trim()
+                    + "|" + texto(cells.length > 3 ? cells[3] : null).trim()
+                    + "|" + texto(cells.length > 4 ? cells[4] : null).trim();
+            if (!clave.replace("|", "").isBlank() && !registrosUnicos.add(clave)) {
+                duplicados++;
+            }
+        }
+        return duplicados;
     }
 
     private LocalDate parseDate(String fechaTexto) {
@@ -238,7 +261,13 @@ public class MttvEntradaVentasController {
 
     private BigDecimal parseDecimal(String value, String column, int row) {
         try {
-            return new BigDecimal(value.trim());
+            String normalized = value.trim().replace("$", "").replace(" ", "");
+            if (normalized.contains(",") && normalized.contains(".")) {
+                normalized = normalized.replace(".", "").replace(',', '.');
+            } else {
+                normalized = normalized.replace(',', '.');
+            }
+            return new BigDecimal(normalized);
         } catch (RuntimeException error) {
             throw new IllegalArgumentException("Valor numerico invalido en " + column
                     + " de la fila " + row + ": " + value, error);

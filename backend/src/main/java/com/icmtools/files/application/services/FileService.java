@@ -505,7 +505,14 @@ public class FileService {
             int columns = 0;
             for (Row row : sheet) {
                 if (row != null) {
-                    columns = Math.max(columns, row.getLastCellNum());
+                    int lastContentColumn = 0;
+                    for (int column = 0; column < row.getLastCellNum(); column++) {
+                        String formatted = formatter.formatCellValue(row.getCell(column));
+                        if (formatted != null && !formatted.isBlank()) {
+                            lastContentColumn = column + 1;
+                        }
+                    }
+                    columns = Math.max(columns, lastContentColumn);
                 }
             }
 

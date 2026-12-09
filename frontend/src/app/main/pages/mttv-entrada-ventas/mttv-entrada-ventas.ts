@@ -130,8 +130,8 @@ export class MttvEntradaVentas implements OnInit {
     const request: FileCheckRequest = { FileType: 'MTTVEntradaVentas', Extension: extension };
     const config: ValidateExcelRequest = {
       ...request,
-      columns: ['IDPLAZA', 'CRTIENDA', 'FECHA', 'TRAFICO', 'VTACONTABLE'],
-      types: ['String', 'String', 'Date', 'String', 'String'],
+      columns: ['PLAZA', 'CRTIENDA', 'FECHA', 'TRAFICO', 'VTACONTABLE'],
+      types: ['String', 'String', 'Date', 'Decimal', 'Decimal'],
       nulleable_columns: [],
       LogPage: 'MTTV Entrada Ventas',
       LogType: 'Validacion',
