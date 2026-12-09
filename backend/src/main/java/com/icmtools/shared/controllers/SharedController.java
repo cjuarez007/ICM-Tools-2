@@ -129,10 +129,9 @@ public class SharedController {
             @RequestParam String model) {
 
         if (model.isBlank()) {
-            throw new IllegalArgumentException(
-                    "El parámetro model es obligatorio."
-            );
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El parametro model es obligatorio");
         }
+        model = "DEBUG".equalsIgnoreCase(model) ? "femcoepqa" : model;
 
         List<PeriodDto> result = periodService.getPeriods(
                 limit,

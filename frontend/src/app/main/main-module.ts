@@ -34,6 +34,7 @@ import { HistEmpleadosActivos } from './pages/hist-empleados-activos/hist-emplea
 import { ImportMetas } from './pages/import-metas/import-metas';
 import { ImportVentas } from './pages/import-ventas/import-ventas';
 import { PanelCarga } from './components/panel-carga/panel-carga';
+import { PanelCargaBonosTransporte } from './components/panel-carga-bonos-transporte/panel-carga-bonos-transporte';
 import { PanelDobleCarga } from './components/panel-doble-carga/panel-doble-carga';
 import { Encabezado } from './components/encabezado/encabezado';
 import { Menu } from './components/menu/menu';
@@ -67,6 +68,7 @@ import { ImportStatus } from '../shared/components/import-status/import-status';
     ImportMetas,
     ImportVentas,
     PanelCarga,
+    PanelCargaBonosTransporte,
     PanelDobleCarga,
     Encabezado,
     Menu,

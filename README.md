@@ -137,8 +137,44 @@ ofrece algunas operaciones relacionadas:
   en el selector.
 - `checkFileExists(request)` consulta `/api/files/checkexists`.
 - `validateExcel(request)` consulta `/api/files/validate`.
+- `loadPeriods(model)` consulta `/api/shared/periods` con el modelo recibido.
+  Por defecto utiliza el filtro `2` (las últimas tres semanas
+  completas y los periodos de nómina crítica); una respuesta sin contenido se
+  presenta como lista vacía. Para `DEBUG` se usa el modelo `femcoepqa` en esta
+  consulta; los catálogos de sociedades y divisiones usan `femcoepdev`.
 - `insertData(apiUrl)` envía un cuerpo vacío; todavía no permite enviar
   `FileType` y `Extension`.
+
+#### Carga del combo de periodos
+
+En Bonos de Transporte, la pantalla consulta `GET /api/bonostransporte/access`
+al inicializarse. Si no hay sesión válida redirige a `/login`; si hay sesión,
+recibe el modelo y lo envía a `SharedService.loadPeriods(model)`. Convierte cada
+respuesta (`periodId`, `periodName`) en una
+opción (`value`, `label`). La plantilla activa el tercer filtro del
+`PanelCargaBonosTransporte` con `mostrarTercerFiltro`, le pasa las opciones,
+el estado de carga y el mensaje de error, y sincroniza la selección mediante
+`tercerFiltroChange`.
+
+Para utilizar este patrón en otra pantalla:
+
+1. Obtén el modelo del usuario, inyecta `SharedService`, carga los periodos al
+   inicializar el componente y convierte la respuesta a opciones para el panel. Gestiona también los
+   estados de carga y error y guarda la selección del usuario.
+2. Usa una sesión HTTP con el atributo `User`, correo y modelo válidos. En
+   desarrollo, abre `/login` y pulsa **Ir a Inicio** antes de entrar a la
+   pantalla. La sesión debe ser accesible desde el mismo origen utilizado por
+   `/api/shared/periods`.
+3. En `SharedController.getExternalPeriods`, revisa que el modelo asignado a
+   `DEBUG` corresponda al entorno ICM que deseas consultar. Actualmente es
+   `femcoepqa`; los demás modelos se toman del parámetro `model`.
+4. Comprueba los datos del modelo en ICM si el combo queda vacío. El parámetro
+   opcional `limit` determina el rango de periodos externos: `0` consulta el
+   año actual y el anterior; `1`, los meses cercanos; y `2` (por defecto), las
+   tres semanas completas anteriores. Además se incluyen los periodos de
+   nómina crítica. Las consultas están en `PeriodService`; una respuesta HTTP
+   `204` significa que no se encontraron periodos. El endpoint de acceso de
+   Bonos de Transporte responde `401` si falta una sesión válida.
 
 #### Patrón para llamadas a APIs específicas de una pantalla
 
@@ -359,6 +395,56 @@ sin aceptar filtros o parámetros `WHERE`; verifica cada uso anterior de
 otras operaciones o consultas filtradas. La selección o conversión del modelo
 corresponde al flujo que invoca el servicio.
 
+`QueriesICM` (`shared/queriesicm/infrastructure`) consulta una plantilla por ID
+mediante `GetICMToolsQueryICM(?)` en PostgreSQL y la ejecuta con
+`RestIcmClient` en el modelo indicado. Devuelve `IcmQueryResponseDto`, cuyas
+columnas y filas pueden convertirse a un record con `IcmQueryMapper`.
+
+Los parámetros opcionales son valores de texto: la plantilla debe usar cada
+marcador como literal completo, por ejemplo `WHERE "Name_" = '@periodo'`,
+y el mapa debe contener la clave `@periodo`. Se duplican las comillas simples
+en los valores; se rechazan barras invertidas, caracteres de control, valores
+mayores de 1024 caracteres, valores faltantes para marcadores de la plantilla y
+posiciones de marcadores distintas del literal completo. Los parámetros
+enviados que no aparezcan en la plantilla se ignoran, pero siguen sujetos a
+validación. También se rechazan comentarios,
+literales con barras invertidas y literales delimitados por dólar en la
+plantilla, que requieren otro análisis. Las plantillas deben provenir de
+fuentes confiables y la protección de los valores depende de la sintaxis de
+literales SQL compatible con PostgreSQL; esto no equivale a parámetros
+vinculados. El método no adapta ni crea consultas, ni convierte `DEBUG`:
+corresponde a cada flujo seleccionar el modelo y verificar que la plantilla
+almacenada sea la esperada.
+
+Bonos de Transporte expone `GET /api/bonostransporte/societies` para consultar
+las sociedades con la plantilla de ID `6`. El endpoint obtiene el correo y el
+modelo de la sesión, sustituye `@Usuario` por el correo y usa `femcoepdev`
+cuando el modelo es `DEBUG`. Si la plantilla usa `'@Usuario'`, debe ser un
+literal completo; si no lo usa, no se aplica ningún filtro de usuario por ese
+parámetro, por lo que se deben verificar los permisos y filtros de la consulta.
+La plantilla debe devolver las columnas `idsociety` y `description`; el endpoint
+devuelve `IDSociety` y `Description`. La consulta de sociedades de ID `6`
+todavía debe completarse en PostgreSQL. Este endpoint es independiente del
+catálogo compartido y alimenta el selector de sociedad de Bonos de Transporte.
+
+`GET /api/bonostransporte/personneldivisions?Society=...` consulta la plantilla
+de ID `5` para las divisiones de personal. Usa el correo y modelo de la sesión,
+resuelve `DEBUG` a `femcoepdev` y proporciona `@Usuario` y `@Sociedad`.
+La plantilla debe devolver `PersonalDivision` y `Description`; el endpoint
+responde con `personalDivision` y `description`. Como `QueriesICM` ignora
+parámetros que no aparezcan en la plantilla, verifica que esta aplique los
+filtros y permisos necesarios. El selector de Bonos de Transporte consulta este
+endpoint al cambiar de sociedad, cancela solicitudes anteriores y limpia las
+divisiones seleccionadas; muestra los estados de carga y error.
+
+Al seleccionar un archivo CSV o XLSX de hasta 100 MB, Bonos de Transporte lo
+envía a `POST /api/bonostransporte/uploadfile`. El servidor requiere una sesión
+con correo válido y lo guarda en `app.uploaded-files-dir/BonosTransporte` con
+el correo de la sesión y la extensión. La comprobación y lectura se limitan al
+archivo de ese usuario. La importación solo se inicia tras una carga exitosa;
+si la sesión ha expirado, la pantalla redirige al inicio de sesión. El evento
+de carga no registra el nombre original para evitar exponer datos personales.
+
 ### Ejecutar desde Visual Studio Code
 
 1.  Presionar **Ctrl + Shift + D** para abrir la vista **Run and
@@ -497,6 +583,28 @@ minúsculas. La autenticación y la creación del atributo de sesión aún no es
 implementadas en `User.authenticate()`; la presencia de `User` por sí sola no
 demuestra que se haya autenticado. No registres credenciales ni datos sensibles
 de sesión.
+
+#### Endpoint de acceso por pantalla
+
+Cada pantalla debe exponer un endpoint llamado `access` en su controlador para
+comprobar la sesión al entrar. El controlador debe usar `getSession(false)` y
+verificar que el atributo `User` tenga el tipo y los datos requeridos por la
+pantalla. Si no hay una sesión válida, responde HTTP `401`; si la hay, responde
+HTTP `200` con los datos necesarios para iniciar la pantalla, sin exponer
+credenciales ni información innecesaria.
+
+El frontend debe invocar `access` desde el servicio de la pantalla antes de
+cargar catálogos o habilitar operaciones. Ante un `401`, debe redirigir al
+login; ante otros errores, debe mostrar un mensaje y mantener el acceso
+deshabilitado. Los demás endpoints protegidos también deben validar la sesión
+en cada solicitud: la comprobación inicial no sustituye la autorización ni
+protege contra una sesión que expire después.
+
+Como referencias, Bonos de Transporte usa `GET /api/bonostransporte/access` y
+devuelve el modelo de la sesión; Tiendas Ganadoras usa
+`POST /api/tiendasganadoras/access` y devuelve la página de login configurada.
+La existencia de `User` no reemplaza la autenticación real, todavía pendiente
+de integración.
 
 ### Sanitización compartida
 

@@ -1,8 +1,36 @@
-<component-panel-carga
+@if (lote !== null) {
+  <p role="status">Lote #{{ lote }}</p>
+}
+<component-panel-carga-bonos-transporte
+  [accesoPermitido]="accesoPermitido"
+  [mensajeAcceso]="mensajeAcceso"
   [etiquetaSociedad]="etiquetaSociedad"
+  [sociedades]="sociedades"
+  [sociedadesExternasCargando]="sociedadesCargando"
+  [errorSociedadesExternas]="errorSociedades"
   [etiquetaDivision]="etiquetaDivision"
+  [divisiones]="divisiones"
+  [divisionesCargando]="divisionesCargando"
+  [errorDivisiones]="errorDivisiones"
+  mensajeDivisionSinSociedad="Seleccione una Sociedad para continuar"
+  [mensajeCarga]="mensajeCarga"
+  [cargandoArchivo]="cargandoArchivo"
+  [estadoResultado]="formStatus.status()"
+  [mensajeError]="formStatus.errorMessage()"
+  [detalleError]="formStatus.errorDetail()"
+  [mostrarProgreso]="true"
   [etiquetaArchivo]="etiquetaArchivo"
+  nombreCarga="Bonos de Transporte"
+  [limiteMb]="pageConfig.maxFileSize / 1048576"
   [mostrarTercerFiltro]="true"
   [etiquetaTercerFiltro]="etiquetaTercerFiltro"
-  [tercerFiltroOpciones]="tercerFiltroOpciones">
-</component-panel-carga>
+  [tercerFiltroOpciones]="tercerFiltroOpciones"
+  [tercerFiltroCargando]="periodosCargando"
+  [errorTercerFiltro]="errorPeriodos"
+  (sociedadChange)="actualizarSociedad($event)"
+  (divisionesChange)="actualizarDivisiones($event)"
+  (progresoDisponible)="formStatus.setProgressTarget($event)"
+  (tercerFiltroChange)="actualizarPeriodo($event)"
+  (archivoSeleccionado)="subirArchivo($event)"
+  (importar)="startImport($event)">
+</component-panel-carga-bonos-transporte>

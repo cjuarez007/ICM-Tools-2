@@ -556,7 +556,8 @@ public class FileService {
 
     private Path findFile(Path directory, String extension, String userEmail) throws IOException {
         String module = directory.getFileName().toString();
-        if (userEmail == null && ("Enfoque".equalsIgnoreCase(module) || "TiendasGanadoras".equalsIgnoreCase(module))) {
+        if (userEmail == null && ("Enfoque".equalsIgnoreCase(module) || "TiendasGanadoras".equalsIgnoreCase(module)
+                || "BonosTransporte".equalsIgnoreCase(module))) {
             userEmail = sessionEmail();
             if (blank(userEmail) || !userEmail.equals(fileClass.getSafeFileName(userEmail))
                     || userEmail.contains("/") || userEmail.contains("\\")) {
