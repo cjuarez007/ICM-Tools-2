@@ -2,13 +2,14 @@ import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { Router } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { PanelCargaBonosTransporte } from '../../components/panel-carga-bonos-transporte/panel-carga-bonos-transporte';
 import { MainModule } from '../../main-module';
 import { BonosTransporte } from './bonos-transporte';
 import Swal from 'sweetalert2';
 import { FileDownloadService } from '../../../shared/file-download/file-download.service';
 import { SharedService } from '../../../shared/shared.service';
+import { SuccessTableService } from '../../../shared/success-table/success-table.service';
 import { ConfigService } from '../../../shared/config/config.service';
 import { BonosTransporteService } from './bonos-transporte.service';
 import { of, Subject, throwError } from 'rxjs';
@@ -17,7 +18,7 @@ describe('BonosTransporte', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [MainModule],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
     const loading = TestBed.inject(ConfigService).load();
     TestBed.inject(HttpTestingController).expectOne('config/config.json').flush({
@@ -430,6 +431,104 @@ describe('BonosTransporte', () => {
     expect(input.disabled).toBe(false);
   });
 
+  it('shows an empty file in the problem panel and permits retry with a valid file', () => {
+    const fixture = TestBed.createComponent(BonosTransporte);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('http://localhost:4200/api/bonostransporte/societies').flush([]);
+    http.expectOne((request) => request.url === '/api/shared/periods').flush([]);
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('input[type=file]');
+    for (const name of ['bonos.csv', 'bonos.xlsx']) {
+      const file = new File([], name);
+      Object.defineProperty(input, 'files', { configurable: true, value: { item: () => file } });
+      input.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      const panel: HTMLElement = fixture.nativeElement.querySelector('.resultado-carga--error');
+      expect(panel.textContent).toContain('Detalle de problemas');
+      expect(panel.textContent).toContain('Por favor ajuste el archivo');
+      expect(panel.textContent).toContain('El archivo no puede estar vacío.');
+      expect(panel.querySelector('.archivo-error-icono')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('.file-validation')).toBeNull();
+      http.expectNone('http://localhost:4200/api/bonostransporte/uploadfile');
+    }
+    http.expectNone('http://localhost:4200/api/bonostransporte/insertData');
+    const valid = new File(['datos'], 'bonos.csv');
+    Object.defineProperty(input, 'files', { configurable: true, value: { item: () => valid } });
+    input.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.resultado-carga--error')).toBeNull();
+    http.expectOne('http://localhost:4200/api/bonostransporte/uploadfile').flush({ d: true, r: 'OK' });
+    expect(fixture.componentInstance.errorSeleccionArchivo).toBe(false);
+  });
+
+  it('shows invalid extensions in the problem panel and resets it for a valid file', () => {
+    const fixture = TestBed.createComponent(BonosTransporte);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('http://localhost:4200/api/bonostransporte/societies').flush([]);
+    http.expectOne((request) => request.url === '/api/shared/periods').flush([]);
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('input[type=file]');
+    const select = (file: File) => {
+      Object.defineProperty(input, 'files', { configurable: true, value: { item: () => file } });
+      input.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    };
+
+    select(new File(['datos'], 'bonos.txt'));
+    let panel: HTMLElement = fixture.nativeElement.querySelector('.resultado-carga--error');
+    expect(panel.textContent).toContain('Detalle de problemas');
+    expect(panel.textContent).toContain('Por favor ajuste el archivo');
+    expect(panel.textContent).toContain('Error al cargar el archivo: Tipo de archivo inválido (Solo .xlsx y .csv).');
+    expect(panel.querySelector('.archivo-error-icono')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.file-validation')).toBeNull();
+    http.expectNone('http://localhost:4200/api/bonostransporte/uploadfile');
+    http.expectNone('/api/files/checkexists');
+
+    select(new File([], 'bonos.csv'));
+    panel = fixture.nativeElement.querySelector('.resultado-carga--error');
+    expect(panel.textContent).toContain('El archivo no puede estar vacío.');
+    expect(panel.textContent).not.toContain('Tipo de archivo inválido');
+
+    select(new File(['datos'], 'bonos.xlsx'));
+    expect(fixture.nativeElement.querySelector('.resultado-carga--error')).toBeNull();
+    http.expectOne('http://localhost:4200/api/bonostransporte/uploadfile').flush({ d: true, r: 'OK' });
+    expect(fixture.componentInstance.errorSeleccionArchivo).toBe(false);
+  });
+
+  it('shows oversized files in the problem panel and allows a file at the limit', () => {
+    const fixture = TestBed.createComponent(BonosTransporte);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('http://localhost:4200/api/bonostransporte/societies').flush([]);
+    http.expectOne((request) => request.url === '/api/shared/periods').flush([]);
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('input[type=file]');
+    const limit = 100 * 1024 * 1024;
+    for (const name of ['bonos.csv', 'bonos.xlsx']) {
+      const file = new File(['datos'], name);
+      Object.defineProperty(file, 'size', { value: limit + 1 });
+      Object.defineProperty(input, 'files', { configurable: true, value: { item: () => file } });
+      input.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      const panel: HTMLElement = fixture.nativeElement.querySelector('.resultado-carga--error');
+      expect(panel.textContent).toContain('Detalle de problemas');
+      expect(panel.textContent).toContain('Por favor ajuste el archivo');
+      expect(panel.textContent).toContain('El archivo supera el límite de 100 MB.');
+      expect(panel.querySelector('.archivo-error-icono')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('.file-validation')).toBeNull();
+      http.expectNone('http://localhost:4200/api/bonostransporte/uploadfile');
+      http.expectNone('http://localhost:4200/api/bonostransporte/insertData');
+    }
+
+    const file = new File(['datos'], 'bonos.csv');
+    Object.defineProperty(file, 'size', { value: limit });
+    Object.defineProperty(input, 'files', { configurable: true, value: { item: () => file } });
+    input.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.resultado-carga--error')).toBeNull();
+    http.expectOne('http://localhost:4200/api/bonostransporte/uploadfile').flush({ d: true, r: 'OK' });
+    expect(fixture.componentInstance.errorSeleccionArchivo).toBe(false);
+  });
+
   it('redirects to login when the upload session has expired', () => {
     const fixture = TestBed.createComponent(BonosTransporte);
     fixture.detectChanges();
@@ -513,13 +612,41 @@ describe('BonosTransporte', () => {
     http.expectNone('http://localhost:4200/api/bonostransporte/insertData');
   });
 
+  it.each(['check', 'validation'])('activates the displayed error table after a %s failure', (stage) => {
+    const fixture = TestBed.createComponent(BonosTransporte);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('http://localhost:4200/api/bonostransporte/societies').flush([]);
+    http.expectOne((request) => request.url === '/api/shared/periods').flush([]);
+    const tableService = TestBed.inject(SuccessTableService);
+    const activate = vi.spyOn(tableService, 'activateTable').mockImplementation(() => new Promise(() => {}));
+    const page = fixture.componentInstance;
+    page.checkFileExistsE();
+    const check = http.expectOne('/api/files/checkexists');
+    const failure = { d: '<table><tr><td>Problema</td><td>Detalle</td></tr></table>' };
+    if (stage === 'check') {
+      check.flush(failure);
+      http.expectNone('/api/files/validate');
+    } else {
+      check.flush({ d: true });
+      http.expectOne('/api/files/validate').flush(failure);
+    }
+    expect(activate).toHaveBeenCalledOnce();
+    const table: HTMLTableElement = fixture.nativeElement.querySelector('[aria-label="Errores de importación"] table');
+    expect(table).not.toBeNull();
+    expect(activate).toHaveBeenCalledWith(table);
+    fixture.destroy();
+  });
+
   it.each(['missing', 'invalid', 'communication'])('does not insert for a %s file check result', (result) => {
     const fixture = TestBed.createComponent(BonosTransporte);
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
     http.expectOne('http://localhost:4200/api/bonostransporte/societies').flush([]);
+    http.expectOne((request) => request.url === '/api/shared/periods').flush([]);
     fixture.detectChanges();
     const page = fixture.componentInstance;
+    page.lote = 123;
     const insert = vi.spyOn(page, 'insertData');
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
@@ -536,8 +663,11 @@ describe('BonosTransporte', () => {
       }
       fixture.detectChanges();
       expect(insert).not.toHaveBeenCalled();
+      expect(page.lote).toBeNull();
       expect(page.formStatus.status()).toBe('error');
-      expect(fixture.nativeElement.querySelector('[aria-label="Errores de importación"]')).not.toBeNull();
+      const errorPanel = fixture.nativeElement.querySelector('[aria-label="Errores de importación"]');
+      expect(errorPanel).not.toBeNull();
+      expect(errorPanel.textContent).not.toContain('Lote #123');
     } finally {
       log.mockRestore();
     }
@@ -548,6 +678,7 @@ describe('BonosTransporte', () => {
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
     http.expectOne('http://localhost:4200/api/bonostransporte/societies').flush([]);
+    http.expectOne((request) => request.url === '/api/shared/periods').flush([]);
     fixture.detectChanges();
     const page = fixture.componentInstance;
     page.pageConfig.Period = '2026';
@@ -565,7 +696,7 @@ describe('BonosTransporte', () => {
     request.flush({ d: { Success: true }, lote: 123, f: null });
     fixture.detectChanges();
     expect(page.lote).toBe(123);
-    expect(fixture.nativeElement.textContent).toContain('Lote #123');
+    expect(fixture.nativeElement.textContent).not.toContain('Lote #123');
     expect(validate).toHaveBeenCalledOnce();
     http.expectNone('http://localhost:4200/api/bonostransporte/ValidateInfo');
   });
@@ -575,6 +706,7 @@ describe('BonosTransporte', () => {
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
     http.expectOne('http://localhost:4200/api/bonostransporte/societies').flush([]);
+    http.expectOne((request) => request.url === '/api/shared/periods').flush([]);
     fixture.detectChanges();
     const page = fixture.componentInstance;
     const validate = vi.spyOn(page, 'validateInfo');
@@ -583,6 +715,8 @@ describe('BonosTransporte', () => {
     fixture.detectChanges();
     expect(page.formStatus.status()).toBe('error');
     expect(fixture.nativeElement.textContent).toContain('No se encontraron filas válidas');
+    expect(fixture.nativeElement.querySelector('[aria-label="Errores de importación"]').textContent)
+      .toContain('Por favor ajuste el archivo de acuerdo a los problemas detectados y vuelva a intentar la carga.');
     expect(validate).not.toHaveBeenCalled();
   });
 
@@ -616,6 +750,7 @@ describe('BonosTransporte', () => {
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
     http.expectOne('http://localhost:4200/api/bonostransporte/societies').flush([]);
+    http.expectOne((request) => request.url === '/api/shared/periods').flush([]);
     fixture.detectChanges();
     const page = fixture.componentInstance;
     const shared = TestBed.inject(SharedService);
@@ -632,6 +767,14 @@ describe('BonosTransporte', () => {
     expect(shared.isImportInProgress()).toBe(false);
     expect(fixture.nativeElement.textContent).toContain('Importación Completa 100%');
     expect(fixture.nativeElement.textContent).toContain('Confirmación de Carga Exitosa de Bonos de Transporte');
+    expect(fixture.nativeElement.querySelector('[aria-label="Resultado de importación"] h2').textContent)
+      .toContain('Lote #55');
+    const successPanel: HTMLElement = fixture.nativeElement.querySelector('[aria-label="Resultado de importación"]');
+    expect(successPanel.textContent)
+      .toContain('La carga fue realizada con éxito, para seguimiento del lote puede revisar el reporte de historial de cargas.');
+    const historyLink = successPanel.querySelector<HTMLAnchorElement>('a');
+    expect(historyLink?.textContent).toBe('reporte de historial de cargas');
+    expect(historyLink?.getAttribute('href')).toBe('/BonosTransporteHistorial');
   });
 
   it('renders conflict HTML, activates the table and downloads the report', async () => {
@@ -639,11 +782,14 @@ describe('BonosTransporte', () => {
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
     http.expectOne('http://localhost:4200/api/bonostransporte/societies').flush([]);
+    http.expectOne((request) => request.url === '/api/shared/periods').flush([]);
     fixture.detectChanges();
     const download = vi.spyOn(fixture.debugElement.injector.get(FileDownloadService), 'downloadAndDeleteFile')
       .mockResolvedValue(undefined);
     try {
-      fixture.componentInstance.validateInfo();
+      fixture.componentInstance.insertData();
+      http.expectOne('http://localhost:4200/api/bonostransporte/insertData')
+        .flush({ d: { Success: true }, lote: 123 });
       http.expectOne('http://localhost:4200/api/bonostransporte/ValidateInfo').flush({
         d: {
           Success: true, HasConflicts: true, DownloadId: 'Reporte.xlsx',
@@ -654,12 +800,38 @@ describe('BonosTransporte', () => {
         expect(fixture.nativeElement.querySelector('.dt-container')).not.toBeNull();
       });
       expect(fixture.componentInstance.formStatus.status()).toBe('error');
+      expect(fixture.nativeElement.querySelector('[aria-label="Errores de importación"] h2').textContent)
+        .toContain('Detalle de problemas - Lote #123');
       expect(fixture.nativeElement.textContent).toContain('Empleado inválido');
       expect(download).toHaveBeenCalledWith('Reporte.xlsx');
     } finally {
       download.mockRestore();
       fixture.destroy();
     }
+  });
+
+  it('shows the lot in the warning panel and clears it for a new file', () => {
+    const fixture = TestBed.createComponent(BonosTransporte);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('http://localhost:4200/api/bonostransporte/societies').flush([]);
+    http.expectOne((request) => request.url === '/api/shared/periods').flush([]);
+    const page = fixture.componentInstance;
+    page.lote = 123;
+    page.formStatus.setFormStatus('partial');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[aria-label="Resultado parcial de importación"] h2').textContent)
+      .toContain('Lote #123');
+    page.manejarArchivoInvalido('El archivo no puede estar vacío.');
+    fixture.detectChanges();
+    expect(page.lote).toBeNull();
+    expect(fixture.nativeElement.querySelector('[aria-label="Errores de importación"] h2').textContent)
+      .toBe('Detalle de problemas');
+
+    page.lote = 456;
+    page.subirArchivo(new File(['datos'], 'bonos.csv'));
+    http.expectOne('http://localhost:4200/api/bonostransporte/uploadfile').flush({ d: true, r: 'OK' });
+    expect(page.lote).toBeNull();
   });
 
   it('surfaces report download failures and keeps the conflict result', async () => {

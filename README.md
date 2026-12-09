@@ -257,7 +257,12 @@ La validación se utiliza en la importación de Tiendas Ganadoras.
 Primero comprueba el archivo y solo si existe inicia su validación; el callback
 `onSuccess` se ejecuta únicamente cuando ambas etapas tienen éxito. Las
 respuestas negativas se emiten al suscriptor; los errores HTTP se propagan y
-se presentan mediante `errorMessage` y `errorDetail`. El indicador compartido
+se presentan mediante `errorMessage` y `errorDetail`. Si la comprobación devuelve
+HTML en `d`, se muestra como detalle de formato; si devuelve `false`, el
+contenido de formato queda vacío. Se invoca `activateTable` cuando se
+proporciona y se muestra `m` como detalle cuando contiene un mensaje. Bonos
+de Transporte proporciona el callback para activar las tablas de errores.
+El indicador compartido
 de importación se limpia si falla la comprobación o la validación y permanece
 activo tras validación exitosa hasta que termine el proceso de importación.
 El botón de Tiendas Ganadoras inicia esta comprobación.
@@ -441,8 +446,11 @@ Al seleccionar un archivo CSV o XLSX de hasta 100 MB, Bonos de Transporte lo
 envía a `POST /api/bonostransporte/uploadfile`. El servidor requiere una sesión
 con correo válido y lo guarda en `app.uploaded-files-dir/BonosTransporte` con
 el correo de la sesión y la extensión. La comprobación y lectura se limitan al
-archivo de ese usuario. La importación solo se inicia tras una carga exitosa;
-si la sesión ha expirado, la pantalla redirige al inicio de sesión. El evento
+archivo de ese usuario. Los archivos vacíos o con extensión no permitida se
+rechazan al seleccionarlos y se muestra el aviso en el panel de detalle de
+problemas. La importación solo
+se inicia tras una carga exitosa. Si la sesión ha expirado, la
+pantalla redirige al inicio de sesión. El evento
 de carga no registra el nombre original para evitar exponer datos personales.
 
 ### Ejecutar desde Visual Studio Code

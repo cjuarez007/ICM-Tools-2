@@ -1,6 +1,3 @@
-@if (lote !== null) {
-  <p role="status">Lote #{{ lote }}</p>
-}
 <component-panel-carga-bonos-transporte
   [accesoPermitido]="accesoPermitido"
   [mensajeAcceso]="mensajeAcceso"
@@ -16,7 +13,9 @@
   [mensajeCarga]="mensajeCarga"
   [cargandoArchivo]="cargandoArchivo"
   [estadoResultado]="formStatus.status()"
+  [lote]="lote"
   [mensajeError]="formStatus.errorMessage()"
+  [errorSeleccionArchivo]="errorSeleccionArchivo"
   [detalleError]="formStatus.errorDetail()"
   [mostrarProgreso]="true"
   [etiquetaArchivo]="etiquetaArchivo"
@@ -32,5 +31,6 @@
   (progresoDisponible)="formStatus.setProgressTarget($event)"
   (tercerFiltroChange)="actualizarPeriodo($event)"
   (archivoSeleccionado)="subirArchivo($event)"
+  (archivoInvalido)="manejarArchivoInvalido($event)"
   (importar)="startImport($event)">
 </component-panel-carga-bonos-transporte>

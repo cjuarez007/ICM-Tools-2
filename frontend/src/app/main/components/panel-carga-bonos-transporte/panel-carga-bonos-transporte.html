@@ -124,10 +124,16 @@
 @if (estadoResultado === 'error') {
   <section class="resultado-carga resultado-carga--error" aria-label="Errores de importación" role="alert">
     <header class="resultado-carga__header">
-      <h2>Detalle de problemas</h2>
+      <h2>Detalle de problemas@if (lote !== null) { - Lote #{{ lote }}}</h2>
       <span class="resultado-carga__badge"><span aria-hidden="true">!</span> Problema</span>
     </header>
     <div class="resultado-carga__contenido">
+      @if (errorSeleccionArchivo) {
+        <svg class="archivo-error-icono" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 2h9l5 5v15H5V2zm9 1.5V8h4.5L14 3.5zM8 11l2.4 3.5L8 18h2.1l1.4-2.2L13 18h2.1l-2.5-3.5L15 11h-2.1l-1.4 2.2L10.1 11H8z"></path>
+        </svg>
+      }
+      <p>Por favor ajuste el archivo de acuerdo a los problemas detectados y vuelva a intentar la carga.</p>
       <div [innerHTML]="mensajeError"></div>
       @if (detalleError) { <p>{{ detalleError }}</p> }
     </div>
@@ -136,16 +142,19 @@
 @if (estadoResultado === 'success') {
   <section class="resultado-carga" aria-label="Resultado de importación" role="status">
     <header class="resultado-carga__header">
-      <h2>Confirmación de Carga Exitosa de {{ nombreCarga }}</h2>
+      <h2>Confirmación de Carga Exitosa de {{ nombreCarga }}@if (lote !== null) { - Lote #{{ lote }}}</h2>
       <span class="resultado-carga__badge"><span aria-hidden="true">✓</span> Listo</span>
     </header>
-    <div class="resultado-carga__contenido" [innerHTML]="mensajeResultado"></div>
+    <div class="resultado-carga__contenido">
+      <p>La carga fue realizada con éxito, para seguimiento del lote puede revisar el <a routerLink="/BonosTransporteHistorial">reporte de historial de cargas</a>.</p>
+      <div [innerHTML]="mensajeResultado"></div>
+    </div>
   </section>
 }
 @if (estadoResultado === 'partial') {
   <section class="resultado-carga resultado-carga--parcial" aria-label="Resultado parcial de importación" role="status">
     <header class="resultado-carga__header">
-      <h2>Confirmación de carga parcial de {{ nombreCarga }}</h2>
+      <h2>Confirmación de carga parcial de {{ nombreCarga }}@if (lote !== null) { - Lote #{{ lote }}}</h2>
       <span class="resultado-carga__badge"><span class="resultado-carga__advertencia-icono" aria-hidden="true">!</span> Advertencia</span>
     </header>
     <div class="resultado-carga__contenido" [innerHTML]="mensajeResultado"></div>

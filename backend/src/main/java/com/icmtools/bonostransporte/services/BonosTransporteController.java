@@ -344,18 +344,21 @@ public class BonosTransporteController {
             @RequestBody BonosTransporteInsertDataRequest request, HttpServletRequest httpRequest) {
         Path filePath = null;
         User user = null;
+        String etapa = "obtener sesion";
         try {
             HttpSession session = httpRequest.getSession(false);
             Object sessionUser = session == null ? null : session.getAttribute("User");
             if (sessionUser instanceof User currentUser) {
                 user = currentUser;
             }
+            etapa = "validar ruta";
             String[] sanitizedParams = sanitizacion.sanitizePathComponents(
                     request.getFileType(), request.getExtension());
             if (session == null || user == null || user.getEmail() == null || user.getEmail().isBlank()) {
                 LOGGER.warn("No se pudo leer el archivo: no hay usuario de sesion con correo.");
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
             }
+            etapa = "leer archivo";
             Object[][] excelArray = fileService.getExcelArray(
                     sanitizedParams[0], sanitizedParams[1], user.getEmail(), true);
             if (excelArray == null || excelArray.length <= 1) {
@@ -365,6 +368,7 @@ public class BonosTransporteController {
                 LOGGER.warn("No se pudo insertar la carga: falta la division de personal.");
                 return ResponseEntity.badRequest().build();
             }
+            etapa = "crear lote";
             long lot = crearLote(request, user.getEmail());
             List<BonosTransporteBulkColumnMapping> mappings = List.of(
                     new BonosTransporteBulkColumnMapping("ExcelRowNumber", "NumeroFila", Types.INTEGER),
@@ -374,7 +378,9 @@ public class BonosTransporteController {
                     new BonosTransporteBulkColumnMapping("CCNom", "CCNom", Types.VARCHAR, 2),
                     new BonosTransporteBulkColumnMapping("Monto", "Monto", Types.NUMERIC, 3),
                     new BonosTransporteBulkColumnMapping("Motivo", "Motivo", Types.VARCHAR, 4));
+            etapa = "insertar detalles";
             bulkInsert("BonoTransporteDetalle", excelArray, mappings);
+            etapa = "guardar contexto";
             session.setAttribute(CONTEXTO_CARGA, new ContextoCarga(lot, request.getPersonnelDivision()));
             Map<String, Object> response = new LinkedHashMap<>();
             response.put("d", Map.of("Success", true));
@@ -382,6 +388,14 @@ public class BonosTransporteController {
             response.put("lote", lot);
             return ResponseEntity.ok(response);
         } catch (Exception ex) {
+            String sqlState = ex instanceof SQLException sqlError ? sqlError.getSQLState() : null;
+            if (sqlState != null && sqlState.matches("[A-Za-z0-9]{5}")) {
+                LOGGER.error("Error en insertData. Etapa: {}; tipo: {}; SQLState: {}.",
+                        etapa, ex.getClass().getSimpleName(), sqlState);
+            } else {
+                LOGGER.error("Error en insertData. Etapa: {}; tipo: {}.",
+                        etapa, ex.getClass().getSimpleName());
+            }
             handleInsertFailure(ex, filePath, user, request);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }

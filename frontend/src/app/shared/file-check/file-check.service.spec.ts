@@ -71,11 +71,36 @@ describe('FileCheckService', () => {
     service.checkFileExists(config, { onSuccess: success, activateTable }).subscribe();
     http.expectOne('/api/files/checkexists').flush({ d: false, m: 'Archivo inexistente' });
     expect(formStatus.status()).toBe('error');
+    expect(formStatus.errorMessage()).toBe('');
     expect(formStatus.errorDetail()).toBe('Archivo inexistente');
     expect(activateTable).toHaveBeenCalledOnce();
     expect(shared.isImportInProgress()).toBe(false);
     expect(success).not.toHaveBeenCalled();
     http.expectNone('/api/files/validate');
+  });
+
+  it('updates the format errors before activating the table and applies the detail afterward', () => {
+    formStatus.setErrorDetail('Detalle anterior');
+    const activateTable = vi.fn(() => {
+      expect(formStatus.status()).toBe('error');
+      expect(formStatus.errorMessage()).toContain('Delimitador incorrecto');
+      expect(formStatus.errorDetail()).toBe('Detalle anterior');
+    });
+    service.checkFileExists(config, { activateTable }).subscribe();
+    http.expectOne('/api/files/checkexists').flush({
+      d: '<table><tr><td>Delimitador incorrecto</td></tr></table>',
+      m: 'Detalle nuevo',
+    });
+    expect(activateTable).toHaveBeenCalledOnce();
+    expect(formStatus.errorDetail()).toBe('Detalle nuevo');
+  });
+
+  it('leaves the existing detail unchanged when the response has no message', () => {
+    formStatus.setErrorDetail('Detalle anterior');
+    service.checkFileExists(config).subscribe();
+    http.expectOne('/api/files/checkexists').flush({ d: false });
+    expect(formStatus.errorMessage()).toBe('');
+    expect(formStatus.errorDetail()).toBe('Detalle anterior');
   });
 
   it('preserves HTML validation failures from the existence check', () => {

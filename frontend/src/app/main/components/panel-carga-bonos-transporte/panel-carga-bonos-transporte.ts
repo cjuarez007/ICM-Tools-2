@@ -19,10 +19,26 @@ export class PanelCargaBonosTransporte extends PanelCarga {
   @Input() errorSociedadesExternas = '';
   @Input() divisionesCargando = false;
   @Input() errorDivisiones = '';
+  @Input() errorSeleccionArchivo = false;
+  @Input() lote: number | null = null;
   @Output() divisionesChange = new EventEmitter<(string | number)[] | null>();
+  @Output() archivoInvalido = new EventEmitter<string | null>();
 
   readonly divisionesSeleccionadas = new FormControl<(string | number)[] | null>(null);
   private readonly destroyRef = inject(DestroyRef);
+
+  override onArchivoSeleccionado(event: Event): void {
+    super.onArchivoSeleccionado(event);
+    if (this.formulario.controls.archivo.invalid) {
+      const control = this.formulario.controls.archivo;
+      this.archivoInvalido.emit(
+        control.hasError('extensionInvalida')
+          ? 'Error al cargar el archivo: Tipo de archivo inválido (Solo .xlsx y .csv).'
+          : control.hasError('archivoVacio') || control.hasError('archivoDemasiadoGrande')
+            ? this.mensajeArchivo : null,
+      );
+    }
+  }
 
   override ngOnInit(): void {
     super.ngOnInit();

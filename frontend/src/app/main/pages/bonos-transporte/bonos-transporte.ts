@@ -82,6 +82,7 @@ export class BonosTransporte {
   mensajeCarga = '';
   lote: number | null = null;
   cargandoArchivo = false;
+  errorSeleccionArchivo = false;
   accesoPermitido = false;
   mensajeAcceso = '';
 
@@ -191,8 +192,25 @@ export class BonosTransporte {
     this.pageConfig.Period = value == null ? '' : String(value);
   }
 
+  manejarArchivoInvalido(mensaje: string | null): void {
+    this.uploadedFile = null;
+    this.lote = null;
+    if (mensaje) {
+      this.errorSeleccionArchivo = true;
+      this.mensajeCarga = '';
+      this.formStatus.setFormStatus('error');
+      this.formStatus.setErrorMessage(mensaje);
+      this.formStatus.setErrorDetail('');
+    } else if (this.errorSeleccionArchivo) {
+      this.errorSeleccionArchivo = false;
+      this.formStatus.setFormStatus('newfile');
+    }
+  }
+
   subirArchivo(archivo: File): void {
     this.uploadedFile = null;
+    this.lote = null;
+    this.errorSeleccionArchivo = false;
     this.mensajeCarga = '';
     this.cargandoArchivo = true;
     if (this.formStatus.status() && this.formStatus.status() !== 'processing') {
@@ -254,8 +272,14 @@ export class BonosTransporte {
   }
 
   checkFileExistsE(): void {
+    this.lote = null;
     this.fileCheck.checkFileExists(this.pageConfig, {
       onSuccess: () => this.insertData(),
+      activateTable: () => {
+        void this.activarTablaErrores().catch((error: unknown) => {
+          console.error('Error al activar la tabla de Bonos de Transporte:', error);
+        });
+      },
       resetBonosTransporte: () => {
         this.lote = null;
         this.pageConfig.File = '-1';
