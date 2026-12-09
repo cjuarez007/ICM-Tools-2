@@ -66,11 +66,54 @@ describe('ExceptionsConfiguration', () => {
       fixture.detectChanges();
       const result: HTMLElement = fixture.nativeElement.querySelector('.resultado-carga__contenido');
       expect(result.textContent).toContain('$ 100.25');
+      expect(result.querySelector('.filtros-reporte')?.textContent).toContain('Filtros:');
+      const filtros = Array.from(result.querySelectorAll('.filtros-reporte__etiqueta'));
+      expect(filtros.map(filtro => filtro.textContent?.trim())).toEqual(['Sociedad S1', 'División de Personal D1']);
+      expect(Array.from(result.querySelectorAll('.filtros-reporte__valor')).map(valor => valor.textContent))
+        .toEqual(['S1', 'D1']);
       expect(result.querySelector('.buttons-copy')).not.toBeNull();
       expect(result.querySelector('.buttons-excel')).not.toBeNull();
       expect(result.querySelector('.dt-search input')).not.toBeNull();
+      const headers = Array.from(result.querySelectorAll('thead th')).map(th => th.textContent?.trim());
+      expect(headers).toEqual(['CCNom', 'Función', 'Monto máximo', 'Permite negativo', 'Activo']);
+      expect(result.querySelector('tbody tr')?.children).toHaveLength(5);
     });
+    const { default: DataTable } = await import('datatables.net-buttons-dt');
+    const api = new DataTable.Api(fixture.nativeElement.querySelector('table'));
+    expect(api.column(0).visible()).toBe(false);
+    expect(api.column(1).visible()).toBe(false);
+    expect(api.column(2).visible()).toBe(true);
     fixture.destroy();
+  });
+
+  it('keeps the displayed filters tied to the successful query and removes them on a new empty result', () => {
+    const { fixture, http, panel } = prepararPantalla();
+    seleccionarFiltros(panel, http);
+    fixture.componentInstance.mostrarReporte();
+    http.expectOne(endpoint).flush({ d: true, r: tabla });
+    fixture.detectChanges();
+
+    panel.formulario.controls.division.setValue('D2');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.filtros-reporte').textContent).toContain('D1');
+    expect(fixture.nativeElement.querySelector('.filtros-reporte').textContent).not.toContain('D2');
+
+    fixture.componentInstance.mostrarReporte();
+    http.expectOne(endpoint).flush({ d: false });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.filtros-reporte')).toBeNull();
+  });
+
+  it('displays filter values as text rather than HTML', () => {
+    const { fixture, http, panel } = prepararPantalla();
+    seleccionarFiltros(panel, http);
+    panel.formulario.controls.division.setValue('D<&> <b>texto</b>');
+    fixture.componentInstance.mostrarReporte();
+    http.expectOne(endpoint).flush({ d: true, r: tabla });
+    fixture.detectChanges();
+    const filters: HTMLElement = fixture.nativeElement.querySelector('.filtros-reporte');
+    expect(filters.textContent).toContain('D<&> <b>texto</b>');
+    expect(filters.querySelector('b')).toBeNull();
   });
 
   it('rejects missing filters without sending a request', () => {

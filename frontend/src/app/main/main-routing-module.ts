@@ -8,6 +8,7 @@ import { EmpleadosLideres } from './pages/empleados-lideres/empleados-lideres';
 import { Enfoque } from './pages/enfoque/enfoque';
 import { ExceptionsUpload } from './pages/exceptions-upload/exceptions-upload';
 import { ExceptionsConfiguration } from './pages/exceptions-configuration/exceptions-configuration';
+import { ExceptionsReportHistory } from './pages/exceptions-report-history/exceptions-report-history';
 import { MultiTiendaFijoEntrada } from './pages/multi-tienda-fijo-entrada/multi-tienda-fijo-entrada';
 import { PagosManualesCarga } from './pages/pagos-manuales-carga/pagos-manuales-carga';
 import { TiendasUpload } from './pages/tiendas-upload/tiendas-upload';
@@ -55,12 +56,17 @@ const pages: Routes = [
   {
     path: 'ExceptionsUpload',
     component: ExceptionsUpload,
-    title: 'Carga de excepciones',
+    title: 'Carga de Excepciones',
   },
   {
     path: 'ExceptionsConfiguration',
     component: ExceptionsConfiguration,
-    title: 'Configuración de excepciones',
+    title: 'Configuración de Excepciones',
+  },
+  {
+    path: 'ExceptionsReportHistory',
+    component: ExceptionsReportHistory,
+    title: 'Reporte de Historial de cargas',
   },
   {
     path: 'MultiTiendaFijoEntrada',

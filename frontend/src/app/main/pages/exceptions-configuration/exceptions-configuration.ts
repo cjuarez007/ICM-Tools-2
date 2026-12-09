@@ -60,7 +60,17 @@ export class ExceptionsConfiguration implements OnInit {
         ? this.tables.activateSuccess(tabla)
         : this.tables.activateTable(tabla);
       void resultado
-        .then(resultado => { if (activa) api = resultado; else resultado.destroy(); })
+        .then(resultado => {
+          if (!activa) {
+            resultado.destroy();
+            return;
+          }
+          api = resultado;
+          if (estado === 'success') {
+            api.columns([0, 1]).visible(false);
+            api.columns.adjust().responsive.recalc();
+          }
+        })
         .catch((error: unknown) => {
           console.error('Error preparando la tabla de configuración de Excepciones:', error);
           if (activa) this.mostrarError('No se pudo preparar la tabla de configuración de Excepciones.');
@@ -142,7 +152,7 @@ export class ExceptionsConfiguration implements OnInit {
             this.mostrarError('No existe configuración de Excepciones para la Sociedad y División de Personal seleccionadas.');
             this.formStatus.setErrorDetail(`Sociedad ${sociedad}, División de Personal ${division}.`);
           } else if (respuesta.d === true && typeof respuesta.r === 'string' && respuesta.r.trim()) {
-            this.mensaje.set(respuesta.r);
+            this.mensaje.set(this.encabezadoFiltros(sociedad, division) + respuesta.r);
             this.formStatus.setFormStatus('success');
           } else {
             this.mostrarError('La respuesta de configuración de Excepciones no contiene una tabla válida.');
@@ -161,6 +171,15 @@ export class ExceptionsConfiguration implements OnInit {
           }
         },
       });
+  }
+
+  private encabezadoFiltros(sociedad: string, division: string): string {
+    const escapar = (valor: string) => valor.replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return `<div class="filtros-reporte"><strong>Filtros:</strong>`
+      + `<span class="filtros-reporte__etiqueta">Sociedad <span class="filtros-reporte__valor">${escapar(sociedad)}</span></span>`
+      + `<span class="filtros-reporte__etiqueta">División de Personal <span class="filtros-reporte__valor">${escapar(division)}</span></span>`
+      + `</div>`;
   }
 
   private mostrarError(message: string): void {

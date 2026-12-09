@@ -1,11 +1,40 @@
-:host ::ng-deep .resultado-carga__contenido table th:nth-child(-n + 2),
-:host ::ng-deep .resultado-carga__contenido table td:nth-child(-n + 2),
 :host ::ng-deep .resultado-carga__contenido table td > span {
   display: none;
 }
 
+:host ::ng-deep .filtros-reporte {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  color: #169fb7;
+  font-size: 18px;
+}
+
+:host ::ng-deep .filtros-reporte__etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 10px 12px;
+  border-radius: 4px;
+  background: #169fb7;
+  color: #fff;
+  font-size: 14px;
+}
+
+:host ::ng-deep .filtros-reporte__valor {
+  padding: 2px 4px;
+  border-radius: 3px;
+  background: #fff;
+  color: #212529;
+  font-size: 12px;
+  font-weight: 700;
+}
+
 :host ::ng-deep .resultado-carga__contenido .fa-flag::before {
   content: '\2691';
+  font-size: 150%;
   font-style: normal;
 }
 
