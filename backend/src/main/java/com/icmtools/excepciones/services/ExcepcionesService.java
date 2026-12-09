@@ -119,6 +119,28 @@ public class ExcepcionesService {
                 modelo, usuario, sociedad, divisionPersonal, sociedades, divisiones, ccNom, funciones, plazas, distritos);
     }
 
+    /** Historial de cargas del usuario (spicmtoolsexceptionsreporthistory), con los catalogos del modelo como JSON. */
+    public List<Map<String, Object>> historialCargas(String usuario, String modelo, String period,
+                                                     String society, String personnelDivision) {
+        String sociedades = icmTableService.getTableAsJson("CatSociety", List.of("IDSociety", "Description"), modelo);
+        String divisiones = icmTableService.getTableAsJson(
+                "CatPersonalDivision", List.of("IDPersonalDivision", "Description"), modelo);
+        String plazas = icmTableService.getTableAsJson("CatPlaza", List.of("IDPlaza", "Description"), modelo);
+        String distritos = icmTableService.getTableAsJson("CatDistrict", List.of("IDDistrict", "Description"), modelo);
+
+        return jdbcTemplate.queryForList(
+                "SELECT * FROM public.spicmtoolsexceptionsreporthistory("
+                        + "?, ?, ?, ?, ?, ?::json, ?::json, ?::json, ?::json)",
+                modelo, usuario, period, society, personnelDivision, plazas, distritos, sociedades, divisiones);
+    }
+
+    /** Detalle de un lote del historial (spicmtoolsexceptionsreporthistorydetailsf). */
+    public List<Map<String, Object>> detalleHistorial(String usuario, String modelo, long lote) {
+        return jdbcTemplate.queryForList(
+                "SELECT * FROM public.spicmtoolsexceptionsreporthistorydetailsf(?, ?, ?)",
+                modelo, usuario, lote);
+    }
+
     public String procesarExcelExcepciones(Object[][] excelArray) {
         List<RegistroExcepciones> registros = new ArrayList<>();
         for (int row = 1; row < excelArray.length; row++) {

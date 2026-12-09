@@ -9,30 +9,31 @@ interface ExcepcionesImportRequest extends FileCheckRequest {
   Period: string;
 }
 
+export interface ExcepcionesHistorialRequest {
+  Society: string;
+  PersonnelDivision: string;
+  Period: string;
+}
+
+export interface ExcepcionesDetalleHistorialRequest {
+  LotData: string;
+}
+
+/** `d` es la tabla HTML del historial, o `false` si no hay cargas. */
+export interface HistorialCargasResponse {
+  d: string | false;
+}
+
 @Injectable()
 export class ExcepcionesConfigurationService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = '/api/excepciones';
 
-  uploadFile(file: File): Observable<FileCheckResponse> {
-    const form = new FormData();
-    form.append('file', file);
-    return this.http.post<FileCheckResponse>(`${this.baseUrl}/uploadfile`, form);
+  historialCargas(request: ExcepcionesHistorialRequest): Observable<HistorialCargasResponse> {
+    return this.http.post<HistorialCargasResponse>(`${this.baseUrl}/selectexceptionshistory`, request);
   }
 
-  importar(request: ExcepcionesImportRequest): Observable<ImportResponse> {
-    return this.http.post<ImportResponse>(`${this.baseUrl}/insertar`, request);
-  }
-
-  validarInfoIcm(request: ExcepcionesImportRequest): Observable<ImportResponse> {
-    return this.http.post<ImportResponse>(`${this.baseUrl}/validateinfoicm`, request);
-  }
-
-  insertarExcepciones(request: ExcepcionesImportRequest): Observable<ImportResponse> {
-    return this.http.post<ImportResponse>(`${this.baseUrl}/insertexceptions`, request);
-  }
-
-  confirmarExcepciones(request: ExcepcionesImportRequest): Observable<ImportResponse> {
-    return this.http.post<ImportResponse>(`${this.baseUrl}/confirmexceptions`, request);
+  detalleHistorial(request: ExcepcionesDetalleHistorialRequest): Observable<HistorialCargasResponse> {
+    return this.http.post<HistorialCargasResponse>(`${this.baseUrl}/selectexceptionshistorydetails`, request);
   }
 }

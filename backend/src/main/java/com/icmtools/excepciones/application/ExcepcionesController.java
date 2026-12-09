@@ -29,6 +29,8 @@ import com.icmtools.backend.customservice.EnvioPGPClass;
 import com.icmtools.backend.customservice.FileClass;
 import com.icmtools.excepciones.dto.ConfiguracionExcepcion;
 import com.icmtools.excepciones.dto.ExcepcionesConfigRequest;
+import com.icmtools.excepciones.dto.ExcepcionesDetalleHistorialRequest;
+import com.icmtools.excepciones.dto.ExcepcionesHistorialRequest;
 import com.icmtools.excepciones.dto.ExcepcionesInsertDataRequest;
 import com.icmtools.excepciones.services.ExcepcionesService;
 import com.icmtools.files.application.services.FileService;
@@ -195,11 +197,54 @@ public class ExcepcionesController {
             List<ConfiguracionExcepcion> filas = excepcionesService.listarConfiguracion(
                     user.getEmail(), getModel(user), sociedad.trim(), division.trim());
             if (filas.isEmpty()) {
-                return ResponseEntity.ok(Map.of("d", false));
+                return ResponseEntity.ok(Map.of("d", true, "r", ""));
             }
             return ResponseEntity.ok(Map.of("d", true, "r", tablaConfiguracion(filas)));
         } catch (Exception ex) {
             registrarError(ex, "listExceptionsConfiguration");
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", String.valueOf(ex.getMessage())));
+        }
+    }
+
+    @PostMapping(value = "/selectexceptionshistory", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> selectExceptionsHistory(@RequestBody ExcepcionesHistorialRequest request,
+                                                     HttpServletRequest httpRequest) {
+        User user = usuarioSesion(httpRequest);
+        if (user == null) {
+            return ResponseEntity.badRequest().body("Session Expired or User Not Authenticated");
+        }
+        try {
+            List<Map<String, Object>> historial = excepcionesService.historialCargas(
+                    user.getEmail(), getModel(user), request.Period(), request.Society(), request.PersonnelDivision());
+            if (historial.isEmpty()) {
+                return ResponseEntity.ok(Map.of("d", false));
+            }
+            return ResponseEntity.ok(Map.of("d", tablaHistorial(historial)));
+        } catch (Exception ex) {
+            registrarError(ex, "SelectExceptionsHistory");
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", String.valueOf(ex.getMessage())));
+        }
+    }
+
+    @PostMapping(value = "/selectexceptionshistorydetails", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> selectExceptionsHistoryDetails(@RequestBody ExcepcionesDetalleHistorialRequest request,
+                                                            HttpServletRequest httpRequest) {
+        User user = usuarioSesion(httpRequest);
+        if (user == null) {
+            return ResponseEntity.badRequest().body("Session Expired or User Not Authenticated");
+        }
+        try {
+            long lote = Long.parseLong(request.LotData().trim());
+            List<Map<String, Object>> detalle = excepcionesService.detalleHistorial(
+                    user.getEmail(), getModel(user), lote);
+            if (detalle.isEmpty()) {
+                return ResponseEntity.ok(Map.of("d", false));
+            }
+            return ResponseEntity.ok(Map.of("d", tablaDetalleHistorial(detalle)));
+        } catch (Exception ex) {
+            registrarError(ex, "SelectExceptionsHistoryDetails");
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Map.of("error", String.valueOf(ex.getMessage())));
         }
@@ -284,6 +329,61 @@ public class ExcepcionesController {
         html.append("<td><span style='display: none;'>").append(valor)
                 .append("</span><i class='fas fa-flag text-").append(valor ? "success" : "danger")
                 .append("'></i></td>");
+    }
+
+    private static String tablaHistorial(List<Map<String, Object>> filas) {
+        StringBuilder html = new StringBuilder(
+                "<table id='Table' class='table table-sm table-hover'><thead><tr>"
+                        + "<th>Lote</th><th>Fecha</th><th>Usuario</th><th>Periodo</th>"
+                        + "<th class='text-center'>Estado</th><th class='text-center'>Opciones</th>"
+                        + "</tr></thead><tbody>");
+        for (Map<String, Object> fila : filas) {
+            String estado = Objects.toString(fila.get("status"), "");
+            String fechaEstado = formatoFecha(fila.get("fecha"));
+            html.append("<tr>")
+                    .append("<td>").append(HtmlUtils.htmlEscape(Objects.toString(fila.get("lot"), ""))).append("</td>")
+                    .append("<td>").append(HtmlUtils.htmlEscape(formatoFecha(fila.get("uploaddate")))).append("</td>")
+                    .append("<td>").append(HtmlUtils.htmlEscape(Objects.toString(fila.get("usuario"), ""))).append("</td>")
+                    .append("<td>").append(HtmlUtils.htmlEscape(Objects.toString(fila.get("period"), ""))).append("</td>")
+                    .append("<td class='text-center'>")
+                    .append("<span class='text primary' data-toggle='tooltip' data-placement='left' data-html='true' title='")
+                    .append(HtmlUtils.htmlEscape(estado)).append("<br><small>")
+                    .append(HtmlUtils.htmlEscape(fechaEstado)).append("</small>'>")
+                    .append(iconoEstado(estado))
+                    .append("</span></td>")
+                    .append("<td class='text-center'><span role='button' tabindex='0' class='btn btn-sm btn-outline-primary btn-ver-detalle' title='Ver detalle'><i class='fas fa-eye'></i></span></td>")
+                    .append("</tr>");
+        }
+        return html.append("</tbody></table>").toString();
+    }
+
+    private static String tablaDetalleHistorial(List<Map<String, Object>> filas) {
+        StringBuilder html = new StringBuilder(
+                "<table id='DetailsTable' class='table table-sm table-hover'><thead><tr>"
+                        + "<th>Empleado</th><th>Fecha</th><th>CCNom</th><th>Monto</th><th>Motivo</th>"
+                        + "</tr></thead><tbody>");
+        for (Map<String, Object> fila : filas) {
+            html.append("<tr>")
+                    .append("<td>").append(HtmlUtils.htmlEscape(Objects.toString(fila.get("payee"), ""))).append("</td>")
+                    .append("<td>").append(HtmlUtils.htmlEscape(formatoFecha(fila.get("fecha")))).append("</td>")
+                    .append("<td>").append(HtmlUtils.htmlEscape(Objects.toString(fila.get("idwagetype"), ""))).append("</td>")
+                    .append("<td>").append(HtmlUtils.htmlEscape(Objects.toString(fila.get("amount"), ""))).append("</td>")
+                    .append("<td>").append(HtmlUtils.htmlEscape(Objects.toString(fila.get("reason"), ""))).append("</td>")
+                    .append("</tr>");
+        }
+        return html.append("</tbody></table>").toString();
+    }
+
+    private static String iconoEstado(String estado) {
+        return switch (estado) {
+            case "IMPORTADO" -> "<i class='fas fa-upload fa-fw'></i>";
+            case "CARGADO" -> "<i class='fas fa-share-square'></i>";
+            case "PROCESADO" -> "<i class='fas fa-lock-open fa-fw'></i>";
+            case "ENVIANDO" -> "<i class='fas fa-paper-plane fa-fw'></i>";
+            case "ENVIADO A SAP", "CANCELADO" -> "<i class='fas fa-lock fa-fw'></i>";
+            case "REEMPLAZADO" -> "<i class='fas fa-exchange-alt fa-fw'></i>";
+            default -> "";
+        };
     }
 
     private static List<String> celdasRechazo(Map<String, Object> fila) {

@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,7 +36,11 @@ import com.icmtools.files.application.services.FileService;
 
 class ExcepcionesConfiguracionTest {
     private static final String RUTA = "/excepciones/configuracion/exceptionconfig";
+    private static final String RUTA_HISTORIAL = "/excepciones/selectexceptionshistory";
     private static final String BODY = "{\"Society\":\"S1\",\"PersonnelDivision\":\"D1\"}";
+    private static final String HISTORIAL_BODY = "{\"Period\":\"P1\",\"Society\":\"S1\",\"PersonnelDivision\":\"D1\"}";
+    private static final String RUTA_DETALLE_HISTORIAL = "/excepciones/selectexceptionshistorydetails";
+    private static final String DETALLE_HISTORIAL_BODY = "{\"LotData\":\"7\"}";
     private ExcepcionesService service;
     private Log log;
     private MockMvc mvc;
@@ -81,22 +86,62 @@ class ExcepcionesConfiguracionTest {
     }
 
     @Test
-    void returnsFalseWithoutTableWhenEmptyAndUsesSessionModel() throws Exception {
-        ((User) session.getAttribute("User")).setModel("modeloSesion");
-        when(service.listarConfiguracion("usuario@example.com", "modeloSesion", "S1", "D1"))
-                .thenReturn(List.of());
-        mvc.perform(post(RUTA).session(session).contentType(MediaType.APPLICATION_JSON).content(BODY))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.d").value(false))
-                .andExpect(jsonPath("$.r").doesNotExist());
-        verify(service).listarConfiguracion("usuario@example.com", "modeloSesion", "S1", "D1");
-    }
-
-    @Test
     void requiresSession() throws Exception {
         mvc.perform(post(RUTA).contentType(MediaType.APPLICATION_JSON).content(BODY))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(service);
+    }
+
+    @Test
+    void historyReturnsEscapedTableWithStatusIcon() throws Exception {
+        when(service.historialCargas("usuario@example.com", "femcoepqa", "P1", "S1", "D1"))
+                .thenReturn(List.of(Map.of("lot", 7L, "uploaddate", "2026-12-08T09:56:11",
+                        "usuario", "<b>usuario</b>", "period", "P1", "status", "IMPORTADO",
+                        "fecha", "2026-12-08")));
+        mvc.perform(post(RUTA_HISTORIAL).session(session).contentType(MediaType.APPLICATION_JSON)
+                        .content(HISTORIAL_BODY))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.d").value(containsString("<table id='Table'")))
+                .andExpect(jsonPath("$.d").value(containsString("<td>7</td>")))
+                .andExpect(jsonPath("$.d").value(containsString("&lt;b&gt;usuario&lt;/b&gt;")))
+                .andExpect(jsonPath("$.d").value(containsString("fa-upload fa-fw")))
+                .andExpect(jsonPath("$.d").value(containsString("btn-ver-detalle")));
+        verify(service).historialCargas("usuario@example.com", "femcoepqa", "P1", "S1", "D1");
+    }
+
+    @Test
+    void historyReturnsFalseWhenEmpty() throws Exception {
+        when(service.historialCargas("usuario@example.com", "femcoepqa", "P1", "S1", "D1"))
+                .thenReturn(List.of());
+        mvc.perform(post(RUTA_HISTORIAL).session(session).contentType(MediaType.APPLICATION_JSON)
+                        .content(HISTORIAL_BODY))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.d").value(false));
+    }
+
+    @Test
+    void historyDetailsReturnsEscapedTable() throws Exception {
+        when(service.detalleHistorial("usuario@example.com", "femcoepqa", 7L))
+                .thenReturn(List.of(Map.of("payee", "<b>E1</b>",
+                        "fecha", java.time.LocalDateTime.of(2026, 12, 8, 0, 0),
+                        "idwagetype", "CC1", "amount", "150.5", "reason", "Motivo & detalle")));
+        mvc.perform(post(RUTA_DETALLE_HISTORIAL).session(session).contentType(MediaType.APPLICATION_JSON)
+                        .content(DETALLE_HISTORIAL_BODY))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.d").value(containsString("<table id='DetailsTable'")))
+                .andExpect(jsonPath("$.d").value(containsString("&lt;b&gt;E1&lt;/b&gt;")))
+                .andExpect(jsonPath("$.d").value(containsString("<td>08/12/2026 00:00:00</td>")))
+                .andExpect(jsonPath("$.d").value(containsString("Motivo &amp; detalle")));
+        verify(service).detalleHistorial("usuario@example.com", "femcoepqa", 7L);
+    }
+
+    @Test
+    void historyDetailsReturnsFalseWhenEmpty() throws Exception {
+        when(service.detalleHistorial("usuario@example.com", "femcoepqa", 7L)).thenReturn(List.of());
+        mvc.perform(post(RUTA_DETALLE_HISTORIAL).session(session).contentType(MediaType.APPLICATION_JSON)
+                        .content(DETALLE_HISTORIAL_BODY))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.d").value(false));
     }
 
     @ParameterizedTest

@@ -19,7 +19,7 @@ import { PanelCarga, type PanelCargaOption } from '../../components/panel-carga/
   styleUrl: './exceptions-configuration.css',
   templateUrl: './exceptions-configuration.html',
 })
-export class ExceptionsConfiguration implements OnInit {
+export class ExceptionsConfiguration {
   private readonly shared = inject(SharedService);
   private readonly excepciones = inject(ExcepcionesConfigurationService);
   private readonly download = inject(FileDownloadService);
@@ -78,28 +78,6 @@ export class ExceptionsConfiguration implements OnInit {
     });
   }
 
-  ngOnInit(): void {
-    this.cargarPeriodos();
-  }
-
-  cargarPeriodos(): void {
-    type PeriodoCrudo = { periodId: string; periodName: string };
-    this.consultaPeriodos?.unsubscribe();
-    this.periodos.set([]);
-    this.errorPeriodos.set('');
-    this.consultaPeriodos = this.shared.loadPeriods("femcoepqa")
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (respuesta: PeriodResponse | PeriodoCrudo[] | null) => {
-          const lista = respuesta == null ? [] : Array.isArray(respuesta) ? respuesta : respuesta.l;
-          this.periodos.set(lista.map(p => 'periodId' in p
-            ? { value: p.periodId, label: p.periodName }
-            : { value: p.value, label: p.label }));
-        },
-        error: () => this.errorPeriodos.set('No se pudieron cargar los periodos.'),
-      });
-  }
-
   cambiarSociedad(sociedad: string | number | null, panel: PanelCarga): void {
     type DivisionCruda = { personalDivision: string | number; description: string };
 
@@ -148,10 +126,7 @@ export class ExceptionsConfiguration implements OnInit {
       )
       .subscribe({
         next: (respuesta) => {
-          if (respuesta.d === false) {
-            this.mostrarError('No existe configuración de Excepciones para la Sociedad y División de Personal seleccionadas.');
-            this.formStatus.setErrorDetail(`Sociedad ${sociedad}, División de Personal ${division}.`);
-          } else if (respuesta.d === true && typeof respuesta.r === 'string' && respuesta.r.trim()) {
+          if (respuesta.d === true && typeof respuesta.r === 'string') {
             this.mensaje.set(this.encabezadoFiltros(sociedad, division) + respuesta.r);
             this.formStatus.setFormStatus('success');
           } else {
@@ -186,15 +161,6 @@ export class ExceptionsConfiguration implements OnInit {
     this.formStatus.setFormStatus('error');
     this.formStatus.setErrorMessage(message);
     this.formStatus.setErrorDetail('');
-  }
-
-  async descargarResultado(): Promise<void> {
-    try {
-      await this.download.downloadAndDeleteFile(this.archivoResultado());
-      this.archivoResultado.set('');
-    } catch {
-      this.mostrarError('No se pudo descargar el archivo de registros inválidos.');
-    }
   }
 
 }

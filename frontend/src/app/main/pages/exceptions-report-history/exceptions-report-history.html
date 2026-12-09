@@ -6,6 +6,7 @@
   [cargaArchivo]="false"
   [soloConsulta]="true"
   etiquetaConsulta="Mostrar reporte"
+  mensajeConfirmacion="Historial de cargas de Excepciones"
   [mostrarTercerFiltro]="true"
   nombreCarga="Excepciones"
   [limiteMb]="100"
@@ -14,7 +15,7 @@
   [cargandoArchivo]="cargando()"
   [mostrarProgreso]="false"
   [divisiones]="divisiones()"
-  [estadoResultado]="formStatus.status()"
+  [estadoResultado]="estadoPanel()"
   [mensajeResultado]="mensaje()"
   [mensajeError]="formStatus.errorMessage()"
   (progresoDisponible)="formStatus.setProgressTarget($event)"
@@ -22,7 +23,6 @@
   (divisionChange)="division = $event"
   (tercerFiltroChange)="periodo = $event"
   (archivoSeleccionado)="limpiarResultado()"
-  (importar)="subirArchivo($event)"
   (consultar)="mostrarReporte()">
 </component-panel-carga>
 @if (errorDivisiones()) {
@@ -30,4 +30,68 @@
 }
 @if (errorPeriodos()) {
   <p role="alert">{{ errorPeriodos() }}</p>
+}
+<div class="estados-lotes col-12">
+  <h5 class="mt-2">Definición de estados de lotes</h5>
+  <ul>
+    <li>
+      <i class="fas fa-share-square"></i>
+      CARGADO: El lote ha pasado las validaciones y se encuentra en espera de ser aplicado en ICM.
+    </li>
+    <li>
+      <i class="fas fa-unlock"></i>
+      PROCESADO: Indica que el lote ya esta en ICM y se encuentra en espera de ser enviado a SAP.
+    </li>
+    <li>
+      <i class="fas fa-paper-plane"></i>
+      ENVIANDO: Indica que esta realizandose el envio a SAP.
+    </li>
+    <li>
+      <i class="fas fa-lock"></i>
+      ENVIADO A SAP: Este es el estado final, cuando las excepciones ya han sido aplicadas en SAP.
+    </li>
+    <li>
+      <i class="fas fa-exchange-alt"></i>
+      REEMPLAZADO: El lote fue reemplazado en su totalidad por otro lote durante el proceso.
+    </li>
+  </ul>
+</div>
+@if (formStatus.status() === 'processing') {
+  <p class="aviso-procesamiento" role="status">
+    <svg class="aviso-procesamiento__icono" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 2 1 21h22L12 2zm-1 6h2v6h-2V8zm0 8h2v2h-2v-2z"></path>
+    </svg>
+    <span><strong>¡Importante!</strong> Espere por favor, no actualice la página...</span>
+  </p>
+}
+@if (resultadoVisible()) {
+  <section class="resultado-carga" aria-label="Historial de cargas de Excepciones" role="status">
+    <header class="resultado-carga__header">
+      <h2>Historial de cargas de Excepciones</h2>
+      <span class="resultado-carga__badge"><span aria-hidden="true">✓</span> Listo</span>
+    </header>
+    <div class="resultado-carga__contenido" [innerHTML]="mensaje()" (click)="onClickResultado($event)"></div>
+  </section>
+}
+@if (modalVisible()) {
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="ModalTitle" (mousedown)="onPresionarFondoModal($event)" (click)="onClickFondoModal($event)">
+    <div class="modal-dialog" role="document">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="ModalTitle" [innerHTML]="modalTitulo()"></h5>
+          <button type="button" class="modal-cerrar" aria-label="Cerrar" (click)="cerrarDetalle()">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="detalle-lote__cabecera" [innerHTML]="modalCabecera()"></div>
+          <div class="detalle-lote__contenido" [innerHTML]="modalContenido()"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="modal-boton-cerrar" (click)="cerrarDetalle()">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop"></div>
 }
