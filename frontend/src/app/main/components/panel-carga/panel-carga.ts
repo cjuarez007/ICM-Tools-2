@@ -41,7 +41,7 @@ export class PanelCarga implements OnChanges, OnDestroy, OnInit {
   @Input() divisiones: PanelCargaOption[] = [];
   @Input() soloTodas = false;
   @Input() cargandoArchivo = false;
-  @Input() limiteMb = 10;
+  @Input() limiteMb = 100;
   @Input() plantilla: string | null = null;
   @Input() etiquetaSociedad = 'Sociedad';
   @Input() etiquetaDivision = 'División de Personal';
