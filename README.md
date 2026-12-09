@@ -435,9 +435,9 @@ validación con `POST /api/mttventradaenfoque/validate`, `POST /api/mttventradae
 `CatStore.IDStore` en el modelo de la sesión y pasa el catálogo y las filas
 a `public.z_mt_inc_variable_entrada_enfoque`. Sociedad y División de Personal
 muestran únicamente `(!)TODAS` (valor `-1`); la pantalla no consulta esos catálogos
-ni envía esos filtros a la función. En desarrollo local, si la subida recibe un
-401, la pantalla solicita la sesión temporal (backend `dev` o `qa`) y reintenta
-la subida una sola vez. No se reintenta la importación. Los rechazos se pueden descargar
+ni envía esos filtros a la función. Para probar Enfoque o MTTV Entrada Enfoque en local,
+entra primero a `/login` con el backend en `dev` o `qa`. Ninguna de las dos pantallas
+crea una sesión ni reintenta la petición al recibir un 401. Los rechazos se pueden descargar
 en Excel. Si hay filas aceptadas, la configuración PGP/SFTP `EntradaEnfoque`
 exporta desde `FEMCOEPSAP_ENFOQUE_TDA`. Las cargas completas y parciales usan
 la confirmación con asunto `MultiTienda Variable Entrada Enfoque` (plantilla 12, usuario de sesión y

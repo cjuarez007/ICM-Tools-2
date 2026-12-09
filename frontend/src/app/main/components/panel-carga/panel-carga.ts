@@ -40,7 +40,6 @@ export class PanelCarga implements OnChanges, OnDestroy, OnInit {
   @Input() sociedades?: PanelCargaOption[];
   @Input() divisiones: PanelCargaOption[] = [];
   @Input() soloTodas = false;
-  @Input() permitirLoginLocal = false;
   @Input() cargandoArchivo = false;
   @Input() limiteMb = 10;
   @Input() plantilla: string | null = null;
@@ -204,7 +203,7 @@ export class PanelCarga implements OnChanges, OnDestroy, OnInit {
     }
     this.sociedadesCargando = true;
     this.actualizarEstadoSociedad();
-    this.sociedadesSubscription = this.shared.loadSocieties(this.permitirLoginLocal).subscribe({
+    this.sociedadesSubscription = this.shared.loadSocieties().subscribe({
       next: (sociedades) => {
         this.sociedadesCargadas = sociedades.map(({ value, text }) => ({ value, label: text }));
         this.sociedadesCargando = false;

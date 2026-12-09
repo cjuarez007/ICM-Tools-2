@@ -26,6 +26,24 @@ describe.each(pantallas)('Validación e importación de %s', (ruta, pantalla, in
     });
   });
 
+  it('no crea una sesión ni reintenta la petición si el servidor responde 401', () => {
+    const fixture = TestBed.createComponent(pantalla);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    const noAutorizado = { status: 401, statusText: 'Unauthorized' };
+    if (pantalla === Enfoque) {
+      http.expectOne('/api/shared/societies').flush(null, noAutorizado);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('No se pudieron cargar las sociedades.');
+    } else {
+      fixture.componentInstance.subirArchivo(new File(['datos'], 'entrada.csv'));
+      http.expectOne(`/api/${ruta}/uploadfile`).flush(null, noAutorizado);
+      expect(fixture.componentInstance.formStatus.errorMessage()).toContain('Inicia sesión');
+    }
+    http.expectNone('/api/login');
+    http.verify();
+  });
+
   function importar(d: number, f: string, fallaDescarga = false) {
     const fixture = TestBed.createComponent(pantalla);
     const component = fixture.componentInstance;
