@@ -1,0 +1,89 @@
+<nav aria-label="Manual de Ayuda">
+  <a class="titulo" [href]="'/' + modulo + '/documentacion#modulo'">Manual de Ayuda</a>
+  @for (seccion of secciones; track seccion[0]) {
+    <a [href]="'/' + modulo + '/documentacion#' + seccion[0]"
+       [attr.aria-current]="(fragmento() || 'modulo') === seccion[0] ? 'location' : null"
+       [class.principal]="['modulo', 'plantilla', 'carga'].includes(seccion[0])">{{ seccion[1] }}</a>
+  }
+</nav>
+<article>
+  <h1 id="modulo">Módulo {{ nombre }}</h1>
+  <p>Módulo de ICM Tools creado en {{ entrada ? 'Diciembre 2026 para uso del Modelo' : 'Diciembre de 2026 para uso del modelo' }} de Varicent ICM Cloud FEMCOEP.</p>
+  <h3 id="objetivo">Objetivo</h3>
+  <p>Apoyar al usuario en la tarea de {{ entrada ? 'importar el archivo de Entrada Enfoque' : 'carga de Enfoque' }} de manera sencilla y rápida.</p>
+  <h3 id="acceso">Acceso y Uso</h3>
+  <p>El acceso a este módulo es exclusivo desde el portal ICMWeb y su uso es solo para FEMCOEP.</p>
+
+  <h2 id="plantilla">Plantilla</h2>
+  <p>La plantilla es un archivo de Excel con la estructura necesaria para poder realizar la {{ entrada ? 'importación' : 'carga' }} de {{ nombre }} desde la <a [routerLink]="['/', modulo]">página de carga</a>.</p>
+  <h3 id="descarga">Descarga</h3>
+  <p>Plantilla de referencia para iniciar el llenado (recomendable).
+    <a class="descargar" [href]="'/TemplateFiles/ICMToolsPlantilla_' + modulo + '.xlsx'" download><span aria-hidden="true">↓</span>Descargar archivo</a>
+  </p>
+  @if (avisoVisible()) {
+    <aside role="alert">
+      @if (entrada) {
+        <strong>Importante!</strong> La plantilla contiene los nombres de las columnas en la fila 1 y una fila con valores de Entrada Enfoque, si utiliza este archivo es importante modifique la fila 2, ya que este es solo un ejemplo de como deben ser ingresadas las Entradas.
+      } @else {
+        <strong>¡Importante!</strong> El archivo plantilla contiene valores de prueba, es importante que modifique sus valores por valores reales, ya que este es solo un ejemplo de cómo debe ser cargada la información.
+      }
+      <button type="button" aria-label="Cerrar aviso" (click)="avisoVisible.set(false)">×</button>
+    </aside>
+  }
+  <img [src]="'/assets/guias/Ejemplo_' + modulo + '.png'" [alt]="entrada ? 'TDA: TIE-12NEO52ZZQ, ENFOQ: D, BEGDA: 01/12/2026, ENDDA: 31/12/2026' : 'IDStore: TIE-10APO5001Q, Date: 2026-12-08, Value: Enfoque Cliente'">
+
+  <h3 id="archivo">Archivo</h3>
+  @if (entrada) {
+    <p>Es importante tome en cuenta estos puntos al generar el archivo:</p>
+    <ul>
+      <li>El archivo no deberá exceder el peso de 100 mb.</li>
+      <li>El nombre del archivo podrá ser modificado, para ICMTools es indistinto el nombre que usted decida utilizar.</li>
+      <li>El archivo debe ser extension .xlsx o .csv (separado por comas).</li>
+      <li>El archivo deberá contener los registros de Entrada Enfoque necesarios a partir de la fila 2.</li>
+    </ul>
+  } @else {
+    <p>Es importante tomar en cuenta estos puntos al generar el archivo:</p>
+    <ul>
+      <li>El archivo no deberá exceder el peso de 100 MB.</li>
+      <li>El nombre del archivo podrá ser modificado; para ICMTools es indistinto el nombre que usted decida utilizar.</li>
+      <li>El archivo debe ser de extensión .xlsx o .csv (separado por comas).</li>
+      <li>El archivo deberá contener los registros que se necesitarán para la carga a partir de la fila 2.</li>
+    </ul>
+  }
+  <h2 id="carga">Carga</h2>
+  <p>Para iniciar la carga de {{ nombre }} deberá tener listo el archivo y acceder a la <a [routerLink]="['/', modulo]">página de carga</a>.</p>
+  <img [src]="'/assets/guias/Pantalla_' + modulo + '.png'" [alt]="'Pantalla de carga de ' + nombre">
+  <p>Deberá seleccionar una opción en cada uno de los filtros y elegir el archivo que desea utilizar{{ entrada ? '' : ':' }}</p>
+  @if (avisoCargaVisible()) {
+    <aside role="alert"><strong>¡Importante!</strong> En el caso de la pantalla de carga {{ entrada ? 'de Entrada Enfoque' : 'Enfoque' }} no es necesario llenar las cajas de selección Sociedad y División de Personal.
+      <button type="button" aria-label="Cerrar aviso" (click)="avisoCargaVisible.set(false)">×</button>
+    </aside>
+  }
+  <ul>
+    <li><strong>Sociedad: </strong>Las opciones en este filtro mostrarán las sociedades a las que el usuario tiene acceso de acuerdo con la configuración dentro de ICM.</li>
+    <li><strong>División de Personal: </strong>Según la sociedad seleccionada, mostrará las divisiones de personal configuradas en las jerarquías en ICM.</li>
+    <li><strong>Archivo: </strong>Deberá hacer clic en el botón 'Elegir archivo' o arrastrar hasta la sección señalada el archivo de extensión .xlsx o .csv (separado por comas) a utilizar para la carga.</li>
+  </ul>
+  <p>Finalmente{{ entrada ? '' : ',' }} deberá dar clic en el botón "Iniciar Importación" para iniciar el proceso de carga.</p>
+  <h3 id="validaciones">{{ validaciones }}</h3>
+  @if (entrada) {
+    <p>Las primeras validaciones que ICMTools realizará, serán en el formato del archivo Excel o CSV:</p>
+    <ul>
+      <li>El archivo deberá de contener solo 4 columnas.</li>
+      <li>Sin tomar en cuenta la fila de los nombres de las columnas.</li>
+      <li>No se validarán mayúsculas o minúsculas, pero los nombres de las columnas deberán ser: TDA, ENFOQ, BEGDA, ENDDA.</li>
+      <li>Dentro del rango de celdas utilizado no deberán existir celdas vacías, en ninguna de las columnas.</li>
+      <li>No deberán existir registos duplicados, cada fila debe ser un registro único.</li>
+      <li>El formato Date debe ser DD/MM/YYYY, por ejemplo 08/12/2026.</li>
+    </ul>
+  } @else {
+    <p>Las primeras validaciones que ICMTools realizará serán en el formato del archivo:</p>
+    <ul>
+      <li>El archivo deberá contener solo 3 columnas.</li>
+      <li>No se validarán mayúsculas ni minúsculas, pero los nombres de las columnas deberán ser: IDStore, Date, Value.</li>
+      <li>Dentro del rango de celdas utilizado no deberán existir celdas vacías en ninguna de las columnas.</li>
+      <li>No deben existir registros duplicados; cada fila debe ser un registro único.</li>
+      <li>El formato de fechas debe ser DD/MM/YYYY, por ejemplo, 08/12/2026.</li>
+    </ul>
+  }
+</article>

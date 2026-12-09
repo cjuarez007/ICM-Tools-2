@@ -29,6 +29,7 @@ import com.icmtools.backend.customservice.FileClass;
 import com.icmtools.enfoque.dto.EnfoqueInsertDataRequest;
 import com.icmtools.enfoque.services.EnfoqueService;
 import com.icmtools.files.application.services.FileService;
+import com.icmtools.files.application.dto.CheckFileRequest;
 import com.icmtools.shared.services.SharedController;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -47,6 +48,7 @@ public class EnfoqueController {
     private static final int PLANTILLA_CONFIRMACION = 12;
 
     private final String correoAdicional;
+    private final String modelo;
     private final FileService fileService;
     private final FileClass fileClass;
     private final Path uploadFolder;
@@ -57,6 +59,7 @@ public class EnfoqueController {
     private final ObjectProvider<EnvioPGPClass> enviosPgp;
 
     public EnfoqueController(@Value("${icmtools.mail.to:}") String correoAdicional,
+                             @Value("${icm.femcoep}") String modelo,
                              EnfoqueService enfoqueService,
                              Log log,
                              EnvioCorreoService envioCorreoService,
@@ -64,6 +67,7 @@ public class EnfoqueController {
                              FileService fileService, SharedController mensajes, FileClass fileClass,
                              @Value("${app.uploaded-files-dir:./data/UploadedFiles}") String uploadRoot) {
         this.correoAdicional = correoAdicional;
+        this.modelo = modelo;
         this.enfoqueService = enfoqueService;
         this.log = log;
         this.envioCorreoService = envioCorreoService;
@@ -82,7 +86,7 @@ public class EnfoqueController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Session Expired or User Not Authenticated");
         }
         String nombre = file.getOriginalFilename();
-        if (file.isEmpty() || nombre == null) {
+        if (nombre == null || nombre.isBlank()) {
             return ResponseEntity.ok(Map.of("d", false, "m", "No se recibió ningún archivo."));
         }
         if (file.getSize() > 100L * 1024 * 1024) {
@@ -92,6 +96,9 @@ public class EnfoqueController {
         if (!lower.endsWith(".csv") && !lower.endsWith(".xlsx")) {
             return ResponseEntity.ok(Map.of("d", false, "m", "Tipo de archivo inválido (Solo .xlsx y .csv)."));
         }
+        if (file.isEmpty()) {
+            return ResponseEntity.ok(EnfoqueService.resultadoValidacion(EnfoqueService.ERROR_ARCHIVO_VACIO));
+        }
         fileClass.saveUploadedFile(file, uploadFolder.toString(), user.getEmail());
         return ResponseEntity.ok(Map.of("d", true));
     }
@@ -99,7 +106,26 @@ public class EnfoqueController {
     private User usuarioSesion(HttpServletRequest request) {
         HttpSession session = request.getSession(false);
         return session != null && session.getAttribute("User") instanceof User user
-                && user.getEmail() != null && !user.getEmail().isBlank() ? user : null;
+                && user.getEmail() != null && !user.getEmail().isBlank()
+                && user.getEmail().equals(fileClass.getSafeFileName(user.getEmail()))
+                && !user.getEmail().contains("/") && !user.getEmail().contains("\\") ? user : null;
+    }
+
+    @PostMapping("/validate")
+    public ResponseEntity<?> validar(@RequestBody CheckFileRequest solicitud, HttpServletRequest request) throws IOException {
+        User user = usuarioSesion(request);
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Session Expired or User Not Authenticated");
+        }
+        if (!NOMBRE_PANTALLA.equals(solicitud.fileType()) || !extensionAdmitida(solicitud.extension())) {
+            return ResponseEntity.badRequest().body("Módulo o extensión incorrectos.");
+        }
+        Object[][] filas = EnfoqueService.leerArchivo(fileService, solicitud.extension(), user.getEmail());
+        return ResponseEntity.ok(EnfoqueService.validarArchivo(fileService, filas));
+    }
+
+    private boolean extensionAdmitida(String extension) {
+        return ".csv".equals(extension) || ".xlsx".equals(extension);
     }
 
     @PostMapping(value = "/insertar", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -122,19 +148,19 @@ public class EnfoqueController {
                 society = "-1";
             }
 
-            if (!NOMBRE_PANTALLA.equals(safeFileType)) {
+            if (!NOMBRE_PANTALLA.equals(safeFileType) || !extensionAdmitida(safeExtension)) {
                 return ResponseEntity.badRequest().body("Tipo de archivo no válido para Enfoque.");
             }
-            Object[][] excelArray = fileService.getExcelArray(safeFileType, safeExtension, user.getEmail(), false);
+            Object[][] excelArray = EnfoqueService.leerArchivo(fileService, safeExtension, user.getEmail());
             int countCorrectos = 0;
             int countIncorrectos = 0;
             List<Map<String, Object>> registrosInvalidos = List.of();
 
             if (excelArray != null) {
                 String fileDataJson = enfoqueService.procesarExcelEnfoque(excelArray);
-                enfoqueService.importarCatalogosEnfoque(getModel(user));
+                enfoqueService.importarCatalogosEnfoque(modelo);
                 countCorrectos = enfoqueService.ejecutarValidaciones(
-                        user.getEmail(), getModel(user), LocalDateTime.now(),
+                        user.getEmail(), modelo, LocalDateTime.now(),
                         society, personnelDivision, fileDataJson);
                 registrosInvalidos = enfoqueService.registrosInvalidos();
                 countIncorrectos = registrosInvalidos.size();
@@ -150,12 +176,12 @@ public class EnfoqueController {
 
             if (cantidadTotal == 0) {
                 codigoRespuesta = 0;
-                mensaje = mensajes.getMessage(NOMBRE_PANTALLA, "SinImportacion");
+                mensaje = mensajes.getMessage(NOMBRE_PANTALLA, "ArchivoSinDatosValidos");
                 log.insertLog(NOMBRE_PANTALLA, "Insertar",
                         "No se encontraron registros por importar");
             } else if (countIncorrectos == cantidadTotal) {
                 codigoRespuesta = 0;
-                mensaje = mensajes.getMessage(NOMBRE_PANTALLA, "SinImportacion", cantidadTotal, countIncorrectos);
+                mensaje = mensajes.getMessage(NOMBRE_PANTALLA, "ArchivoSinDatosValidos");
                 log.insertLog(NOMBRE_PANTALLA, "Insertar",
                         "No se encontraron registros válidos por importar. Inválidos: " + cantidadTotal);
             } else if (countIncorrectos > 0) {
@@ -169,7 +195,7 @@ public class EnfoqueController {
                                 + ". Inválidos: " + countIncorrectos);
             } else {
                 codigoRespuesta = 1;
-                mensaje = mensajes.getMessage(NOMBRE_PANTALLA, "CargaCompleta", cantidadTotal);
+                mensaje = mensajes.getMessage(NOMBRE_PANTALLA, "CargaCompleta");
                 sendSuccessResponse(user);
                 sendSftp();
                 log.insertLog(NOMBRE_PANTALLA, "Insertar",
@@ -192,14 +218,6 @@ public class EnfoqueController {
                 .replaceAll("[\\p{Cntrl}]", "").replaceAll("[<>\"'`;\\\\]", "").trim();
     }
 
-    /** Modelo del usuario; si es DEBUG regresa el modelo por defecto configurado. */
-    private String getModel(User user) {
-        if ("DEBUG".equalsIgnoreCase(user.getModel())) {
-            return "femcoepdev";
-        }
-        return user.getModel();
-    }
-
     /**
      * Envia el correo de confirmacion (PlantillaCorreo 12) con el Excel de
      * Enfoque_InformacionCorreo adjunto. Si el envio falla, la carga continua
@@ -210,7 +228,7 @@ public class EnfoqueController {
             List<Map<String, Object>> informacion = enfoqueService.informacionCorreo();
             String archivoXlsx = generarReporte(informacion);
             envioCorreoService.Enviar(PLANTILLA_CONFIRMACION, destinatariosConfirmacion(user),
-                    null, archivoXlsx, null, "femcoepprd");
+                    null, archivoXlsx, null, modelo);
         } catch (Exception ex) {
             registrarFalloCorreo(ex);
         }

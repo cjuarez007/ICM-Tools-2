@@ -14,6 +14,14 @@
   (archivoSeleccionado)="limpiarResultado()"
   (importar)="subirArchivo($event)">
 </component-panel-carga>
+@if (formStatus.status() === null || formStatus.status() === 'newfile') {
+  <p class="aviso-seleccion" role="status">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12 2 1 21h22L12 2zm-1 6h2v6h-2V8zm0 8h2v2h-2v-2z"></path>
+    </svg>
+    Seleccione filtros y archivo para la carga.
+  </p>
+}
 @if (archivoResultado()) {
   <button type="button" [disabled]="cargando()" (click)="descargarResultado()">Descargar registros inválidos</button>
 }

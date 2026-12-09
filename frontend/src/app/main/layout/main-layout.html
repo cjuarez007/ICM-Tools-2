@@ -60,6 +60,9 @@
       [abierto]="menuAbierto()"
       [accionesVisibles]="ruta.firstChild?.snapshot?.routeConfig?.path !== 'home'"
       (menuClick)="lateral.toggle()"
+      [documentacionActiva]="ruta.firstChild?.snapshot?.data?.['documentacion'] === true"
+      (cargaClick)="abrirVista(false)"
+      (documentacionClick)="abrirVista(true)"
     ></component-menu>
     <main>
       <router-outlet></router-outlet>

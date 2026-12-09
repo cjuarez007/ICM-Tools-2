@@ -1,0 +1,14 @@
+.aviso-seleccion {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 1000px;
+  margin: 8px auto 0;
+  padding: 13px 18px;
+  border: 1px solid #ffe69c;
+  border-radius: 4px;
+  background: #fff3cd;
+  color: #664d03;
+  font: 14px Arial, Helvetica, sans-serif;
+}

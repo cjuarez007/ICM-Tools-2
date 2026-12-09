@@ -90,3 +90,18 @@ body {
 .resultado-carga__contenido .dt-container table.dataTable tbody td {
   vertical-align: top;
 }
+:is(app-enfoque, app-mttv-entrada-enfoque) .resultado-carga--parcial table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+:is(app-enfoque, app-mttv-entrada-enfoque) .resultado-carga--parcial :is(th, td) {
+  padding: .35rem;
+  border-top: 1px solid #dee2e6;
+  text-align: left;
+  vertical-align: top;
+}
+
+:is(app-enfoque, app-mttv-entrada-enfoque) .resultado-carga--parcial th {
+  border-bottom: 2px solid #dee2e6;
+}

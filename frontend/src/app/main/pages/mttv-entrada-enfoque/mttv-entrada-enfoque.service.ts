@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { SharedService } from '../../../shared/shared.service';
-import type { FileCheckRequest, FileCheckResponse, ImportResponse } from '../../../shared/shared.models';
+import type { FileCheckRequest, FileCheckResponse, ImportResponse, ValidateExcelResponse } from '../../../shared/shared.models';
 
 @Injectable()
 export class MttvEntradaEnfoqueService {
@@ -17,5 +17,9 @@ export class MttvEntradaEnfoqueService {
 
   importar({ FileType, Extension }: FileCheckRequest) {
     return this.http.post<ImportResponse>(`${this.baseUrl}/insertdata`, { FileType, Extension });
+  }
+
+  validar(request: FileCheckRequest) {
+    return this.http.post<ValidateExcelResponse>(`${this.baseUrl}/validate`, request);
   }
 }

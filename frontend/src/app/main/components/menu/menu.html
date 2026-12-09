@@ -22,7 +22,9 @@
     @if (accionesVisibles()) {
       <button
         mat-button
-        class="menu__accion menu__carga"
+        class="menu__accion"
+        [class.menu__activa]="!documentacionActiva()"
+        [attr.aria-current]="!documentacionActiva() ? 'page' : null"
         type="button"
         aria-label="Carga"
         (click)="cargaClick.emit()"
@@ -41,7 +43,9 @@
         mat-button
         class="menu__accion"
         type="button"
-        aria-label="Documentacion"
+        aria-label="Documentación"
+        [class.menu__activa]="documentacionActiva()"
+        [attr.aria-current]="documentacionActiva() ? 'page' : null"
         (click)="documentacionClick.emit()"
       >
         <span class="menu__contenido">

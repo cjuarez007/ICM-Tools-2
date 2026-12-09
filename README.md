@@ -368,12 +368,19 @@ Usa el perfil de lanzamiento correspondiente y proporciona `ICM_TOKEN` en el
 entorno. El backend no importa automáticamente el archivo `.env`.
 
 Con una sesión iniciada, Enfoque acepta CSV y XLSX de hasta 100 MB con las
+columnas descritas en su guía. En **Enfoque** y **MTTV Entrada Enfoque**, el botón
+**Documentación** abre el manual de ayuda de legacy correspondiente, con sus
+capturas, avisos y validaciones, y las fechas actualizadas a diciembre de 2026.
+**Carga** regresa al formulario correspondiente.
+
+La plantilla de Enfoque tiene las
 columnas `IDStore`, `Date` y `Value`. La pantalla sube el archivo a
-`POST /api/enfoque/uploadfile`, usa la validación compartida y luego envía JSON
+`POST /api/enfoque/uploadfile`, valida con `POST /api/enfoque/validate` y luego envía JSON
 a `POST /api/enfoque/insertar` con la sesión del usuario.
 Al elegir una sociedad, la pantalla consulta `GET /api/shared/personneldivisions?Society=...`.
 El correo y el modelo para esa consulta provienen de la sesión.
-Si falta un encabezado en Enfoque, la validación indica cuántos encontró y qué columna falta.
+Si falta un encabezado en Enfoque, la validación muestra «Nombres de columnas incorrectos»
+y los títulos esperados en orden: `IDStore`, `Date`, `Value`.
 Dentro de un mismo CSV o XLSX, Enfoque conserva la primera fila y omite las copias sin aviso
 si coinciden los tres valores leídos (`IDStore`, `Date` y `Value`). Si cambia `Value`, se procesan ambas filas.
 En los CSV y XLSX de Enfoque, la columna `Date` acepta `dd/MM/yyyy`, `dd-MM-yyyy` o `yyyy-MM-dd`.
@@ -384,14 +391,25 @@ El controlador está en `com.icmtools.enfoque.application.service`.
 La recarga de catálogos está desactivada por defecto. Para habilitarla,
 configura `icmtools.enfoque.actualizar-catalogos=true`: Enfoque consulta la
 misma API de ICM que Tiendas y guarda ambos catálogos en PostgreSQL mediante
-`PostgresConnectionFactory`. Ya no se usa `icmtools.icm.url`. El panel muestra los resultados
-con los mismos mensajes que Tiendas. En Enfoque y MTTV Entrada Enfoque,
+`PostgresConnectionFactory`. Ya no se usa `icmtools.icm.url`.
+Las validaciones conservan el detalle necesario para corregir el archivo. En ambas pantallas,
+la carga exitosa conserva la tabla **Estatus / Mensaje**, con búsqueda, copia y exportación,
+sin la fila de cantidades. Como en Tiendas Ganadoras, el contador al pie indica cuántas filas
+muestra la tabla de éxito, carga parcial o error. La advertencia de carga parcial
+muestra también **Estatus / Mensaje**. En **Enfoque** la primera fila es **Cantidad de registros**,
+con los registros enviados, insertados e inválidos; en **MTTV Entrada Enfoque** no incluye esa fila. Cuando no hay datos válidos
+para importar, **Detalle de problemas** muestra una tabla **Problema / Detalles** sin conteos.
+Si hay registros inválidos,
 una carga parcial descarga automáticamente el Excel de registros inválidos.
 Si falla la descarga, el botón permite reintentar sin repetir la importación.
 Si se necesita un destinatario adicional para la confirmación, configura
 `icmtools.mail.to` en el entorno de despliegue.
 La confirmación se envía por la API de correo de ICM con la plantilla 12 y un
 Excel adjunto. Si falla el correo, se registra el incidente y continúa el envío SFTP.
+En Enfoque y MTTV Entrada Enfoque, la carga y el correo de confirmación usan
+`icm.femcoep` del perfil activo del backend. El envío PGP/SFTP respeta el modelo
+de la sesión, como en Tiendas Ganadoras. Solo si no hay modelo o es `DEBUG`,
+el envío usa `femcoepdev`, independientemente del perfil activo.
 
 ### Carga de MTTV Entrada Enfoque
 
@@ -400,11 +418,20 @@ plantilla (`TDA`, `ENFOQ`, `BEGDA`, `ENDDA`) y guarda la carga por usuario en
 `MTTVEntradaEnfoque`. En CSV y XLSX, si se repiten los cuatro valores de una fila,
 solo se procesa la primera aparición, sin marcar las copias como errores. Una misma
 tienda puede aparecer varias veces si cambia el enfoque o alguna fecha.
-Se admiten los CSV UTF-8 de Excel con o sin la marca inicial de codificación (BOM).
-Si una fila con datos tiene campos vacíos, la pantalla muestra la fila y los nombres
-de los campos faltantes y no inicia la importación. Las filas totalmente vacías se ignoran.
+Al validar e importar CSV UTF-8 de Excel, solo Enfoque y MTTV Entrada Enfoque
+retiran la marca inicial de codificación (BOM) si está presente.
+Enfoque define sus reglas de archivo en su servicio y MTTV Entrada Enfoque en su controlador.
+Cada pantalla usa la misma lectura al validar y al importar, sin cambiar el lector de otros módulos.
+Si una fila con datos tiene campos vacíos, ambas pantallas indican la fila y muestran
+«La fila debe tener todas sus celdas con información o estar completamente vacía».
+La importación no se inicia. Las filas totalmente vacías se ignoran.
+En ambas pantallas se muestra «Seleccione filtros y archivo para la carga.» antes de iniciar la importación.
+El botón «Iniciar Importación» permanece deshabilitado hasta que se selecciona un archivo válido.
+Como en Tiendas, seleccionar un archivo de 0 bytes muestra «El archivo no puede estar vacío.»
+y bloquea la subida. Si el archivo solo contiene encabezados, la validación del servidor
+muestra «Archivo vacío / El archivo está vacío.» en la tabla de problemas.
 Tras `POST /api/mttventradaenfoque/uploadfile` y la
-validación compartida, `POST /api/mttventradaenfoque/insertdata` consulta
+validación con `POST /api/mttventradaenfoque/validate`, `POST /api/mttventradaenfoque/insertdata` consulta
 `CatStore.IDStore` en el modelo de la sesión y pasa el catálogo y las filas
 a `public.z_mt_inc_variable_entrada_enfoque`. Sociedad y División de Personal
 muestran únicamente `(!)TODAS` (valor `-1`); la pantalla no consulta esos catálogos

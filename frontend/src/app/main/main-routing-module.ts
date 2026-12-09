@@ -6,6 +6,7 @@ import { BonosTransporte } from './pages/bonos-transporte/bonos-transporte';
 import { CierreVirtual } from './pages/cierre-virtual/cierre-virtual';
 import { EmpleadosLideres } from './pages/empleados-lideres/empleados-lideres';
 import { Enfoque } from './pages/enfoque/enfoque';
+import { GuiaEnfoque } from './pages/enfoque/guia-enfoque';
 import { ExceptionsUpload } from './pages/exceptions-upload/exceptions-upload';
 import { MultiTiendaFijoEntrada } from './pages/multi-tienda-fijo-entrada/multi-tienda-fijo-entrada';
 import { PagosManualesCarga } from './pages/pagos-manuales-carga/pagos-manuales-carga';
@@ -50,6 +51,7 @@ const pages: Routes = [
     path: 'Enfoque',
     component: Enfoque,
     title: 'Enfoque',
+    data: { guia: 'Enfoque' },
   },
   {
     path: 'ExceptionsUpload',
@@ -79,8 +81,8 @@ const pages: Routes = [
   {
     path: 'MTTVEntradaEnfoque',
     component: MttvEntradaEnfoque,
-    title: 'MTTV Entrada Enfoque',
-    data: { grupoMenu: 'MultiTienda Variable', etiquetaMenu: '1.1 Entrada Enfoque' },
+    title: 'Entrada Enfoque',
+    data: { grupoMenu: 'MultiTienda Variable', etiquetaMenu: '1.1 Entrada Enfoque', guia: 'MTTVEntradaEnfoque' },
   },
   {
     path: 'MTTVEntradaVentas',
@@ -178,7 +180,15 @@ const routes: Routes = [
   {
     path: '',
     component: MainLayout,
-    children: pages,
+    children: [
+      ...pages.filter(page => page.data?.['guia']).map(page => ({
+        path: `${page.path}/documentacion`,
+        component: GuiaEnfoque,
+        title: `Documentación: ${page.title}`,
+        data: { guia: page.path, documentacion: true },
+      })),
+      ...pages,
+    ],
   },
 ];
 

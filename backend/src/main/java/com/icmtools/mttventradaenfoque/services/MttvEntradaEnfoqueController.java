@@ -23,6 +23,7 @@ import com.icmtools.backend.customservice.EnvioPGPClass;
 import com.icmtools.backend.customservice.FileClass;
 import com.icmtools.files.application.dto.CheckFileRequest;
 import com.icmtools.files.application.services.FileService;
+import com.icmtools.enfoque.services.EnfoqueService;
 import com.icmtools.integrations.application.services.IcmTableService;
 import com.icmtools.mttventradaenfoque.dto.RegistroMttvEntradaEnfoque;
 import com.icmtools.shared.services.SharedController;
@@ -47,6 +48,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/mttventradaenfoque")
 public class MttvEntradaEnfoqueController {
     private static final String MODULO = "MTTVEntradaEnfoque";
+
     private static final String PANTALLA = "MultiTienda Variable Entrada Enfoque";
     private static final int PLANTILLA_CONFIRMACION = 12;
     private static final List<String> COLUMNAS = List.of("TDA", "ENFOQ", "BEGDA", "ENDDA");
@@ -64,12 +66,14 @@ public class MttvEntradaEnfoqueController {
     private final EnvioCorreoService correo;
     private final Log log;
     private final String correoAdicional;
+    private final String modelo;
     private final ObjectProvider<EnvioPGPClass> envios;
 
     public MttvEntradaEnfoqueController(FileClass archivos, FileService files,
             IcmTableService icm, JdbcTemplate jdbc, ObjectMapper mapper,
             SharedController mensajes, ObjectProvider<EnvioPGPClass> envios, EnvioCorreoService correo, Log log,
             @Value("${icmtools.mail.to:}") String correoAdicional,
+            @Value("${icm.femcoep}") String modelo,
             @Value("${app.uploaded-files-dir:./data/UploadedFiles}") String raiz) {
         this.archivos = archivos;
         this.files = files;
@@ -80,12 +84,15 @@ public class MttvEntradaEnfoqueController {
         this.correo = correo;
         this.log = log;
         this.correoAdicional = correoAdicional;
+        this.modelo = modelo;
         this.envios = envios;
         this.carpeta = Path.of(raiz).resolve(MODULO);
     }
 
     private void verificarSesion(User usuario) {
         if (usuario == null || usuario.getEmail() == null || usuario.getEmail().isBlank()
+                || !usuario.getEmail().equals(archivos.getSafeFileName(usuario.getEmail()))
+                || usuario.getEmail().contains("/") || usuario.getEmail().contains("\\")
                 || usuario.getModel() == null || usuario.getModel().isBlank()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Se requiere una sesión con correo y modelo.");
         }
@@ -95,7 +102,7 @@ public class MttvEntradaEnfoqueController {
     public Map<String, Object> uploadFile(@RequestParam("file") MultipartFile file,
             @SessionAttribute(value = "User", required = false) User usuario) throws IOException {
         verificarSesion(usuario);
-        if (file.isEmpty() || file.getOriginalFilename() == null) {
+        if (file.getOriginalFilename() == null || file.getOriginalFilename().isBlank()) {
             return Map.of("d", false, "m", "No se recibió ningún archivo.");
         }
         if (file.getSize() > 100L * 1024 * 1024) {
@@ -105,28 +112,44 @@ public class MttvEntradaEnfoqueController {
         if (!nombre.endsWith(".csv") && !nombre.endsWith(".xlsx")) {
             return Map.of("d", false, "m", "Tipo de archivo inválido (Solo .xlsx y .csv).");
         }
+        if (file.isEmpty()) {
+            return EnfoqueService.resultadoValidacion(EnfoqueService.ERROR_ARCHIVO_VACIO);
+        }
         archivos.saveUploadedFile(file, carpeta.toString(), usuario.getEmail());
         return Map.of("d", true);
     }
 
-    @PostMapping(value = "/insertdata", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public Map<String, Object> insertar(@RequestBody CheckFileRequest solicitud,
-            @SessionAttribute(value = "User", required = false) User usuario) throws IOException, SQLException {
+    private Object[][] leerArchivo(CheckFileRequest solicitud, User usuario) throws IOException {
         verificarSesion(usuario);
         if (!MODULO.equals(solicitud.fileType()) || !(".xlsx".equals(solicitud.extension())
                 || ".csv".equals(solicitud.extension()))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Módulo o extensión incorrectos.");
         }
         Object[][] filas = files.getExcelArray(MODULO, solicitud.extension(), usuario.getEmail(), false);
+        return EnfoqueService.normalizarCabeceraCsv(filas, solicitud.extension());
+    }
+
+    @PostMapping("/validate")
+    public Map<String, Object> validar(@RequestBody CheckFileRequest solicitud,
+            @SessionAttribute(value = "User", required = false) User usuario) throws IOException {
+        Object[][] filas = leerArchivo(solicitud, usuario);
+        String error = EnfoqueService.errorPlantilla(files, filas, COLUMNAS, false);
+        return EnfoqueService.resultadoValidacion(error.isEmpty() ? EnfoqueService.camposFaltantes(filas, COLUMNAS) : error);
+    }
+
+    @PostMapping(value = "/insertdata", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public Map<String, Object> insertar(@RequestBody CheckFileRequest solicitud,
+            @SessionAttribute(value = "User", required = false) User usuario) throws IOException, SQLException {
+        Object[][] filas = leerArchivo(solicitud, usuario);
         ResultadoLectura lectura = leerRegistros(filas);
         List<RegistroMttvEntradaEnfoque> registros = lectura.validos();
         int total = registros.size() + lectura.invalidos().size();
         if (total == 0) {
-            return Map.of("d", 3, "r", mensajes.getMessage(PANTALLA, "SinImportacion"));
+            return Map.of("d", 3, "r", mensajes.getMessage(PANTALLA, "ArchivoSinDatosValidos"));
         }
         var invalidos = new ArrayList<>(lectura.invalidos());
         if (!registros.isEmpty()) {
-            invalidos.addAll(registrar(registros, usuario.getModel()));
+            invalidos.addAll(registrar(registros));
         }
         String reporte = invalidos.isEmpty() ? "" : files.buildXlsx(invalidos, "MultiTiendaVariable_EntradaEnfoque");
         int codigo = invalidos.isEmpty() ? 1 : invalidos.size() < total ? 2 : 3;
@@ -136,8 +159,9 @@ public class MttvEntradaEnfoqueController {
             envio.setPantalla(EnvioPGPClass.enuPantalla.EntradaEnfoque);
             envio.enviar();
         }
-        String tipo = codigo == 1 ? "CargaCompleta" : codigo == 2 ? "CargaParcial" : "SinImportacion";
-        return Map.of("d", codigo, "f", reporte, "r", mensajes.getMessage(PANTALLA, tipo, total, invalidos.size()));
+        String tipo = codigo == 1 ? "CargaCompleta" : codigo == 2 ? "CargaParcial" : "ArchivoSinDatosValidos";
+        String mensaje = mensajes.getMessage(PANTALLA, tipo);
+        return Map.of("d", codigo, "f", reporte, "r", mensaje);
     }
 
     private record ResultadoLectura(
@@ -202,10 +226,9 @@ public class MttvEntradaEnfoqueController {
         throw new IllegalArgumentException("Fecha inválida en " + columna + ", fila " + fila + ".");
     }
 
-    private List<Map<String, Object>> registrar(List<RegistroMttvEntradaEnfoque> registros, String modelo)
+    private List<Map<String, Object>> registrar(List<RegistroMttvEntradaEnfoque> registros)
             throws JsonProcessingException {
-        String catalogo = icm.getTableAsJson("CatStore", List.of("IDStore"),
-                "DEBUG".equalsIgnoreCase(modelo) ? "femcoepdev" : modelo);
+        String catalogo = icm.getTableAsJson("CatStore", List.of("IDStore"), modelo);
         return jdbc.queryForList("SELECT * FROM public.z_mt_inc_variable_entrada_enfoque(?::json, ?::json)",
                 mapper.writeValueAsString(registros), catalogo);
     }
@@ -214,7 +237,7 @@ public class MttvEntradaEnfoqueController {
         try {
             String destinos = correoAdicional.isBlank() ? email : email + ";" + correoAdicional;
             correo.Enviar(PLANTILLA_CONFIRMACION, destinos, null, generarReporteEnviados(registros), null,
-                    "femcoepprd", PANTALLA);
+                    modelo, PANTALLA);
         } catch (IOException | RuntimeException ex) {
             LOGGER.warn("No se pudo enviar el correo de confirmación de {}", PANTALLA, ex);
             try {
