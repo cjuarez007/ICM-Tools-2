@@ -2,7 +2,7 @@ package com.icmtools.files.application.services;
 
 import com.icmtools.backend.appcode.User;
 import com.icmtools.backend.customservice.FileClass;
-import com.icmtools.enfoque.FechaEnfoque;
+import com.icmtools.enfoque.application.service.EnfoqueController.FechaEnfoque;
 import com.icmtools.files.application.dto.CheckFileRequest;
 import com.icmtools.files.application.dto.DeleteFileRequest;
 import com.icmtools.files.application.dto.ValidateFileRequest;

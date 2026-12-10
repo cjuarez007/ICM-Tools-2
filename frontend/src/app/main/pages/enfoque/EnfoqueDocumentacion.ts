@@ -4,11 +4,11 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-guia-enfoque',
-  templateUrl: './guia-enfoque.html',
+  templateUrl: './EnfoqueDocumentacion.html',
   imports: [RouterLink],
-  styleUrl: './guia-enfoque.css',
+  styleUrl: './EnfoqueDocumentacion.css',
 })
-export class GuiaEnfoque {
+export class EnfoqueDocumentacion {
   private readonly ruta = inject(ActivatedRoute);
   readonly fragmento = toSignal(this.ruta.fragment);
   readonly modulo: string = this.ruta.snapshot.data['guia'];

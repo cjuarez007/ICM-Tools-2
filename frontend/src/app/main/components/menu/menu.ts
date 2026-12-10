@@ -7,9 +7,9 @@ import { Component, input, output } from '@angular/core';
   templateUrl: './menu.html',
 })
 export class Menu {
-  readonly titulo = input('Empleados Lideres');
+  readonly titulo = input('ICM Tools');
   readonly abierto = input(false);
-  readonly accionesVisibles = input(true);
+  readonly accionesVisibles = input(false);
   readonly documentacionActiva = input(false);
   readonly menuClick = output<void>();
   readonly cargaClick = output<void>();

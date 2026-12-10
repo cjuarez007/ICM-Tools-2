@@ -9,6 +9,15 @@ Sus entradas `titulo`, `entorno` y `correo` permiten personalizar los datos.
 Los eventos `entornoClick` y `usuarioClick` permiten conectar las acciones de
 los botones; no incluyen menus ni autenticacion.
 
+## Menú de carga y documentación
+
+Para agregar una pantalla con guía, registra en `pages` de
+[main-routing-module.ts](./src/app/main/main-routing-module.ts) una entrada como
+`...paginaConDocumentacion('Enfoque', Enfoque, 'Enfoque', EnfoqueDocumentacion)`.
+Esto registra la pantalla y su ruta `/Enfoque/documentacion`. Varias pantallas
+pueden compartir el mismo componente de guía. Las rutas sin guía se registran
+normalmente y no muestran los botones Carga y Documentación.
+
 ## Development server
 
 To start a local development server, run:

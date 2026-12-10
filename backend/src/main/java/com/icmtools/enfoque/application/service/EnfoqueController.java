@@ -2,7 +2,12 @@ package com.icmtools.enfoque.application.service;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
+import java.time.format.ResolverStyle;
+import java.time.temporal.ChronoField;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -41,6 +46,33 @@ import jakarta.servlet.http.HttpSession;
 @RestController
 @RequestMapping("/enfoque")
 public class EnfoqueController {
+
+    public static final class FechaEnfoque {
+        public static final String FORMATOS_ADMITIDOS = "dd/MM/yyyy, dd-MM-yyyy o yyyy-MM-dd";
+        private static final DateTimeFormatter FORMATO = new DateTimeFormatterBuilder()
+                .appendPattern("dd/MM/").appendValue(ChronoField.YEAR, 4)
+                .toFormatter(Locale.ROOT).withResolverStyle(ResolverStyle.STRICT);
+        private static final DateTimeFormatter DIA_MES_ANIO = DateTimeFormatter.ofPattern("dd-MM-uuuu", Locale.ROOT)
+                .withResolverStyle(ResolverStyle.STRICT);
+
+        private FechaEnfoque() {}
+
+        public static LocalDate parse(String valor) {
+            if (valor.length() == 10) {
+                if (valor.charAt(4) == '-') {
+                    return LocalDate.parse(valor, DateTimeFormatter.ISO_LOCAL_DATE);
+                }
+                if (valor.charAt(2) == '-') {
+                    return LocalDate.parse(valor, DIA_MES_ANIO);
+                }
+            }
+            return LocalDate.parse(valor, FORMATO);
+        }
+
+        public static String format(LocalDate fecha) {
+            return fecha.format(FORMATO);
+        }
+    }
 
     private static final String NOMBRE_PANTALLA = "Enfoque";
     private static final Logger LOGGER = LoggerFactory.getLogger(EnfoqueController.class);

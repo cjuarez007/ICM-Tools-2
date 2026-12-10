@@ -23,7 +23,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import com.icmtools.enfoque.dto.RegistroEnfoque;
-import com.icmtools.enfoque.FechaEnfoque;
+import com.icmtools.enfoque.application.service.EnfoqueController.FechaEnfoque;
 import com.icmtools.integrations.application.services.IcmTableService;
 
 /**

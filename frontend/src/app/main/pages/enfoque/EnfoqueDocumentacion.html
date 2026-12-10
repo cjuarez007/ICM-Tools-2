@@ -30,7 +30,7 @@
       <button type="button" aria-label="Cerrar aviso" (click)="avisoVisible.set(false)">×</button>
     </aside>
   }
-  <img [src]="'/assets/guias/Ejemplo_' + modulo + '.png'" [alt]="entrada ? 'TDA: TIE-12NEO52ZZQ, ENFOQ: D, BEGDA: 01/12/2026, ENDDA: 31/12/2026' : 'IDStore: TIE-10APO5001Q, Date: 2026-12-08, Value: Enfoque Cliente'">
+  <img [src]="'/assets/images/Modulos/' + modulo + '/Ejemplo_' + modulo + '.png'" [alt]="entrada ? 'TDA: TIE-12NEO52ZZQ, ENFOQ: D, BEGDA: 01/12/2026, ENDDA: 31/12/2026' : 'IDStore: TIE-10APO5001Q, Date: 2026-12-08, Value: Enfoque Cliente'">
 
   <h3 id="archivo">Archivo</h3>
   @if (entrada) {
@@ -52,7 +52,7 @@
   }
   <h2 id="carga">Carga</h2>
   <p>Para iniciar la carga de {{ nombre }} deberá tener listo el archivo y acceder a la <a [routerLink]="['/', modulo]">página de carga</a>.</p>
-  <img [src]="'/assets/guias/Pantalla_' + modulo + '.png'" [alt]="'Pantalla de carga de ' + nombre">
+  <img [src]="'/assets/images/Modulos/' + modulo + '/Pantalla_' + modulo + '.png'" [alt]="'Pantalla de carga de ' + nombre">
   <p>Deberá seleccionar una opción en cada uno de los filtros y elegir el archivo que desea utilizar{{ entrada ? '' : ':' }}</p>
   @if (avisoCargaVisible()) {
     <aside role="alert"><strong>¡Importante!</strong> En el caso de la pantalla de carga {{ entrada ? 'de Entrada Enfoque' : 'Enfoque' }} no es necesario llenar las cajas de selección Sociedad y División de Personal.
