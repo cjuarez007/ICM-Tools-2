@@ -24,8 +24,6 @@ import com.icmtools.backend.customservice.EnvioPGPClass;
 import com.icmtools.backend.customservice.FileClass;
 import com.icmtools.shared.services.SharedController;
 import com.icmtools.files.application.services.FileService;
-import com.icmtools.files.application.services.FileService.FileTemplate;
-import org.springframework.context.annotation.Bean;
 import com.icmtools.integrations.application.services.IcmTableService;
 import com.icmtools.tiendasganadoras.dto.TiendasGanadorasInsertDataRequest;
 import com.icmtools.tiendasganadoras.dto.Registro;
@@ -50,11 +48,6 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/tiendasganadoras")
 public class TiendasGanadorasController {
-
-    @Bean
-    static FileTemplate plantillaTiendasGanadoras() {
-        return new FileTemplate("TiendasGanadoras", FileTemplate.Access.SESSION);
-    }
 
     private final Log log;
     private final SharedController sharedController;

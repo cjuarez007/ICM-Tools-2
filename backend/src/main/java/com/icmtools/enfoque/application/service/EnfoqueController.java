@@ -34,9 +34,6 @@ import com.icmtools.backend.customservice.FileClass;
 import com.icmtools.enfoque.dto.EnfoqueInsertDataRequest;
 import com.icmtools.enfoque.services.EnfoqueService;
 import com.icmtools.files.application.services.FileService;
-import com.icmtools.files.application.services.FileService.FileTemplate;
-import org.springframework.context.annotation.Bean;
-import java.time.format.DateTimeParseException;
 import com.icmtools.files.application.dto.CheckFileRequest;
 import com.icmtools.shared.services.SharedController;
 
@@ -78,31 +75,6 @@ public class EnfoqueController {
     }
 
     private static final String NOMBRE_PANTALLA = "Enfoque";
-
-    @Bean
-    public static FileTemplate plantillaEnfoque() {
-        return new FileTemplate(NOMBRE_PANTALLA, FileTemplate.Access.MANAGED) {
-            @Override
-            public DateTimeFormatter excelDateFormat(int column, short excelFormat) {
-                // Excel localiza la fecha corta integrada (14) al abrir el libro.
-                return column == 1 && excelFormat == 14 ? FechaEnfoque.FORMATO : null;
-            }
-
-            @Override
-            public String dateError(String column, String value) {
-                if (!"Date".equalsIgnoreCase(column)) {
-                    return super.dateError(column, value);
-                }
-                try {
-                    FechaEnfoque.parse(value);
-                    return null;
-                } catch (DateTimeParseException ex) {
-                    return "debe ser una fecha válida en formato " + FechaEnfoque.FORMATOS_ADMITIDOS;
-                }
-            }
-        };
-    }
-
     private static final Logger LOGGER = LoggerFactory.getLogger(EnfoqueController.class);
     /** Plantilla del correo de confirmacion de carga (misma del legado). */
     private static final int PLANTILLA_CONFIRMACION = 12;

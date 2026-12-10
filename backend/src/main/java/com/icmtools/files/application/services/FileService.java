@@ -41,67 +41,22 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.TreeMap;
 
 @Service
 public class FileService {
 
-    public static class FileTemplate {
-        public enum Access { SHARED, SESSION, MANAGED }
-
-        private final String module;
-        private final Access access;
-
-        public FileTemplate(String module, Access access) {
-            this.module = module;
-            this.access = access;
-        }
-
-        public boolean ignoreTrailingEmptyColumns() {
-            return false;
-        }
-
-        public boolean validateCells() {
-            return true;
-        }
-
-        /** Null preserves the cell's displayed Excel format. */
-        public DateTimeFormatter excelDateFormat(int column, short excelFormat) {
-            return null;
-        }
-
-        public String dateError(String column, String value) {
-            for (String pattern : new String[]{"dd/MM/yyyy", "dd-MM-yyyy", "yyyy-MM-dd", "yyyy/MM/dd"}) {
-                try {
-                    LocalDate.parse(value, DateTimeFormatter.ofPattern(pattern, Locale.ROOT));
-                    return null;
-                } catch (DateTimeParseException ignored) {
-                    // Try the next supported format.
-                }
-            }
-            return "no es una fecha válida";
-        }
-    }
+    private static final DateTimeFormatter EXCEL_DATE = DateTimeFormatter.ofPattern("dd/MM/uuuu", Locale.ROOT);
+    private static final List<DateTimeFormatter> DATE_FORMATS = List.of("dd/MM/uuuu", "dd-MM-uuuu", "uuuu-MM-dd", "uuuu/MM/dd")
+            .stream().map(pattern -> DateTimeFormatter.ofPattern(pattern, Locale.ROOT)
+                    .withResolverStyle(java.time.format.ResolverStyle.STRICT)).toList();
 
     private final FileClass fileClass;
     private final Path uploadRoot;
-    private static final FileTemplate DEFAULT_TEMPLATE = new FileTemplate("", FileTemplate.Access.SHARED);
-    private final Map<String, FileTemplate> templates = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 
     public FileService(FileClass fileClass,
-            @Value("${app.uploaded-files-dir:./data/UploadedFiles}") String uploadedFilesDirectory,
-            List<FileTemplate> templates) {
+            @Value("${app.uploaded-files-dir:./data/UploadedFiles}") String uploadedFilesDirectory) {
         this.fileClass = fileClass;
         this.uploadRoot = Path.of(uploadedFilesDirectory).toAbsolutePath().normalize();
-        for (FileTemplate template : templates) {
-            if (this.templates.putIfAbsent(template.module, template) != null) {
-                throw new IllegalStateException("Plantilla duplicada: " + template.module);
-            }
-        }
-    }
-
-    private FileTemplate template(String module) {
-        return module == null ? DEFAULT_TEMPLATE : templates.getOrDefault(module, DEFAULT_TEMPLATE);
     }
 
     public Map<String, Object> checkExists(CheckFileRequest request) throws IOException {
@@ -199,12 +154,8 @@ public class FileService {
             }
         }
 
-        FileTemplate template = template(request.fileType());
-        if (!template.validateCells()) {
-            return Map.of("d", true);
-        }
         StringBuilder errors = new StringBuilder();
-        errors.append(validateTypes(excelArray, request, template));
+        errors.append(validateTypes(excelArray, request));
 
         if (!errors.isEmpty()) {
             return validationError(errors.toString());
@@ -401,7 +352,7 @@ public class FileService {
 
         Object[][] result = safeExtension.equals(".csv")
                 ? readCsv(file)
-                : readXlsx(file, template(safeModule));
+                : readXlsx(file);
         return allowDuplicateEntries ? result : deleteDuplicates(result);
     }
 
@@ -432,7 +383,19 @@ public class FileService {
         return Normalizer.normalize(result.toString(), Normalizer.Form.NFC);
     }
 
-    private String validateTypes(Object[][] data, ValidateFileRequest request, FileTemplate template) {
+    private static boolean validDate(String value) {
+        for (DateTimeFormatter format : DATE_FORMATS) {
+            try {
+                LocalDate.parse(value, format);
+                return true;
+            } catch (DateTimeParseException ignored) {
+                // Probar el siguiente formato admitido.
+            }
+        }
+        return false;
+    }
+
+    private String validateTypes(Object[][] data, ValidateFileRequest request) {
         StringBuilder errors = new StringBuilder();
         for (int row = 1; row < data.length; row++) {
             for (int column = 0; column < request.columns().length; column++) {
@@ -455,9 +418,8 @@ public class FileService {
                         }
                     }
                     case "Date", "Datetime" -> {
-                        String error = template.dateError(columnName, value);
-                        if (error != null) {
-                            errors.append(columnRowError(row + 1, columnName, error));
+                        if (!validDate(value)) {
+                            errors.append(columnRowError(row + 1, columnName, "no es una fecha válida"));
                         }
                     }
                     case "Integer" -> {
@@ -575,7 +537,7 @@ public class FileService {
         return result;
     }
 
-    private Object[][] readXlsx(Path file, FileTemplate template) throws IOException {
+    private Object[][] readXlsx(Path file) throws IOException {
         List<String[]> rows = new ArrayList<>();
         try (Workbook workbook = WorkbookFactory.create(file.toFile())) {
             Sheet sheet = workbook.getNumberOfSheets() == 0 ? null : workbook.getSheetAt(0);
@@ -586,14 +548,10 @@ public class FileService {
             DataFormatter formatter = new DataFormatter();
             int columns = 0;
             for (Row row : sheet) {
-                if (template.ignoreTrailingEmptyColumns()) {
-                    for (var cell : row) {
-                        if (!formatter.formatCellValue(cell).isBlank()) {
-                            columns = Math.max(columns, cell.getColumnIndex() + 1);
-                        }
+                for (var cell : row) {
+                    if (cell.getCellType() != CellType.BLANK) {
+                        columns = Math.max(columns, cell.getColumnIndex() + 1);
                     }
-                } else if (row != null) {
-                    columns = Math.max(columns, row.getLastCellNum());
                 }
             }
 
@@ -606,10 +564,8 @@ public class FileService {
                 for (int column = 0; column < values.length; column++) {
                     var cell = row.getCell(column);
                     String formatted;
-                    var dateFormat = cell != null && cell.getCellType() == CellType.NUMERIC
-                            ? template.excelDateFormat(column, cell.getCellStyle().getDataFormat()) : null;
-                    if (dateFormat != null && DateUtil.isCellDateFormatted(cell)) {
-                        formatted = cell.getLocalDateTimeCellValue().toLocalDate().format(dateFormat);
+                    if (cell != null && cell.getCellType() == CellType.NUMERIC && DateUtil.isCellDateFormatted(cell)) {
+                        formatted = cell.getLocalDateTimeCellValue().format(EXCEL_DATE);
                     } else {
                         formatted = formatter.formatCellValue(cell);
                     }
@@ -651,38 +607,16 @@ public class FileService {
     }
 
     private Path findFile(Path directory, String extension, String userEmail) throws IOException {
-        String module = directory.getFileName().toString();
-        if (userEmail == null && template(module).access != FileTemplate.Access.SHARED) {
+        if (userEmail == null) {
             userEmail = sessionEmail();
-            if (blank(userEmail) || !userEmail.equals(fileClass.getSafeFileName(userEmail))
-                    || userEmail.contains("/") || userEmail.contains("\\")) {
-                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Se requiere un usuario de sesion con correo valido");
-            }
         }
-        if (!Files.isDirectory(directory)) {
-            return null;
+        if (blank(userEmail) || !userEmail.equals(fileClass.getSafeFileName(userEmail))
+                || userEmail.contains("/") || userEmail.contains("\\")) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Se requiere un usuario de sesion con correo valido");
         }
-
-        String email = userEmail != null && !userEmail.isBlank() ? userEmail : sessionEmail();
-        if (!blank(email)) {
-            try {
-                String safeEmail = fileClass.getSafeFileName(email);
-                Path emailFile = directory.resolve(safeEmail + extension).normalize();
-                if (Files.isRegularFile(emailFile, LinkOption.NOFOLLOW_LINKS)) {
-                    return emailFile;
-                }
-            } catch (IllegalArgumentException ignored) {
-            }
-            if (userEmail != null) {
-                return null;
-            }
-        }
-
-        try (var files = Files.list(directory)) {
-            return files.filter(Files::isRegularFile)
-                    .filter(path -> path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(extension))
-                    .findFirst().orElse(null);
-        }
+        Path file = directory.resolve(userEmail + extension);
+        return Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)
+                && Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) ? file : null;
     }
 
     private String sessionEmail() {
