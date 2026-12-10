@@ -553,6 +553,9 @@ XLSX y devuelve `Object[][]`, o `null` si no encuentra el archivo o los
 parametros de ruta no son validos. Las filas duplicadas se conservan cuando
 `allowDuplicateEntries` es `true`. Con un correo explicito solo busca el
 archivo de ese usuario; no usa el archivo de otro usuario como alternativa.
+Las reglas de cada plantilla se declaran como un bean `FileTemplate` en el
+controlador del módulo. La validación en `/files/validate` y la lectura para
+la carga usan la misma plantilla.
 Para generar un reporte, `buildXlsx(rows, module)` recibe filas con nombres de
 columnas comunes y devuelve la ruta de un XLSX con nombre único en la carpeta
 `Reportes` del módulo. Los valores se escriben como texto y los nulos como celdas vacías.

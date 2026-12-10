@@ -23,6 +23,8 @@ import com.icmtools.backend.customservice.EnvioPGPClass;
 import com.icmtools.backend.customservice.FileClass;
 import com.icmtools.files.application.dto.CheckFileRequest;
 import com.icmtools.files.application.services.FileService;
+import com.icmtools.files.application.services.FileTemplate;
+import org.springframework.context.annotation.Bean;
 import com.icmtools.enfoque.services.EnfoqueService;
 import com.icmtools.integrations.application.services.IcmTableService;
 import com.icmtools.mttventradaenfoque.dto.RegistroMttvEntradaEnfoque;
@@ -48,6 +50,26 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/mttventradaenfoque")
 public class MttvEntradaEnfoqueController {
     private static final String MODULO = "MTTVEntradaEnfoque";
+
+    @Bean
+    public static FileTemplate plantillaMttvEntradaEnfoque() {
+        return new FileTemplate(MODULO, FileTemplate.Access.MANAGED) {
+            @Override
+            public boolean ignoreTrailingEmptyColumns() {
+                return true;
+            }
+
+            @Override
+            public boolean validateCells() {
+                return false; // El modulo valida sus campos despues del encabezado.
+            }
+
+            @Override
+            public DateTimeFormatter excelDateFormat(int column, short excelFormat) {
+                return DateTimeFormatter.ISO_LOCAL_DATE;
+            }
+        };
+    }
 
     private static final String PANTALLA = "MultiTienda Variable Entrada Enfoque";
     private static final int PLANTILLA_CONFIRMACION = 12;

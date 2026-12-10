@@ -2,7 +2,6 @@ package com.icmtools.files.application.services;
 
 import com.icmtools.backend.appcode.User;
 import com.icmtools.backend.customservice.FileClass;
-import com.icmtools.enfoque.application.service.EnfoqueController.FechaEnfoque;
 import com.icmtools.files.application.dto.CheckFileRequest;
 import com.icmtools.files.application.dto.DeleteFileRequest;
 import com.icmtools.files.application.dto.ValidateFileRequest;
@@ -34,25 +33,35 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.text.Normalizer;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TreeMap;
 
 @Service
 public class FileService {
 
     private final FileClass fileClass;
     private final Path uploadRoot;
+    private static final FileTemplate DEFAULT_TEMPLATE = new FileTemplate("", FileTemplate.Access.SHARED);
+    private final Map<String, FileTemplate> templates = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 
     public FileService(FileClass fileClass,
-            @Value("${app.uploaded-files-dir:./data/UploadedFiles}") String uploadedFilesDirectory) {
+            @Value("${app.uploaded-files-dir:./data/UploadedFiles}") String uploadedFilesDirectory,
+            List<FileTemplate> templates) {
         this.fileClass = fileClass;
         this.uploadRoot = Path.of(uploadedFilesDirectory).toAbsolutePath().normalize();
+        for (FileTemplate template : templates) {
+            if (this.templates.putIfAbsent(template.module, template) != null) {
+                throw new IllegalStateException("Plantilla duplicada: " + template.module);
+            }
+        }
+    }
+
+    private FileTemplate template(String module) {
+        return module == null ? DEFAULT_TEMPLATE : templates.getOrDefault(module, DEFAULT_TEMPLATE);
     }
 
     public Map<String, Object> checkExists(CheckFileRequest request) throws IOException {
@@ -150,8 +159,12 @@ public class FileService {
             }
         }
 
+        FileTemplate template = template(request.fileType());
+        if (!template.validateCells()) {
+            return Map.of("d", true);
+        }
         StringBuilder errors = new StringBuilder();
-        errors.append(validateTypes(excelArray, request));
+        errors.append(validateTypes(excelArray, request, template));
 
         if (!errors.isEmpty()) {
             return validationError(errors.toString());
@@ -348,7 +361,7 @@ public class FileService {
 
         Object[][] result = safeExtension.equals(".csv")
                 ? readCsv(file)
-                : readXlsx(file, safeModule);
+                : readXlsx(file, template(safeModule));
         return allowDuplicateEntries ? result : deleteDuplicates(result);
     }
 
@@ -379,10 +392,7 @@ public class FileService {
         return Normalizer.normalize(result.toString(), Normalizer.Form.NFC);
     }
 
-    private String validateTypes(Object[][] data, ValidateFileRequest request) {
-        if ("MTTVEntradaEnfoque".equalsIgnoreCase(request.fileType())) {
-            return "";
-        }
+    private String validateTypes(Object[][] data, ValidateFileRequest request, FileTemplate template) {
         StringBuilder errors = new StringBuilder();
         for (int row = 1; row < data.length; row++) {
             for (int column = 0; column < request.columns().length; column++) {
@@ -405,16 +415,9 @@ public class FileService {
                         }
                     }
                     case "Date", "Datetime" -> {
-                        if ("Enfoque".equalsIgnoreCase(request.fileType()) && "Date".equalsIgnoreCase(columnName)) {
-                            try {
-                                FechaEnfoque.parse(value);
-                            } catch (DateTimeParseException ex) {
-                                errors.append(columnRowError(row + 1, columnName,
-                                        "debe ser una fecha válida en formato " + FechaEnfoque.FORMATOS_ADMITIDOS));
-                            }
-                        } else if (!isValidDate(value)) {
-                            errors.append(columnRowError(row + 1, columnName,
-                                    "no es una fecha válida"));
+                        String error = template.dateError(columnName, value);
+                        if (error != null) {
+                            errors.append(columnRowError(row + 1, columnName, error));
                         }
                     }
                     case "Integer" -> {
@@ -449,9 +452,6 @@ public class FileService {
     }
 
     private String validateRequiredCells(Object[][] data, ValidateFileRequest request) {
-        if ("MTTVEntradaEnfoque".equalsIgnoreCase(request.fileType())) {
-            return "";
-        }
         StringBuilder errors = new StringBuilder();
         boolean allowSomeNulls = request.nulleableColumns() != null;
 
@@ -535,9 +535,7 @@ public class FileService {
         return result;
     }
 
-    private Object[][] readXlsx(Path file, String module) throws IOException {
-        boolean entradaEnfoque = "MTTVEntradaEnfoque".equalsIgnoreCase(module);
-        boolean enfoque = "Enfoque".equalsIgnoreCase(module);
+    private Object[][] readXlsx(Path file, FileTemplate template) throws IOException {
         List<String[]> rows = new ArrayList<>();
         try (Workbook workbook = WorkbookFactory.create(file.toFile())) {
             Sheet sheet = workbook.getNumberOfSheets() == 0 ? null : workbook.getSheetAt(0);
@@ -548,8 +546,7 @@ public class FileService {
             DataFormatter formatter = new DataFormatter();
             int columns = 0;
             for (Row row : sheet) {
-                if (entradaEnfoque) {
-                    // La plantilla MTTV incluye celdas con estilo pero sin datos despues de ENDDA.
+                if (template.ignoreTrailingEmptyColumns()) {
                     for (var cell : row) {
                         if (!formatter.formatCellValue(cell).isBlank()) {
                             columns = Math.max(columns, cell.getColumnIndex() + 1);
@@ -569,13 +566,10 @@ public class FileService {
                 for (int column = 0; column < values.length; column++) {
                     var cell = row.getCell(column);
                     String formatted;
-                    // Excel localiza la fecha corta integrada (14) al abrir el libro.
-                    boolean fechaCorta = enfoque && column == 1 && cell != null
-                            && cell.getCellStyle().getDataFormat() == 14;
-                    if ((entradaEnfoque || fechaCorta) && cell != null && cell.getCellType() == CellType.NUMERIC
-                            && DateUtil.isCellDateFormatted(cell)) {
-                        LocalDate fecha = cell.getLocalDateTimeCellValue().toLocalDate();
-                        formatted = fechaCorta ? FechaEnfoque.format(fecha) : fecha.toString();
+                    var dateFormat = cell != null && cell.getCellType() == CellType.NUMERIC
+                            ? template.excelDateFormat(column, cell.getCellStyle().getDataFormat()) : null;
+                    if (dateFormat != null && DateUtil.isCellDateFormatted(cell)) {
+                        formatted = cell.getLocalDateTimeCellValue().toLocalDate().format(dateFormat);
                     } else {
                         formatted = formatter.formatCellValue(cell);
                     }
@@ -618,8 +612,7 @@ public class FileService {
 
     private Path findFile(Path directory, String extension, String userEmail) throws IOException {
         String module = directory.getFileName().toString();
-        if (userEmail == null && ("Enfoque".equalsIgnoreCase(module) || "TiendasGanadoras".equalsIgnoreCase(module)
-                || "MTTVEntradaEnfoque".equalsIgnoreCase(module))) {
+        if (userEmail == null && template(module).access != FileTemplate.Access.SHARED) {
             userEmail = sessionEmail();
             if (blank(userEmail) || !userEmail.equals(fileClass.getSafeFileName(userEmail))
                     || userEmail.contains("/") || userEmail.contains("\\")) {
@@ -720,17 +713,6 @@ public class FileService {
         } catch (Exception ignored) {
             return false;
         }
-    }
-
-    private boolean isValidDate(String value) {
-        for (String pattern : new String[]{"dd/MM/yyyy", "dd-MM-yyyy", "yyyy-MM-dd", "yyyy/MM/dd"}) {
-            try {
-                LocalDate.parse(value, DateTimeFormatter.ofPattern(pattern, Locale.ROOT));
-                return true;
-            } catch (DateTimeParseException ignored) {
-            }
-        }
-        return false;
     }
 
     private Map<String, Object> validationError(String errors) {
