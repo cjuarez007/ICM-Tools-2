@@ -491,8 +491,51 @@ misma API de ICM que Tiendas y guarda ambos catálogos en PostgreSQL mediante
 con los mismos mensajes que Tiendas y permite descargar los registros inválidos.
 Si se necesita un destinatario adicional para la confirmación, configura
 `icmtools.mail.to` en el entorno de despliegue.
-La plantilla compartida prepara la confirmación, pero no envía correos.
-Enfoque registra esa condición y continúa la carga.
+Enfoque solicita el envío de la plantilla `12`, con un reporte XLSX adjunto,
+cuando la carga es completa o parcial. Si no hay registros válidos, no envía
+la confirmación. Un error de correo se registra y no interrumpe la carga.
+
+### Notificaciones de carga por correo
+
+El componente compartido
+[`NotificacionCarga`](backend/src/main/java/com/icmtools/shared/notificacioncarga/infrastructure/NotificacionCarga.java)
+permite solicitar una notificación desde las pantallas que lo integren. No es
+un endpoint: se inyecta como dependencia y se invoca después de determinar el
+resultado de la carga.
+
+```java
+import com.icmtools.shared.notificacioncarga.infrastructure.NotificacionCarga.TipoCarga;
+
+notificacionCarga.enviar(TipoCarga.COMPLETA, "Nombre del incentivo");
+notificacionCarga.enviar(TipoCarga.PARCIAL, "Nombre del incentivo");
+```
+
+La aplicación que lo llama debe elegir **una** de las opciones según el
+resultado de su proceso:
+
+| Tipo | Plantilla | Uso |
+| --- | --- | --- |
+| `COMPLETA` | `25` | Carga completa. |
+| `PARCIAL` | `26` | Carga parcial, cuando la pantalla admita ese resultado. |
+
+El componente obtiene el destinatario del atributo `User` de la sesión HTTP y
+reemplaza `@NombreIncentivo` en el asunto y cuerpo de la plantilla. Envía con
+el modelo `femcoepprd` y sin adjunto. Bonos de Transporte utiliza este
+componente solo cuando la validación termina sin conflictos: no tiene cargas
+parciales y no envía esta notificación si hay errores. Enfoque conserva por
+ahora su flujo de confirmación con la plantilla `12`, descrito arriba.
+
+[`EnvioCorreoService`](backend/src/main/java/com/icmtools/shared/plantillacorreo/application/services/EnvioCorreoService.java)
+consulta las plantillas mediante `public."PlantillaCorreoTest"(id)`, concatena
+los destinatarios y CC recibidos por parámetro con los de la plantilla y
+solicita el envío en formato HTML a ICM. El modelo por defecto es
+`femcoepprd`; sus sobrecargas también permiten proporcionar un modelo
+explícito, que no puede ser nulo ni vacío.
+
+Si falla la notificación de carga, se intenta registrar el error en el log de
+aplicación de PostgreSQL, con evento `EnvioCorreo` y tipo `Error`, sin
+interrumpir la carga. Si falla ese registro, se informa en el log del backend.
+Una solicitud aceptada por ICM no garantiza por sí sola la entrega al buzón.
 
 ### Conexión a PostgreSQL
 
