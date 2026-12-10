@@ -237,7 +237,7 @@ public class MttvEntradaEnfoqueController {
         try {
             String destinos = correoAdicional.isBlank() ? email : email + ";" + correoAdicional;
             correo.Enviar(PLANTILLA_CONFIRMACION, destinos, null, generarReporteEnviados(registros), null,
-                    modelo, PANTALLA);
+                    modelo);
         } catch (IOException | RuntimeException ex) {
             LOGGER.warn("No se pudo enviar el correo de confirmación de {}", PANTALLA, ex);
             try {

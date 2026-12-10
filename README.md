@@ -440,7 +440,7 @@ entra primero a `/login` con el backend en `dev` o `qa`. Ninguna de las dos pant
 crea una sesión ni reintenta la petición al recibir un 401. Los rechazos se pueden descargar
 en Excel. Si hay filas aceptadas, la configuración PGP/SFTP `EntradaEnfoque`
 exporta desde `FEMCOEPSAP_ENFOQUE_TDA`. Las cargas completas y parciales usan
-la confirmación con asunto `MultiTienda Variable Entrada Enfoque` (plantilla 12, usuario de sesión y
+la confirmación con el asunto de la plantilla 12 (usuario de sesión y
 destinatario adicional `icmtools.mail.to`). El Excel adjunto detalla las filas
 enviadas en esa carga de MTTV, no solo las aceptadas. El reporte de rechazados
 es independiente del adjunto. No se envía correo si ninguna fila fue aceptada.
