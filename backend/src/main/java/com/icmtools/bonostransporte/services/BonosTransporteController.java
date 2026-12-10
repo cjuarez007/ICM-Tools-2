@@ -39,6 +39,8 @@ import com.icmtools.bonostransporte.infrastructure.BonosTransporteBulkColumnMapp
 import com.icmtools.files.application.services.FileService;
 import com.icmtools.integrations.application.dto.IcmQueryResponseDto;
 import com.icmtools.integrations.application.mappers.IcmQueryMapper;
+import com.icmtools.shared.notificacioncarga.infrastructure.NotificacionCarga;
+import com.icmtools.shared.notificacioncarga.infrastructure.NotificacionCarga.TipoCarga;
 import com.icmtools.shared.personaldivisions.application.dto.PersonalDivisionDto;
 import com.icmtools.shared.queriesicm.infrastructure.QueriesICM;
 import com.icmtools.shared.sanitización.SanitizacionClass;
@@ -91,10 +93,12 @@ public class BonosTransporteController {
     private final QueriesICM queriesICM;
     private final FileClass fileClass;
     private final Path uploadFolder;
+    private final NotificacionCarga notificacionCarga;
 
     public BonosTransporteController(DataSource dataSource, @Lazy Log log, @Lazy PostgreService postgreService,
             SanitizacionClass sanitizacion, FileService fileService, QueriesICM queriesICM,
-            FileClass fileClass, @Value("${app.uploaded-files-dir:./data/UploadedFiles}") String uploadRoot) {
+            FileClass fileClass, @Value("${app.uploaded-files-dir:./data/UploadedFiles}") String uploadRoot,
+            NotificacionCarga notificacionCarga) {
         this.dataSource = dataSource;
         this.log = log;
         this.postgreService = postgreService;
@@ -103,6 +107,7 @@ public class BonosTransporteController {
         this.queriesICM = queriesICM;
         this.fileClass = fileClass;
         this.uploadFolder = Path.of(uploadRoot).resolve("BonosTransporte");
+        this.notificacionCarga = notificacionCarga;
     }
 
     @PostMapping(value = "/uploadfile", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -142,12 +147,13 @@ public class BonosTransporteController {
     }
 
     @GetMapping("/access")
-    public ResponseEntity<Map<String, String>> access(HttpServletRequest request) {
+    public ResponseEntity<Map<String, String>> access(HttpServletRequest request) throws SQLException {
         User user = catalogSessionUser(request);
         if (user == null) {
             LOGGER.warn("No se pudo acceder a Bonos de Transporte: no hay usuario de sesion valido.");
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).cacheControl(CacheControl.noStore()).build();
         }
+        log.insertLog("Bonos Transporte", "ACCESO", "Acceso a Bono de Transporte");
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(Map.of("model", user.getModel()));
     }
 
@@ -218,9 +224,11 @@ public class BonosTransporteController {
     }
 
     @PostMapping("/ValidateInfo")
-    public ResponseEntity<Map<String, Object>> validateInfo(HttpServletRequest httpRequest) {
+    public ResponseEntity<Map<String, Object>> validateInfo(HttpServletRequest httpRequest) throws SQLException {
         User user = null;
         ContextoCarga carga = null;
+        ResponseEntity<Map<String, Object>> response;
+        boolean hasConflicts;
         try {
             HttpSession session = httpRequest.getSession(false);
             Object sessionUser = session == null ? null : session.getAttribute("User");
@@ -242,23 +250,35 @@ public class BonosTransporteController {
             List<Map<String, Object>> responseT = validarCarga(context.lot());
             if (responseT.isEmpty()) {
                 resetIntentos(user.getEmail(), carga.personnelDivision());
-                return ResponseEntity.ok(Map.of("d", Map.of("Success", true, "HasConflicts", false)));
+                hasConflicts = false;
+                response = ResponseEntity.ok(Map.of("d", Map.of("Success", true, "HasConflicts", false)));
+            } else {
+                String errorsString = "<table id='Table' class='table table-sm table-hover'>"
+                        + "<thead><tr><th>Fila del Excel</th><th>Empleado</th><th>Mensaje</th></tr></thead> "
+                        + "<tbody> @LISTA@</tbody> </table>";
+                String errorsList = construirFilasErrores(responseT);
+                String filePath = fileService.buildXlsx(responseT, "BonosTransporte_Conflictos");
+                resetIntentos(user.getEmail(), carga.personnelDivision());
+                hasConflicts = true;
+                response = ResponseEntity.ok(Map.of("d", Map.of(
+                        "Success", true,
+                        "HasConflicts", true,
+                        "DownloadId", filePath,
+                        "Html", errorsString.replace("@LISTA@", errorsList))));
             }
-            String errorsString = "<table id='Table' class='table table-sm table-hover'>"
-                    + "<thead><tr><th>Fila del Excel</th><th>Empleado</th><th>Mensaje</th></tr></thead> "
-                    + "<tbody> @LISTA@</tbody> </table>";
-            String errorsList = construirFilasErrores(responseT);
-            String filePath = fileService.buildXlsx(responseT, "BonosTransporte_Conflictos");
-            resetIntentos(user.getEmail(), carga.personnelDivision());
-            return ResponseEntity.ok(Map.of("d", Map.of(
-                    "Success", true,
-                    "HasConflicts", true,
-                    "DownloadId", filePath,
-                    "Html", errorsString.replace("@LISTA@", errorsList))));
         } catch (Exception ex) {
             handleValidateFailure(ex, user, carga == null ? null : carga.personnelDivision());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
+        if (hasConflicts) {
+            log.insertLog("Bonos Transporte", "CARGA CON ERRORES",
+                    "Se encontraron errores en la carga de Bono de Transporte");
+        } else {
+            log.insertLog("Bonos Transporte", "CARGA EXITOSA",
+                    "Carga de Bono de Transporte realizada con exito");
+            notificacionCarga.enviar(TipoCarga.COMPLETA, NOMBRE_PANTALLA);
+        }
+        return response;
     }
 
     static ValidationContext validationContext(User user, Number lot) {

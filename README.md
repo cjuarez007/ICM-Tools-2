@@ -601,6 +601,14 @@ pantalla. Si no hay una sesión válida, responde HTTP `401`; si la hay, respond
 HTTP `200` con los datos necesarios para iniciar la pantalla, sin exponer
 credenciales ni información innecesaria.
 
+Tras validar la sesión y antes de responder con éxito, registra el acceso
+mediante `Log.insertLog`, usando el nombre de la pantalla, el evento `ACCESO`
+y una descripción de la actividad. No registres credenciales ni datos sensibles
+en la descripción; si falla el registro, propaga el error en lugar de confirmar
+el acceso como exitoso. Por ejemplo, Bonos de Transporte utiliza
+`log.insertLog("Bonos Transporte", "ACCESO", "Acceso a Bono de Transporte")`.
+No registres un acceso exitoso cuando la sesión no sea válida.
+
 El frontend debe invocar `access` desde el servicio de la pantalla antes de
 cargar catálogos o habilitar operaciones. Ante un `401`, debe redirigir al
 login; ante otros errores, debe mostrar un mensaje y mantener el acceso
