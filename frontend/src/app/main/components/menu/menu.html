@@ -20,23 +20,45 @@
     <span class="menu__espacio"></span>
 
     @if (accionesVisibles()) {
-      <button
-        mat-button
-        class="menu__accion menu__carga"
-        type="button"
-        aria-label="Carga"
-        (click)="cargaClick.emit()"
-      >
-        <span class="menu__contenido">
-          <mat-icon aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="currentColor" focusable="false">
-              <path d="m12 2-7 7h5v8h4V9h5l-7-7ZM3 15v7h18v-7h-3v4H6v-4H3Z" />
-            </svg>
-          </mat-icon>
-          <span>Carga</span>
-        </span>
-      </button>
+      @if (accionesNavegacion().length) {
+        @for (accion of accionesNavegacion(); track accion.ruta) {
+          <a
+            mat-button
+            class="menu__accion"
+            [routerLink]="accion.ruta"
+            routerLinkActive="menu__accion--activa"
+            [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }"
+            ariaCurrentWhenActive="page"
+          >
+            <span class="menu__contenido">
+              <mat-icon aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor" focusable="false">
+                  <path [attr.d]="accion.icono" />
+                </svg>
+              </mat-icon>
+              <span>{{ accion.etiqueta }}</span>
+            </span>
+          </a>
+        }
+      } @else {
+        <button
+          mat-button
+          class="menu__accion menu__carga"
+          type="button"
+          aria-label="Carga"
+          (click)="cargaClick.emit()"
+        >
+          <span class="menu__contenido">
+            <mat-icon aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor" focusable="false">
+                <path d="m12 2-7 7h5v8h4V9h5l-7-7ZM3 15v7h18v-7h-3v4H6v-4H3Z" />
+              </svg>
+            </mat-icon>
+            <span>Carga</span>
+          </span>
+        </button>
 
+      }
       <button
         mat-button
         class="menu__accion"

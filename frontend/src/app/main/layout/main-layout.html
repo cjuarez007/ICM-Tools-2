@@ -59,6 +59,7 @@
       [titulo]="ruta.firstChild?.snapshot?.title ?? 'ICM Tools'"
       [abierto]="menuAbierto()"
       [accionesVisibles]="ruta.firstChild?.snapshot?.routeConfig?.path !== 'home'"
+      [accionesNavegacion]="esRutaExcepciones() ? accionesExcepciones : []"
       (menuClick)="lateral.toggle()"
     ></component-menu>
     <main>

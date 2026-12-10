@@ -62,11 +62,13 @@ const pages: Routes = [
     path: 'ExceptionsConfiguration',
     component: ExceptionsConfiguration,
     title: 'Configuración de Excepciones',
+    data: { ocultarEnMenu: true },
   },
   {
     path: 'ExceptionsReportHistory',
     component: ExceptionsReportHistory,
     title: 'Reporte de Historial de cargas',
+    data: { ocultarEnMenu: true },
   },
   {
     path: 'MultiTiendaFijoEntrada',

@@ -43,7 +43,8 @@
   flex-shrink: 0;
 }
 
-.menu__carga {
+.menu__carga,
+.menu__accion--activa {
   background-color: #fff;
 }
 
