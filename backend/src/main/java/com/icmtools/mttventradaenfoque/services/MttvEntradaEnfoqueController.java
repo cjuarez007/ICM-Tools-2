@@ -23,7 +23,7 @@ import com.icmtools.backend.customservice.EnvioPGPClass;
 import com.icmtools.backend.customservice.FileClass;
 import com.icmtools.files.application.dto.CheckFileRequest;
 import com.icmtools.files.application.services.FileService;
-import com.icmtools.files.application.services.FileTemplate;
+import com.icmtools.files.application.services.FileService.FileTemplate;
 import org.springframework.context.annotation.Bean;
 import com.icmtools.enfoque.services.EnfoqueService;
 import com.icmtools.integrations.application.services.IcmTableService;

@@ -24,7 +24,7 @@ import com.icmtools.backend.customservice.EnvioPGPClass;
 import com.icmtools.backend.customservice.FileClass;
 import com.icmtools.shared.services.SharedController;
 import com.icmtools.files.application.services.FileService;
-import com.icmtools.files.application.services.FileTemplate;
+import com.icmtools.files.application.services.FileService.FileTemplate;
 import org.springframework.context.annotation.Bean;
 import com.icmtools.integrations.application.services.IcmTableService;
 import com.icmtools.tiendasganadoras.dto.TiendasGanadorasInsertDataRequest;

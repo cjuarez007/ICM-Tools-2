@@ -34,7 +34,7 @@ import com.icmtools.backend.customservice.FileClass;
 import com.icmtools.enfoque.dto.EnfoqueInsertDataRequest;
 import com.icmtools.enfoque.services.EnfoqueService;
 import com.icmtools.files.application.services.FileService;
-import com.icmtools.files.application.services.FileTemplate;
+import com.icmtools.files.application.services.FileService.FileTemplate;
 import org.springframework.context.annotation.Bean;
 import java.time.format.DateTimeParseException;
 import com.icmtools.files.application.dto.CheckFileRequest;
