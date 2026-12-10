@@ -6,7 +6,10 @@ import com.icmtools.files.application.dto.CheckFileRequest;
 import com.icmtools.files.application.dto.DeleteFileRequest;
 import com.icmtools.files.application.dto.ValidateFileRequest;
 
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.DataFormatter;
+import org.apache.poi.ss.usermodel.DateUtil;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
@@ -516,7 +519,14 @@ public class FileService {
                 String[] values = new String[Math.max(columns, 3)];
                 boolean hasValue = false;
                 for (int column = 0; column < values.length; column++) {
-                    String formatted = formatter.formatCellValue(row.getCell(column));
+                    Cell cell = row.getCell(column);
+                    String formatted;
+                    if (cell != null && cell.getCellType() == CellType.NUMERIC
+                            && DateUtil.isCellDateFormatted(cell)) {
+                        formatted = cell.getLocalDateTimeCellValue().toLocalDate().toString();
+                    } else {
+                        formatted = formatter.formatCellValue(cell);
+                    }
                     values[column] = formatted == null ? "" : formatted;
                     if (!values[column].isBlank()) {
                         hasValue = true;
@@ -556,7 +566,8 @@ public class FileService {
 
     private Path findFile(Path directory, String extension, String userEmail) throws IOException {
         String module = directory.getFileName().toString();
-        if (userEmail == null && ("Enfoque".equalsIgnoreCase(module) || "TiendasGanadoras".equalsIgnoreCase(module))) {
+        if (userEmail == null && ("Enfoque".equalsIgnoreCase(module) || "TiendasGanadoras".equalsIgnoreCase(module)
+                || "BonosTransporte".equalsIgnoreCase(module))) {
             userEmail = sessionEmail();
             if (blank(userEmail) || !userEmail.equals(fileClass.getSafeFileName(userEmail))
                     || userEmail.contains("/") || userEmail.contains("\\")) {

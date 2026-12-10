@@ -39,10 +39,12 @@ export class FileCheckService {
             this.shared.setCourseFlag(false);
             this.formStatus.setFormStatus('error');
             this.formStatus.setErrorMessage(
-              typeof response.d === 'string' ? response.d : 'No se pudo verificar el archivo.',
+              typeof response.d === 'string' ? response.d : '',
             );
-            this.formStatus.setErrorDetail(response.m ?? '');
             callbacks.activateTable?.();
+            if (response.m) {
+              this.formStatus.setErrorDetail(response.m);
+            }
             return of(response);
           }
           this.formStatus.setFormStatus('processing');

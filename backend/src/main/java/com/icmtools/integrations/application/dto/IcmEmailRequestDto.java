@@ -12,6 +12,6 @@ public record IcmEmailRequestDto(
         String body,
         List<IcmEmailAttachmentDto> attachments,
 
-        @JsonProperty("use_html")
+        @JsonProperty("useHtml")
         boolean useHtml
 ) {}

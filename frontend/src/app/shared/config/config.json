@@ -1,0 +1,5 @@
+{
+  "apiUrlDev": "http://localhost:4200/",
+  "apiUrlQA": "http://localhost:4200/",
+  "apiUrlPrd": "http://localhost:4200/"
+}

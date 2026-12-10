@@ -137,8 +137,44 @@ ofrece algunas operaciones relacionadas:
   en el selector.
 - `checkFileExists(request)` consulta `/api/files/checkexists`.
 - `validateExcel(request)` consulta `/api/files/validate`.
+- `loadPeriods(model)` consulta `/api/shared/periods` con el modelo recibido.
+  Por defecto utiliza el filtro `2` (las últimas tres semanas
+  completas y los periodos de nómina crítica); una respuesta sin contenido se
+  presenta como lista vacía. Para `DEBUG` se usa el modelo `femcoepqa` en esta
+  consulta; los catálogos de sociedades y divisiones usan `femcoepdev`.
 - `insertData(apiUrl)` envía un cuerpo vacío; todavía no permite enviar
   `FileType` y `Extension`.
+
+#### Carga del combo de periodos
+
+En Bonos de Transporte, la pantalla consulta `GET /api/bonostransporte/access`
+al inicializarse. Si no hay sesión válida redirige a `/login`; si hay sesión,
+recibe el modelo y lo envía a `SharedService.loadPeriods(model)`. Convierte cada
+respuesta (`periodId`, `periodName`) en una
+opción (`value`, `label`). La plantilla activa el tercer filtro del
+`PanelCargaBonosTransporte` con `mostrarTercerFiltro`, le pasa las opciones,
+el estado de carga y el mensaje de error, y sincroniza la selección mediante
+`tercerFiltroChange`.
+
+Para utilizar este patrón en otra pantalla:
+
+1. Obtén el modelo del usuario, inyecta `SharedService`, carga los periodos al
+   inicializar el componente y convierte la respuesta a opciones para el panel. Gestiona también los
+   estados de carga y error y guarda la selección del usuario.
+2. Usa una sesión HTTP con el atributo `User`, correo y modelo válidos. En
+   desarrollo, abre `/login` y pulsa **Ir a Inicio** antes de entrar a la
+   pantalla. La sesión debe ser accesible desde el mismo origen utilizado por
+   `/api/shared/periods`.
+3. En `SharedController.getExternalPeriods`, revisa que el modelo asignado a
+   `DEBUG` corresponda al entorno ICM que deseas consultar. Actualmente es
+   `femcoepqa`; los demás modelos se toman del parámetro `model`.
+4. Comprueba los datos del modelo en ICM si el combo queda vacío. El parámetro
+   opcional `limit` determina el rango de periodos externos: `0` consulta el
+   año actual y el anterior; `1`, los meses cercanos; y `2` (por defecto), las
+   tres semanas completas anteriores. Además se incluyen los periodos de
+   nómina crítica. Las consultas están en `PeriodService`; una respuesta HTTP
+   `204` significa que no se encontraron periodos. El endpoint de acceso de
+   Bonos de Transporte responde `401` si falta una sesión válida.
 
 #### Patrón para llamadas a APIs específicas de una pantalla
 
@@ -154,10 +190,25 @@ Ganadoras.
   `Observable` con tipos de respuesta explícitos.
 - Mantén en el servicio las rutas HTTP, los métodos y la construcción de
   cuerpos propios del endpoint, como `FormData`.
-- Define el prefijo común de los endpoints una sola vez como una propiedad
-  `private readonly baseUrl`. En Tiendas Ganadoras su valor es
-  `'/api/tiendasganadoras'`; cada método agrega la ruta de su operación, por
-  ejemplo, `` `${this.baseUrl}/access` ``.
+- Define la ruta común de la pantalla una sola vez en `private readonly pageUrl`,
+  por ejemplo `'/api/tiendasganadoras'`. Inyecta `ConfigService` y construye
+  `baseUrl` mediante un getter que combine la `apiUrl` actual con `pageUrl`,
+  quitando las barras finales de `apiUrl` para evitar barras duplicadas:
+
+  ```typescript
+  private readonly config = inject(ConfigService);
+  private readonly pageUrl = '/api/tiendasganadoras';
+
+  private get baseUrl(): string {
+    return `${this.config.apiUrl.replace(/\/+$/, '')}${this.pageUrl}`;
+  }
+  ```
+
+  Cada método agrega la ruta de su operación, por ejemplo,
+  `` `${this.baseUrl}/access` ``. El getter lee el valor actual en cada petición.
+  `ConfigService` carga `apiUrlDev` de
+  `frontend/src/app/shared/config/config.json` al iniciar la aplicación;
+  la selección de QA o producción aún no está implementada.
 - Declara el servicio en los `providers` del componente de pantalla para
   mantener la dependencia acotada a esa funcionalidad.
 - Deja en el componente la coordinación del flujo y la presentación: estados
@@ -206,7 +257,12 @@ La validación se utiliza en la importación de Tiendas Ganadoras.
 Primero comprueba el archivo y solo si existe inicia su validación; el callback
 `onSuccess` se ejecuta únicamente cuando ambas etapas tienen éxito. Las
 respuestas negativas se emiten al suscriptor; los errores HTTP se propagan y
-se presentan mediante `errorMessage` y `errorDetail`. El indicador compartido
+se presentan mediante `errorMessage` y `errorDetail`. Si la comprobación devuelve
+HTML en `d`, se muestra como detalle de formato; si devuelve `false`, el
+contenido de formato queda vacío. Se invoca `activateTable` cuando se
+proporciona y se muestra `m` como detalle cuando contiene un mensaje. Bonos
+de Transporte proporciona el callback para activar las tablas de errores.
+El indicador compartido
 de importación se limpia si falla la comprobación o la validación y permanece
 activo tras validación exitosa hasta que termine el proceso de importación.
 El botón de Tiendas Ganadoras inicia esta comprobación.
@@ -344,6 +400,59 @@ sin aceptar filtros o parámetros `WHERE`; verifica cada uso anterior de
 otras operaciones o consultas filtradas. La selección o conversión del modelo
 corresponde al flujo que invoca el servicio.
 
+`QueriesICM` (`shared/queriesicm/infrastructure`) consulta una plantilla por ID
+mediante `GetICMToolsQueryICM(?)` en PostgreSQL y la ejecuta con
+`RestIcmClient` en el modelo indicado. Devuelve `IcmQueryResponseDto`, cuyas
+columnas y filas pueden convertirse a un record con `IcmQueryMapper`.
+
+Los parámetros opcionales son valores de texto: la plantilla debe usar cada
+marcador como literal completo, por ejemplo `WHERE "Name_" = '@periodo'`,
+y el mapa debe contener la clave `@periodo`. Se duplican las comillas simples
+en los valores; se rechazan barras invertidas, caracteres de control, valores
+mayores de 1024 caracteres, valores faltantes para marcadores de la plantilla y
+posiciones de marcadores distintas del literal completo. Los parámetros
+enviados que no aparezcan en la plantilla se ignoran, pero siguen sujetos a
+validación. También se rechazan comentarios,
+literales con barras invertidas y literales delimitados por dólar en la
+plantilla, que requieren otro análisis. Las plantillas deben provenir de
+fuentes confiables y la protección de los valores depende de la sintaxis de
+literales SQL compatible con PostgreSQL; esto no equivale a parámetros
+vinculados. El método no adapta ni crea consultas, ni convierte `DEBUG`:
+corresponde a cada flujo seleccionar el modelo y verificar que la plantilla
+almacenada sea la esperada.
+
+Bonos de Transporte expone `GET /api/bonostransporte/societies` para consultar
+las sociedades con la plantilla de ID `6`. El endpoint obtiene el correo y el
+modelo de la sesión, sustituye `@Usuario` por el correo y usa `femcoepdev`
+cuando el modelo es `DEBUG`. Si la plantilla usa `'@Usuario'`, debe ser un
+literal completo; si no lo usa, no se aplica ningún filtro de usuario por ese
+parámetro, por lo que se deben verificar los permisos y filtros de la consulta.
+La plantilla debe devolver las columnas `idsociety` y `description`; el endpoint
+devuelve `IDSociety` y `Description`. La consulta de sociedades de ID `6`
+todavía debe completarse en PostgreSQL. Este endpoint es independiente del
+catálogo compartido y alimenta el selector de sociedad de Bonos de Transporte.
+
+`GET /api/bonostransporte/personneldivisions?Society=...` consulta la plantilla
+de ID `5` para las divisiones de personal. Usa el correo y modelo de la sesión,
+resuelve `DEBUG` a `femcoepdev` y proporciona `@Usuario` y `@Sociedad`.
+La plantilla debe devolver `PersonalDivision` y `Description`; el endpoint
+responde con `personalDivision` y `description`. Como `QueriesICM` ignora
+parámetros que no aparezcan en la plantilla, verifica que esta aplique los
+filtros y permisos necesarios. El selector de Bonos de Transporte consulta este
+endpoint al cambiar de sociedad, cancela solicitudes anteriores y limpia las
+divisiones seleccionadas; muestra los estados de carga y error.
+
+Al seleccionar un archivo CSV o XLSX de hasta 100 MB, Bonos de Transporte lo
+envía a `POST /api/bonostransporte/uploadfile`. El servidor requiere una sesión
+con correo válido y lo guarda en `app.uploaded-files-dir/BonosTransporte` con
+el correo de la sesión y la extensión. La comprobación y lectura se limitan al
+archivo de ese usuario. Los archivos vacíos o con extensión no permitida se
+rechazan al seleccionarlos y se muestra el aviso en el panel de detalle de
+problemas. La importación solo
+se inicia tras una carga exitosa. Si la sesión ha expirado, la
+pantalla redirige al inicio de sesión. El evento
+de carga no registra el nombre original para evitar exponer datos personales.
+
 ### Ejecutar desde Visual Studio Code
 
 1.  Presionar **Ctrl + Shift + D** para abrir la vista **Run and
@@ -382,8 +491,51 @@ misma API de ICM que Tiendas y guarda ambos catálogos en PostgreSQL mediante
 con los mismos mensajes que Tiendas y permite descargar los registros inválidos.
 Si se necesita un destinatario adicional para la confirmación, configura
 `icmtools.mail.to` en el entorno de despliegue.
-La plantilla compartida prepara la confirmación, pero no envía correos.
-Enfoque registra esa condición y continúa la carga.
+Enfoque solicita el envío de la plantilla `12`, con un reporte XLSX adjunto,
+cuando la carga es completa o parcial. Si no hay registros válidos, no envía
+la confirmación. Un error de correo se registra y no interrumpe la carga.
+
+### Notificaciones de carga por correo
+
+El componente compartido
+[`NotificacionCarga`](backend/src/main/java/com/icmtools/shared/notificacioncarga/infrastructure/NotificacionCarga.java)
+permite solicitar una notificación desde las pantallas que lo integren. No es
+un endpoint: se inyecta como dependencia y se invoca después de determinar el
+resultado de la carga.
+
+```java
+import com.icmtools.shared.notificacioncarga.infrastructure.NotificacionCarga.TipoCarga;
+
+notificacionCarga.enviar(TipoCarga.COMPLETA, "Nombre del incentivo");
+notificacionCarga.enviar(TipoCarga.PARCIAL, "Nombre del incentivo");
+```
+
+La aplicación que lo llama debe elegir **una** de las opciones según el
+resultado de su proceso:
+
+| Tipo | Plantilla | Uso |
+| --- | --- | --- |
+| `COMPLETA` | `25` | Carga completa. |
+| `PARCIAL` | `26` | Carga parcial, cuando la pantalla admita ese resultado. |
+
+El componente obtiene el destinatario del atributo `User` de la sesión HTTP y
+reemplaza `@NombreIncentivo` en el asunto y cuerpo de la plantilla. Envía con
+el modelo `femcoepprd` y sin adjunto. Bonos de Transporte utiliza este
+componente solo cuando la validación termina sin conflictos: no tiene cargas
+parciales y no envía esta notificación si hay errores. Enfoque conserva por
+ahora su flujo de confirmación con la plantilla `12`, descrito arriba.
+
+[`EnvioCorreoService`](backend/src/main/java/com/icmtools/shared/plantillacorreo/application/services/EnvioCorreoService.java)
+consulta las plantillas mediante `public."PlantillaCorreoTest"(id)`, concatena
+los destinatarios y CC recibidos por parámetro con los de la plantilla y
+solicita el envío en formato HTML a ICM. El modelo por defecto es
+`femcoepprd`; sus sobrecargas también permiten proporcionar un modelo
+explícito, que no puede ser nulo ni vacío.
+
+Si falla la notificación de carga, se intenta registrar el error en el log de
+aplicación de PostgreSQL, con evento `EnvioCorreo` y tipo `Error`, sin
+interrumpir la carga. Si falla ese registro, se informa en el log del backend.
+Una solicitud aceptada por ICM no garantiza por sí sola la entrega al buzón.
 
 ### Conexión a PostgreSQL
 
@@ -482,6 +634,67 @@ minúsculas. La autenticación y la creación del atributo de sesión aún no es
 implementadas en `User.authenticate()`; la presencia de `User` por sí sola no
 demuestra que se haya autenticado. No registres credenciales ni datos sensibles
 de sesión.
+
+#### Endpoint de acceso por pantalla
+
+Cada pantalla debe exponer un endpoint llamado `access` en su controlador para
+comprobar la sesión al entrar. El controlador debe usar `getSession(false)` y
+verificar que el atributo `User` tenga el tipo y los datos requeridos por la
+pantalla. Si no hay una sesión válida, responde HTTP `401`; si la hay, responde
+HTTP `200` con los datos necesarios para iniciar la pantalla, sin exponer
+credenciales ni información innecesaria.
+
+Tras validar la sesión y antes de responder con éxito, registra el acceso
+mediante `Log.insertLog`, usando el nombre de la pantalla, el evento `ACCESO`
+y una descripción de la actividad. No registres credenciales ni datos sensibles
+en la descripción; si falla el registro, propaga el error en lugar de confirmar
+el acceso como exitoso. Por ejemplo, Bonos de Transporte utiliza
+`log.insertLog("Bonos Transporte", "ACCESO", "Acceso a Bono de Transporte")`.
+No registres un acceso exitoso cuando la sesión no sea válida.
+
+El frontend debe invocar `access` desde el servicio de la pantalla antes de
+cargar catálogos o habilitar operaciones. Ante un `401`, debe redirigir al
+login; ante otros errores, debe mostrar un mensaje y mantener el acceso
+deshabilitado. Los demás endpoints protegidos también deben validar la sesión
+en cada solicitud: la comprobación inicial no sustituye la autorización ni
+protege contra una sesión que expire después.
+
+Como referencias, Bonos de Transporte usa `GET /api/bonostransporte/access` y
+devuelve el modelo de la sesión; Tiendas Ganadoras usa
+`POST /api/tiendasganadoras/access` y devuelve la página de login configurada.
+La existencia de `User` no reemplaza la autenticación real, todavía pendiente
+de integración.
+
+### Sanitización compartida
+
+La clase [SanitizacionClass](backend/src/main/java/com/icmtools/shared/sanitización/SanitizacionClass.java)
+es un componente de Spring que puede inyectarse por constructor en otros
+servicios y controladores. Centraliza las funciones de sanitización migradas:
+
+- `sanitizePathComponents(fileType, extension)` valida el módulo contra la
+  lista interna de módulos permitidos, sin distinguir mayúsculas, y devuelve
+  un arreglo con el nombre autorizado en el índice 0 y la extensión
+  normalizada en el índice 1. Acepta `.csv`, `.xlsx` y `.xls`; rechaza módulos
+  o extensiones no permitidos con `IllegalArgumentException` y reporta errores
+  internos con `IllegalStateException`.
+- `getSafeExtension(extension)` normaliza mayúsculas y espacios alrededor de
+  la extensión y devuelve `INVALID` si no está permitida. La entrada no debe
+  ser nula.
+- `textoADouble(valor)` interpreta el número usando la configuración regional
+  de formato de Java y devuelve `0` para un valor nulo o no convertible. Esta
+  conversión no distingue un cero válido de una entrada inválida.
+
+Por ejemplo, para validar los componentes antes de leer un archivo:
+
+```java
+String[] partes = sanitizacion.sanitizePathComponents(fileType, extension);
+String modulo = partes[0];
+String extensionSegura = partes[1];
+```
+
+La validación de extensión no garantiza que el lector soporte el archivo:
+actualmente `FileService.getExcelArray` solo admite CSV y XLSX, no XLS.
+La clase no reemplaza la comprobación de rutas y permisos al acceder a archivos.
 
 ### Carpeta UploadedFiles
 

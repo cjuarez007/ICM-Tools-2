@@ -15,6 +15,8 @@ import java.util.stream.Collectors;
 @Service
 public class EnvioCorreoService {
 
+    private static final String MODELO_CORREO = "femcoepprd";
+
     private final PlantillaCorreoService plantillaCorreoService;
     private final RestIcmClient restIcmClient;
     private final CorreoAttachmentFactory attachmentFactory;
@@ -30,11 +32,24 @@ public class EnvioCorreoService {
     }
 
 
-    public void Enviar(int id ,String model) {
-        Enviar(id, null, null, null,null,model);
+    public void Enviar(int id) {
+        Enviar(id, null, null, null, null);
     }
 
-    public void Enviar(int id, String destinatarios, String cc, String filePath, Map<String, String> parametros, String model) {
+    public void Enviar(int id, String model) {
+        Enviar(id, null, null, null, null, model);
+    }
+
+    public void Enviar(int id, String destinatarios, String cc, String filePath, Map<String, String> parametros) {
+        Enviar(id, destinatarios, cc, filePath, parametros, MODELO_CORREO);
+    }
+
+    public void Enviar(int id, String destinatarios, String cc, String filePath, Map<String, String> parametros,
+            String model) {
+
+        if (model == null || model.isBlank()) {
+            throw new IllegalArgumentException("El modelo de correo es obligatorio.");
+        }
 
         PlantillaCorreo plantilla = plantillaCorreoService
                 .getById(id)
@@ -42,12 +57,6 @@ public class EnvioCorreoService {
                         new IllegalArgumentException(
                                 "No existe la plantilla: " + id));
 
-        String destinatariosParametro =(destinatarios != null && !destinatarios.isBlank()) ? destinatarios + ";" : "";
-
-        String ccParametro =(cc != null && !cc.isBlank()) ? cc + ";" : "";
-
-        String destinatariosFinal = destinatariosParametro + plantilla.getDestinatarios();
-        String ccFinal = ccParametro + plantilla.getCc();
         String asunto = plantilla.getAsunto();
         String mensaje = plantilla.getMensaje()
                 .replace("\n", "")
@@ -61,10 +70,12 @@ public class EnvioCorreoService {
         }
 
         List<String> destinatariosList =
-                convertirListaCorreos(destinatariosFinal);
+                convertirListaCorreos(destinatarios);
+        destinatariosList.addAll(convertirListaCorreos(plantilla.getDestinatarios()));
 
         List<String> ccList =
-                convertirListaCorreos(ccFinal);
+                convertirListaCorreos(cc);
+        ccList.addAll(convertirListaCorreos(plantilla.getCc()));
 
         List<IcmEmailAttachmentDto> attachments =
                 attachmentFactory.crear(filePath);

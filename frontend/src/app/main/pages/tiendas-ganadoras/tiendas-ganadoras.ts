@@ -28,6 +28,16 @@ import { TiendasGanadorasService } from './tiendas-ganadoras.service';
   ],
 })
 export class TiendasGanadoras implements OnInit {
+  readonly pageConfig = {
+    FileType: 'TiendasGanadoras',
+    maxFileSize: 100 * 1024 * 1024,
+    columns: ['PLAZA', 'TIENDA', 'CONCURSO'],
+    types: ['String', 'String', 'String'],
+    LogPage: 'Tiendas Ganadoras',
+    LogType: 'Validacion',
+    LogBody: 'Inicia validación para carga de Tiendas Ganadoras',
+  };
+
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly changeDetector = inject(ChangeDetectorRef);
@@ -126,14 +136,14 @@ export class TiendasGanadoras implements OnInit {
       return;
     }
     const extension = archivo.name.slice(archivo.name.lastIndexOf('.')).toLowerCase();
-    const request: FileCheckRequest = { FileType: 'TiendasGanadoras', Extension: extension };
+    const request: FileCheckRequest = { FileType: this.pageConfig.FileType, Extension: extension };
     const config: ValidateExcelRequest = {
       ...request,
-      columns: ['PLAZA', 'TIENDA', 'CONCURSO'],
-      types: ['String', 'String', 'String'],
-      LogPage: 'Tiendas Ganadoras',
-      LogType: 'Validacion',
-      LogBody: 'Inicia validación para carga de Tiendas Ganadoras',
+      columns: this.pageConfig.columns,
+      types: this.pageConfig.types,
+      LogPage: this.pageConfig.LogPage,
+      LogType: this.pageConfig.LogType,
+      LogBody: this.pageConfig.LogBody,
     };
     this.importando = true;
     this.mensajeCarga = '';

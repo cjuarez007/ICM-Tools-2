@@ -9,6 +9,7 @@ import { TiendasGanadoras } from './tiendas-ganadoras';
 import { LoadingBar } from '../../../shared/loading-bar/loading-bar';
 import { InsertDataErrorService } from '../../../shared/insert-data-error/insert-data-error.service';
 import { SharedService } from '../../../shared/shared.service';
+import { ConfigService } from '../../../shared/config/config.service';
 import { FileDownloadService } from '../../../shared/file-download/file-download.service';
 import Swal from 'sweetalert2';
 
@@ -18,23 +19,54 @@ describe('TiendasGanadoras', () => {
       imports: [MainModule],
       providers: [provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
+    const loading = TestBed.inject(ConfigService).load();
+    TestBed.inject(HttpTestingController).expectOne('config/config.json').flush({
+      apiUrlDev: 'http://localhost:4200/',
+    });
+    await loading;
   });
 
   afterEach(() => {
     TestBed.inject(HttpTestingController).verify();
   });
 
+  it('uses the page configuration and enforces the 100 MB file limit', () => {
+    const fixture = TestBed.createComponent(TiendasGanadoras);
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController).expectOne('http://localhost:4200/api/tiendasganadoras/access')
+      .flush({ loginPage: '/login' });
+    fixture.detectChanges();
+    expect(fixture.componentInstance.pageConfig).toEqual({
+      FileType: 'TiendasGanadoras',
+      maxFileSize: 100 * 1024 * 1024,
+      columns: ['PLAZA', 'TIENDA', 'CONCURSO'],
+      types: ['String', 'String', 'String'],
+      LogPage: 'Tiendas Ganadoras',
+      LogType: 'Validacion',
+      LogBody: 'Inicia validación para carga de Tiendas Ganadoras',
+    });
+    const panel = fixture.debugElement.query(By.directive(PanelCarga)).componentInstance as PanelCarga;
+    expect(panel.limiteMb).toBe(100);
+    const file = new File(['x'], 'tiendas.xlsx');
+    Object.defineProperty(file, 'size', { value: 100 * 1024 * 1024, configurable: true });
+    panel.formulario.controls.archivo.setValue(file);
+    expect(panel.validarArchivo()).toBe(true);
+    Object.defineProperty(file, 'size', { value: 100 * 1024 * 1024 + 1 });
+    expect(panel.validarArchivo()).toBe(false);
+    expect(panel.mensajeArchivo).toContain('100 MB');
+  });
+
   async function startImport() {
     const fixture = TestBed.createComponent(TiendasGanadoras);
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
-    http.expectOne('/api/tiendasganadoras/access').flush({ loginPage: '/login' });
+    http.expectOne('http://localhost:4200/api/tiendasganadoras/access').flush({ loginPage: '/login' });
     fixture.detectChanges();
     const file = new File(['PLAZA,TIENDA,CONCURSO\n10CAN,50GLC,4'], 'tiendas.CSV');
     const input: HTMLInputElement = fixture.nativeElement.querySelector('input[type=file]');
     Object.defineProperty(input, 'files', { value: { item: () => file }, configurable: true });
     input.dispatchEvent(new Event('change'));
-    http.expectOne('/api/tiendasganadoras/uploadfile').flush({ d: true, r: 'Cargado' });
+    http.expectOne('http://localhost:4200/api/tiendasganadoras/uploadfile').flush({ d: true, r: 'Cargado' });
     fixture.detectChanges();
     fixture.nativeElement.querySelector('button.import-button').click();
     fixture.detectChanges();
@@ -55,7 +87,7 @@ describe('TiendasGanadoras', () => {
     expect(validation.request.body.LogBody).toBe('Inicia validación para carga de Tiendas Ganadoras');
     validation.flush({ d: true });
     await Promise.resolve();
-    const insert = http.expectOne('/api/tiendasganadoras/insertdata');
+    const insert = http.expectOne('http://localhost:4200/api/tiendasganadoras/insertdata');
     expect(insert.request.body).toEqual({ FileType: 'TiendasGanadoras', Extension: '.csv' });
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Insertando datos');
@@ -106,7 +138,7 @@ describe('TiendasGanadoras', () => {
     expect(footer.children[1].classList.contains('dt-paging')).toBe(true);
     expect(footer.children[1].textContent).toContain('Anterior');
     expect(footer.children[1].textContent).toContain('Siguiente');
-    http.expectNone('/api/tiendasganadoras/insertdata');
+    http.expectNone('http://localhost:4200/api/tiendasganadoras/insertdata');
     http.expectNone('/api/files/deleteuploaded');
   });
 
@@ -117,7 +149,7 @@ describe('TiendasGanadoras', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Archivo inexistente');
     http.expectNone('/api/files/validate');
-    http.expectNone('/api/tiendasganadoras/insertdata');
+    http.expectNone('http://localhost:4200/api/tiendasganadoras/insertdata');
   });
 
   it('reports a cleanup failure after a successful insert', async () => {
@@ -125,7 +157,7 @@ describe('TiendasGanadoras', () => {
     http.expectOne('/api/files/checkexists').flush({ d: true });
     http.expectOne('/api/files/validate').flush({ d: true });
     await Promise.resolve();
-    http.expectOne('/api/tiendasganadoras/insertdata').flush({ d: 1, r: 'Correcto' });
+    http.expectOne('http://localhost:4200/api/tiendasganadoras/insertdata').flush({ d: 1, r: 'Correcto' });
     await Promise.resolve();
     http.expectOne('/api/files/deleteuploaded').flush({ d: false });
     await vi.waitFor(() => expect(fixture.componentInstance.importando).toBe(false));
@@ -137,13 +169,13 @@ describe('TiendasGanadoras', () => {
     const fixture = TestBed.createComponent(TiendasGanadoras);
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
-    http.expectOne('/api/tiendasganadoras/access').flush({ loginPage: '/login' });
+    http.expectOne('http://localhost:4200/api/tiendasganadoras/access').flush({ loginPage: '/login' });
     fixture.detectChanges();
     const input: HTMLInputElement = fixture.nativeElement.querySelector('input[type=file]');
     const file = new File(['datos'], 'tiendas.csv');
     Object.defineProperty(input, 'files', { value: { item: () => file }, configurable: true });
     input.dispatchEvent(new Event('change'));
-    http.expectOne('/api/tiendasganadoras/uploadfile').flush({ d: false, r: 'Rechazado' });
+    http.expectOne('http://localhost:4200/api/tiendasganadoras/uploadfile').flush({ d: false, r: 'Rechazado' });
     fixture.detectChanges();
     fixture.nativeElement.querySelector('button.import-button').click();
     fixture.detectChanges();
@@ -156,7 +188,7 @@ describe('TiendasGanadoras', () => {
     http.expectOne('/api/files/checkexists').flush({ d: true });
     http.expectOne('/api/files/validate').flush({ d: true });
     await Promise.resolve();
-    http.expectOne('/api/tiendasganadoras/insertdata').flush({}, { status: 500, statusText: 'Error' });
+    http.expectOne('http://localhost:4200/api/tiendasganadoras/insertdata').flush({}, { status: 500, statusText: 'Error' });
     await vi.waitFor(() => expect(fixture.componentInstance.formStatus.errorMessage()).toBe('Error de comunicación (insert).'));
     http.expectOne('/api/files/deleteuploaded').flush({ d: true });
     await vi.waitFor(() => expect(fixture.componentInstance.importando).toBe(false));
@@ -173,12 +205,12 @@ describe('TiendasGanadoras', () => {
       http.expectOne('/api/files/checkexists').flush({ d: true });
       http.expectOne('/api/files/validate').flush({ d: true });
       await Promise.resolve();
-      http.expectOne('/api/tiendasganadoras/insertdata').flush({ d: 5, r: 'Incompleto', f: 'reporte.xlsx' });
+      http.expectOne('http://localhost:4200/api/tiendasganadoras/insertdata').flush({ d: 5, r: 'Incompleto', f: 'reporte.xlsx' });
       await Promise.resolve();
       http.expectOne('/api/files/deleteuploaded').flush({ d: true });
       await vi.waitFor(() => expect(alert).toHaveBeenCalledOnce());
       await vi.waitFor(() => expect(fixture.componentInstance.formStatus.status()).toBe('processing'));
-      http.expectOne('/api/tiendasganadoras/uploaddata').flush({
+      http.expectOne('http://localhost:4200/api/tiendasganadoras/uploaddata').flush({
         d: 2,
         r: '<table><thead><tr><th>Estatus</th><th>Mensaje</th></tr></thead><tbody><tr><td>Ejecución Parcial Completada</td><td>Se ejecutó parcialmente el proceso.</td></tr></tbody></table>',
       });
@@ -202,7 +234,7 @@ describe('TiendasGanadoras', () => {
   it('uploads a valid selected file without showing loading or success messages', () => {
     const fixture = TestBed.createComponent(TiendasGanadoras);
     fixture.detectChanges();
-    TestBed.inject(HttpTestingController).expectOne('/api/tiendasganadoras/access')
+    TestBed.inject(HttpTestingController).expectOne('http://localhost:4200/api/tiendasganadoras/access')
       .flush({ loginPage: '/login' });
     fixture.detectChanges();
     const panel: PanelCarga = fixture.debugElement.query(By.directive(PanelCarga)).componentInstance;
@@ -214,7 +246,7 @@ describe('TiendasGanadoras', () => {
     expect(input.disabled).toBe(true);
     expect(fixture.nativeElement.textContent).not.toContain('Cargando archivo...');
 
-    const request = TestBed.inject(HttpTestingController).expectOne('/api/tiendasganadoras/uploadfile');
+    const request = TestBed.inject(HttpTestingController).expectOne('http://localhost:4200/api/tiendasganadoras/uploadfile');
     expect(request.request.method).toBe('POST');
     expect(request.request.body.get('file')).toBe(file);
     request.flush({ d: true, r: 'Archivo cargado correctamente' });
@@ -226,10 +258,10 @@ describe('TiendasGanadoras', () => {
   it('shows an error when the upload fails', () => {
     const fixture = TestBed.createComponent(TiendasGanadoras);
     fixture.detectChanges();
-    TestBed.inject(HttpTestingController).expectOne('/api/tiendasganadoras/access')
+    TestBed.inject(HttpTestingController).expectOne('http://localhost:4200/api/tiendasganadoras/access')
       .flush({ loginPage: '/login' });
     fixture.componentInstance.subirArchivo(new File(['data'], 'tiendas.csv'));
-    TestBed.inject(HttpTestingController).expectOne('/api/tiendasganadoras/uploadfile')
+    TestBed.inject(HttpTestingController).expectOne('http://localhost:4200/api/tiendasganadoras/uploadfile')
       .flush({}, { status: 500, statusText: 'Server Error' });
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('No se pudo completar la carga del archivo');
@@ -239,7 +271,7 @@ describe('TiendasGanadoras', () => {
     const fixture = TestBed.createComponent(TiendasGanadoras);
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     fixture.componentInstance.subirArchivo(new File(['data'], 'tiendas.csv'));
-    TestBed.inject(HttpTestingController).expectOne('/api/tiendasganadoras/uploadfile')
+    TestBed.inject(HttpTestingController).expectOne('http://localhost:4200/api/tiendasganadoras/uploadfile')
       .flush({}, { status: 401, statusText: 'Unauthorized' });
     expect(navigate).toHaveBeenCalledWith('/login');
     expect(fixture.componentInstance.cargandoArchivo).toBe(false);
@@ -249,7 +281,7 @@ describe('TiendasGanadoras', () => {
     const fixture = TestBed.createComponent(TiendasGanadoras);
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
-    http.expectOne('/api/tiendasganadoras/access').flush({ loginPage: '/login' });
+    http.expectOne('http://localhost:4200/api/tiendasganadoras/access').flush({ loginPage: '/login' });
     fixture.detectChanges();
 
     http.expectNone('/api/shared/societies');
@@ -268,7 +300,7 @@ describe('TiendasGanadoras', () => {
   it('updates processing, error and new-file state without leaving stale selections', () => {
     const fixture = TestBed.createComponent(TiendasGanadoras);
     fixture.detectChanges();
-    TestBed.inject(HttpTestingController).expectOne('/api/tiendasganadoras/access')
+    TestBed.inject(HttpTestingController).expectOne('http://localhost:4200/api/tiendasganadoras/access')
       .flush({ loginPage: '/login' });
     fixture.detectChanges();
     const page = fixture.componentInstance;
@@ -318,7 +350,7 @@ describe('TiendasGanadoras', () => {
   it('displays the insertion error and disables retry until another file is selected', () => {
     const fixture = TestBed.createComponent(TiendasGanadoras);
     fixture.detectChanges();
-    TestBed.inject(HttpTestingController).expectOne('/api/tiendasganadoras/access')
+    TestBed.inject(HttpTestingController).expectOne('http://localhost:4200/api/tiendasganadoras/access')
       .flush({ loginPage: '/login' });
     fixture.detectChanges();
     const page = fixture.componentInstance;
@@ -346,7 +378,7 @@ describe('TiendasGanadoras', () => {
   it('keeps retry disabled without a selected file after a rejected import response', () => {
     const fixture = TestBed.createComponent(TiendasGanadoras);
     fixture.detectChanges();
-    TestBed.inject(HttpTestingController).expectOne('/api/tiendasganadoras/access')
+    TestBed.inject(HttpTestingController).expectOne('http://localhost:4200/api/tiendasganadoras/access')
       .flush({ loginPage: '/login' });
     fixture.detectChanges();
     fixture.componentInstance.formStatus.setFormStatus('error');
@@ -363,7 +395,7 @@ describe('TiendasGanadoras', () => {
   ] as const)('shows %s, clears the file and reenables the form', (status, label) => {
     const fixture = TestBed.createComponent(TiendasGanadoras);
     fixture.detectChanges();
-    TestBed.inject(HttpTestingController).expectOne('/api/tiendasganadoras/access')
+    TestBed.inject(HttpTestingController).expectOne('http://localhost:4200/api/tiendasganadoras/access')
       .flush({ loginPage: '/login' });
     fixture.detectChanges();
     const panel: PanelCarga = fixture.debugElement.query(By.directive(PanelCarga)).componentInstance;
@@ -386,7 +418,7 @@ describe('TiendasGanadoras', () => {
   it('keeps processing controls locked for fail, as in the original handler', () => {
     const fixture = TestBed.createComponent(TiendasGanadoras);
     fixture.detectChanges();
-    TestBed.inject(HttpTestingController).expectOne('/api/tiendasganadoras/access')
+    TestBed.inject(HttpTestingController).expectOne('http://localhost:4200/api/tiendasganadoras/access')
       .flush({ loginPage: '/login' });
     fixture.detectChanges();
     const panel: PanelCarga = fixture.debugElement.query(By.directive(PanelCarga)).componentInstance;
@@ -405,7 +437,7 @@ describe('TiendasGanadoras', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.upload-panel')).toBeNull();
-    TestBed.inject(HttpTestingController).expectOne('/api/tiendasganadoras/access')
+    TestBed.inject(HttpTestingController).expectOne('http://localhost:4200/api/tiendasganadoras/access')
       .flush({ loginPage: '/custom-login' }, { status: 401, statusText: 'Unauthorized' });
     expect(navigate).toHaveBeenCalledWith('/custom-login');
     expect(fixture.componentInstance.accesoPermitido).toBe(false);
@@ -414,7 +446,7 @@ describe('TiendasGanadoras', () => {
   it('reports unavailable access services without granting access', () => {
     const fixture = TestBed.createComponent(TiendasGanadoras);
     fixture.detectChanges();
-    TestBed.inject(HttpTestingController).expectOne('/api/tiendasganadoras/access')
+    TestBed.inject(HttpTestingController).expectOne('http://localhost:4200/api/tiendasganadoras/access')
       .flush({}, { status: 502, statusText: 'Bad Gateway' });
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Spring Boot');

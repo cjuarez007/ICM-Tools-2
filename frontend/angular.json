@@ -35,6 +35,11 @@
                 "input": "public"
               },
               {
+                "glob": "config.json",
+                "input": "src/app/shared/config",
+                "output": "config"
+              },
+              {
                 "glob": "**/*",
                 "input": "src/app/assets",
                 "output": "assets"
