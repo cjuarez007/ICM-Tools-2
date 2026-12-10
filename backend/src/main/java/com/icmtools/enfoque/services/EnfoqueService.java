@@ -14,14 +14,12 @@ import com.icmtools.files.application.services.FileService;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.jdbc.core.JdbcTemplate;
 import com.icmtools.enfoque.dto.RegistroEnfoque;
 import com.icmtools.enfoque.application.service.EnfoqueController.FechaEnfoque;
 import com.icmtools.integrations.application.services.IcmTableService;

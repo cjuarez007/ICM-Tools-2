@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import com.icmtools.shared.plantillacorreo.application.services.EnvioCorreoService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -89,6 +90,8 @@ public class EnfoqueController {
     private final Log log;
     private final EnvioCorreoService envioCorreoService;
     private final ObjectProvider<EnvioPGPClass> enviosPgp;
+    private final EnvioCorreoService envioCorreoService;
+
 
     public EnfoqueController(@Value("${icmtools.mail.to:}") String correoAdicional,
                              @Value("${icm.femcoep}") String modelo,
@@ -96,6 +99,7 @@ public class EnfoqueController {
                              Log log,
                              EnvioCorreoService envioCorreoService,
                              ObjectProvider<EnvioPGPClass> enviosPgp,
+                             EnvioCorreoService envioCorreoService,
                              FileService fileService, SharedController mensajes, FileClass fileClass,
                              @Value("${app.uploaded-files-dir:./data/UploadedFiles}") String uploadRoot) {
         this.correoAdicional = correoAdicional;
@@ -105,6 +109,7 @@ public class EnfoqueController {
         this.envioCorreoService = envioCorreoService;
         this.enviosPgp = enviosPgp;
         this.fileService = fileService;
+        this.envioCorreoService = envioCorreoService;
         this.mensajes = mensajes;
         this.fileClass = fileClass;
         this.uploadFolder = Path.of(uploadRoot).resolve(NOMBRE_PANTALLA);
