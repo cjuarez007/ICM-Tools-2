@@ -1,13 +1,15 @@
-import { NgModule } from '@angular/core';
-import { RouterModule, Routes } from '@angular/router';
+import { NgModule, type Type } from '@angular/core';
+import { type Data, RouterModule, Routes } from '@angular/router';
 import { MainLayout } from './layout/main-layout';
 import { Home } from './pages/home/home';
 import { BonosTransporte } from './pages/bonos-transporte/bonos-transporte';
 import { CierreVirtual } from './pages/cierre-virtual/cierre-virtual';
 import { EmpleadosLideres } from './pages/empleados-lideres/empleados-lideres';
 import { Enfoque } from './pages/enfoque/enfoque';
+import { EnfoqueDocumentacion } from './pages/enfoque/EnfoqueDocumentacion';
 import { ExceptionsUpload } from './pages/exceptions-upload/exceptions-upload';
 import { MultiTiendaFijoEntrada } from './pages/multi-tienda-fijo-entrada/multi-tienda-fijo-entrada';
+import { MultiTiendaFijoEntradaDocumentacion } from './pages/multi-tienda-fijo-entrada/MultiTiendaFijoEntradaDocumentacion';
 import { PagosManualesCarga } from './pages/pagos-manuales-carga/pagos-manuales-carga';
 import { TiendasUpload } from './pages/tiendas-upload/tiendas-upload';
 import { TiendasGanadoras } from './pages/tiendas-ganadoras/tiendas-ganadoras';
@@ -24,6 +26,16 @@ import { ConfigSalesPercentageCarga } from './pages/config-sales-percentage-carg
 import { HistEmpleadosActivos } from './pages/hist-empleados-activos/hist-empleados-activos';
 import { ImportMetas } from './pages/import-metas/import-metas';
 import { ImportVentas } from './pages/import-ventas/import-ventas';
+
+function paginaConDocumentacion(
+  path: string, component: Type<unknown>, title: string, guia: Type<unknown>, data: Data = {},
+): Routes {
+  return [
+    { path: `${path}/documentacion`, component: guia, title: `Documentación: ${title}`,
+      data: { guia: path, documentacion: true } },
+    { path, component, title, data: { ...data, guia: path } },
+  ];
+}
 
 const pages: Routes = [
   {
@@ -46,21 +58,14 @@ const pages: Routes = [
     component: EmpleadosLideres,
     title: 'Empleados Lideres',
   },
-  {
-    path: 'Enfoque',
-    component: Enfoque,
-    title: 'Enfoque',
-  },
+  ...paginaConDocumentacion('Enfoque', Enfoque, 'Enfoque', EnfoqueDocumentacion),
   {
     path: 'ExceptionsUpload',
     component: ExceptionsUpload,
     title: 'Carga de excepciones',
   },
-  {
-    path: 'MultiTiendaFijoEntrada',
-    component: MultiTiendaFijoEntrada,
-    title: 'Multi Tienda Fijo Entrada',
-  },
+  ...paginaConDocumentacion('MultiTiendaFijoEntrada', MultiTiendaFijoEntrada,
+    'Multi Tienda Fijo Entrada', MultiTiendaFijoEntradaDocumentacion),
   {
     path: 'PagosManualesCarga',
     component: PagosManualesCarga,
@@ -76,12 +81,8 @@ const pages: Routes = [
     component: TiendasGanadoras,
     title: 'Tiendas Ganadoras',
   },
-  {
-    path: 'MTTVEntradaEnfoque',
-    component: MttvEntradaEnfoque,
-    title: 'MTTV Entrada Enfoque',
-    data: { grupoMenu: 'MultiTienda Variable', etiquetaMenu: '1.1 Entrada Enfoque' },
-  },
+  ...paginaConDocumentacion('MTTVEntradaEnfoque', MttvEntradaEnfoque, 'Entrada Enfoque',
+    EnfoqueDocumentacion, { grupoMenu: 'MultiTienda Variable', etiquetaMenu: '1.1 Entrada Enfoque' }),
   {
     path: 'MTTVEntradaVentas',
     component: MttvEntradaVentas,

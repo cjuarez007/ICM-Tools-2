@@ -2,7 +2,12 @@ package com.icmtools.enfoque.application.service;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
+import java.time.format.ResolverStyle;
+import java.time.temporal.ChronoField;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -22,7 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.icmtools.backend.appcode.Log;
-import com.icmtools.backend.appcode.PlantillaCorreo;
+import com.icmtools.shared.plantillacorreo.application.services.EnvioCorreoService;
 import com.icmtools.backend.appcode.User;
 import org.springframework.beans.factory.annotation.Value;
 import com.icmtools.backend.customservice.EnvioPGPClass;
@@ -30,6 +35,7 @@ import com.icmtools.backend.customservice.FileClass;
 import com.icmtools.enfoque.dto.EnfoqueInsertDataRequest;
 import com.icmtools.enfoque.services.EnfoqueService;
 import com.icmtools.files.application.services.FileService;
+import com.icmtools.files.application.dto.CheckFileRequest;
 import com.icmtools.shared.services.SharedController;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -42,35 +48,65 @@ import jakarta.servlet.http.HttpSession;
 @RequestMapping("/enfoque")
 public class EnfoqueController {
 
+    public static final class FechaEnfoque {
+        public static final String FORMATOS_ADMITIDOS = "dd/MM/yyyy, dd-MM-yyyy o yyyy-MM-dd";
+        private static final DateTimeFormatter FORMATO = new DateTimeFormatterBuilder()
+                .appendPattern("dd/MM/").appendValue(ChronoField.YEAR, 4)
+                .toFormatter(Locale.ROOT).withResolverStyle(ResolverStyle.STRICT);
+        private static final DateTimeFormatter DIA_MES_ANIO = DateTimeFormatter.ofPattern("dd-MM-uuuu", Locale.ROOT)
+                .withResolverStyle(ResolverStyle.STRICT);
+
+        private FechaEnfoque() {}
+
+        public static LocalDate parse(String valor) {
+            if (valor.length() == 10) {
+                if (valor.charAt(4) == '-') {
+                    return LocalDate.parse(valor, DateTimeFormatter.ISO_LOCAL_DATE);
+                }
+                if (valor.charAt(2) == '-') {
+                    return LocalDate.parse(valor, DIA_MES_ANIO);
+                }
+            }
+            return LocalDate.parse(valor, FORMATO);
+        }
+
+        public static String format(LocalDate fecha) {
+            return fecha.format(FORMATO);
+        }
+    }
+
     private static final String NOMBRE_PANTALLA = "Enfoque";
     private static final Logger LOGGER = LoggerFactory.getLogger(EnfoqueController.class);
     /** Plantilla del correo de confirmacion de carga (misma del legado). */
     private static final int PLANTILLA_CONFIRMACION = 12;
 
     private final String correoAdicional;
+    private final String modelo;
     private final FileService fileService;
     private final FileClass fileClass;
     private final Path uploadFolder;
     private final SharedController mensajes;
     private final EnfoqueService enfoqueService;
     private final Log log;
-    private final ObjectProvider<PlantillaCorreo> plantillas;
+    private final EnvioCorreoService envioCorreoService;
     private final ObjectProvider<EnvioPGPClass> enviosPgp;
     private final EnvioCorreoService envioCorreoService;
 
 
     public EnfoqueController(@Value("${icmtools.mail.to:}") String correoAdicional,
+                             @Value("${icm.femcoep}") String modelo,
                              EnfoqueService enfoqueService,
                              Log log,
-                             ObjectProvider<PlantillaCorreo> plantillas,
+                             EnvioCorreoService envioCorreoService,
                              ObjectProvider<EnvioPGPClass> enviosPgp,
                              EnvioCorreoService envioCorreoService,
                              FileService fileService, SharedController mensajes, FileClass fileClass,
                              @Value("${app.uploaded-files-dir:./data/UploadedFiles}") String uploadRoot) {
         this.correoAdicional = correoAdicional;
+        this.modelo = modelo;
         this.enfoqueService = enfoqueService;
         this.log = log;
-        this.plantillas = plantillas;
+        this.envioCorreoService = envioCorreoService;
         this.enviosPgp = enviosPgp;
         this.fileService = fileService;
         this.envioCorreoService = envioCorreoService;
@@ -87,7 +123,7 @@ public class EnfoqueController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Session Expired or User Not Authenticated");
         }
         String nombre = file.getOriginalFilename();
-        if (file.isEmpty() || nombre == null) {
+        if (nombre == null || nombre.isBlank()) {
             return ResponseEntity.ok(Map.of("d", false, "m", "No se recibió ningún archivo."));
         }
         if (file.getSize() > 100L * 1024 * 1024) {
@@ -97,6 +133,9 @@ public class EnfoqueController {
         if (!lower.endsWith(".csv") && !lower.endsWith(".xlsx")) {
             return ResponseEntity.ok(Map.of("d", false, "m", "Tipo de archivo inválido (Solo .xlsx y .csv)."));
         }
+        if (file.isEmpty()) {
+            return ResponseEntity.ok(EnfoqueService.resultadoValidacion(EnfoqueService.ERROR_ARCHIVO_VACIO));
+        }
         fileClass.saveUploadedFile(file, uploadFolder.toString(), user.getEmail());
         return ResponseEntity.ok(Map.of("d", true));
     }
@@ -104,7 +143,26 @@ public class EnfoqueController {
     private User usuarioSesion(HttpServletRequest request) {
         HttpSession session = request.getSession(false);
         return session != null && session.getAttribute("User") instanceof User user
-                && user.getEmail() != null && !user.getEmail().isBlank() ? user : null;
+                && user.getEmail() != null && !user.getEmail().isBlank()
+                && user.getEmail().equals(fileClass.getSafeFileName(user.getEmail()))
+                && !user.getEmail().contains("/") && !user.getEmail().contains("\\") ? user : null;
+    }
+
+    @PostMapping("/validate")
+    public ResponseEntity<?> validar(@RequestBody CheckFileRequest solicitud, HttpServletRequest request) throws IOException {
+        User user = usuarioSesion(request);
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Session Expired or User Not Authenticated");
+        }
+        if (!NOMBRE_PANTALLA.equals(solicitud.fileType()) || !extensionAdmitida(solicitud.extension())) {
+            return ResponseEntity.badRequest().body("Módulo o extensión incorrectos.");
+        }
+        Object[][] filas = EnfoqueService.leerArchivo(fileService, solicitud.extension(), user.getEmail());
+        return ResponseEntity.ok(EnfoqueService.validarArchivo(fileService, filas));
+    }
+
+    private boolean extensionAdmitida(String extension) {
+        return ".csv".equals(extension) || ".xlsx".equals(extension);
     }
 
     @PostMapping(value = "/insertar", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -127,19 +185,19 @@ public class EnfoqueController {
                 society = "-1";
             }
 
-            if (!NOMBRE_PANTALLA.equals(safeFileType)) {
+            if (!NOMBRE_PANTALLA.equals(safeFileType) || !extensionAdmitida(safeExtension)) {
                 return ResponseEntity.badRequest().body("Tipo de archivo no válido para Enfoque.");
             }
-            Object[][] excelArray = fileService.getExcelArray(safeFileType, safeExtension, user.getEmail(), false);
+            Object[][] excelArray = EnfoqueService.leerArchivo(fileService, safeExtension, user.getEmail());
             int countCorrectos = 0;
             int countIncorrectos = 0;
             List<Map<String, Object>> registrosInvalidos = List.of();
 
             if (excelArray != null) {
                 String fileDataJson = enfoqueService.procesarExcelEnfoque(excelArray);
-                enfoqueService.importarCatalogosEnfoque(getModel(user));
+                enfoqueService.importarCatalogosEnfoque(modelo);
                 countCorrectos = enfoqueService.ejecutarValidaciones(
-                        user.getEmail(), getModel(user), LocalDateTime.now(),
+                        user.getEmail(), modelo, LocalDateTime.now(),
                         society, personnelDivision, fileDataJson);
                 registrosInvalidos = enfoqueService.registrosInvalidos();
                 countIncorrectos = registrosInvalidos.size();
@@ -155,12 +213,12 @@ public class EnfoqueController {
 
             if (cantidadTotal == 0) {
                 codigoRespuesta = 0;
-                mensaje = mensajes.getMessage(NOMBRE_PANTALLA, "SinImportacion");
+                mensaje = mensajes.getMessage(NOMBRE_PANTALLA, "ArchivoSinDatosValidos");
                 log.insertLog(NOMBRE_PANTALLA, "Insertar",
                         "No se encontraron registros por importar");
             } else if (countIncorrectos == cantidadTotal) {
                 codigoRespuesta = 0;
-                mensaje = mensajes.getMessage(NOMBRE_PANTALLA, "SinImportacion", cantidadTotal, countIncorrectos);
+                mensaje = mensajes.getMessage(NOMBRE_PANTALLA, "ArchivoSinDatosValidos");
                 log.insertLog(NOMBRE_PANTALLA, "Insertar",
                         "No se encontraron registros válidos por importar. Inválidos: " + cantidadTotal);
             } else if (countIncorrectos > 0) {
@@ -174,7 +232,7 @@ public class EnfoqueController {
                                 + ". Inválidos: " + countIncorrectos);
             } else {
                 codigoRespuesta = 1;
-                mensaje = mensajes.getMessage(NOMBRE_PANTALLA, "CargaCompleta", cantidadTotal);
+                mensaje = mensajes.getMessage(NOMBRE_PANTALLA, "CargaCompleta");
                 sendSuccessResponse(user);
                 sendSftp();
                 log.insertLog(NOMBRE_PANTALLA, "Insertar",
@@ -197,14 +255,6 @@ public class EnfoqueController {
                 .replaceAll("[\\p{Cntrl}]", "").replaceAll("[<>\"'`;\\\\]", "").trim();
     }
 
-    /** Modelo del usuario; si es DEBUG regresa el modelo por defecto configurado. */
-    private String getModel(User user) {
-        if ("DEBUG".equalsIgnoreCase(user.getModel())) {
-            return "femcoepdev";
-        }
-        return user.getModel();
-    }
-
     /**
      * Envia el correo de confirmacion (PlantillaCorreo 12) con el Excel de
      * Enfoque_InformacionCorreo adjunto. Si el envio falla, la carga continua
@@ -214,11 +264,8 @@ public class EnfoqueController {
         try {
             List<Map<String, Object>> informacion = enfoqueService.informacionCorreo();
             String archivoXlsx = generarReporte(informacion);
-            PlantillaCorreo correo = plantillas.getObject();
-            correo.setDestinatarios(destinatariosConfirmacion(user));
-            correo.setArchivoAdjunto(archivoXlsx);
-            //correo.enviar(PLANTILLA_CONFIRMACION);
-            envioCorreoService.Enviar(12,destinatariosConfirmacion(user),null,archivoXlsx,null,"femcoepprd");
+            envioCorreoService.Enviar(PLANTILLA_CONFIRMACION, destinatariosConfirmacion(user),
+                    null, archivoXlsx, null, modelo);
         } catch (Exception ex) {
             registrarFalloCorreo(ex);
         }

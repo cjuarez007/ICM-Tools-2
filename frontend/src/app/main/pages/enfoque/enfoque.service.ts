@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import type { FileCheckRequest, FileCheckResponse, ImportResponse } from '../../../shared/shared.models';
+import type { FileCheckRequest, FileCheckResponse, ImportResponse, ValidateExcelResponse } from '../../../shared/shared.models';
 
 interface EnfoqueImportRequest extends FileCheckRequest {
   Society: string;
@@ -21,5 +21,9 @@ export class EnfoqueService {
 
   importar(request: EnfoqueImportRequest): Observable<ImportResponse> {
     return this.http.post<ImportResponse>(`${this.baseUrl}/insertar`, request);
+  }
+
+  validar(request: FileCheckRequest) {
+    return this.http.post<ValidateExcelResponse>(`${this.baseUrl}/validate`, request);
   }
 }

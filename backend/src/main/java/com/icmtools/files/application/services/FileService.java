@@ -7,6 +7,8 @@ import com.icmtools.files.application.dto.DeleteFileRequest;
 import com.icmtools.files.application.dto.ValidateFileRequest;
 
 import org.apache.poi.ss.usermodel.DataFormatter;
+import org.apache.poi.ss.usermodel.CellType;
+import org.apache.poi.ss.usermodel.DateUtil;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
@@ -42,6 +44,11 @@ import java.util.Map;
 
 @Service
 public class FileService {
+
+    private static final DateTimeFormatter EXCEL_DATE = DateTimeFormatter.ofPattern("dd/MM/uuuu", Locale.ROOT);
+    private static final List<DateTimeFormatter> DATE_FORMATS = List.of("dd/MM/uuuu", "dd-MM-uuuu", "uuuu-MM-dd", "uuuu/MM/dd")
+            .stream().map(pattern -> DateTimeFormatter.ofPattern(pattern, Locale.ROOT)
+                    .withResolverStyle(java.time.format.ResolverStyle.STRICT)).toList();
 
     private final FileClass fileClass;
     private final Path uploadRoot;
@@ -105,6 +112,21 @@ public class FileService {
 
         int usedRows = excelArray.length;
         int usedColumns = excelArray[0].length;
+        boolean hasDataRows = false;
+        for (int row = 1; row < usedRows; row++) {
+            for (Object value : excelArray[row]) {
+                if (!blank(value)) {
+                    hasDataRows = true;
+                    break;
+                }
+            }
+            if (hasDataRows) {
+                break;
+            }
+        }
+        if (!hasDataRows) {
+            return validationError("<tr><td>Archivo vacío</td><td>El archivo no contiene registros para cargar.</td></tr>");
+        }
 
         if (usedColumns != request.columns().length) {
             return validationError("<tr><td>Cantidad incorrecta de columnas</td><td>El archivo contiene "
@@ -361,6 +383,18 @@ public class FileService {
         return Normalizer.normalize(result.toString(), Normalizer.Form.NFC);
     }
 
+    private static boolean validDate(String value) {
+        for (DateTimeFormatter format : DATE_FORMATS) {
+            try {
+                LocalDate.parse(value, format);
+                return true;
+            } catch (DateTimeParseException ignored) {
+                // Probar el siguiente formato admitido.
+            }
+        }
+        return false;
+    }
+
     private String validateTypes(Object[][] data, ValidateFileRequest request) {
         StringBuilder errors = new StringBuilder();
         for (int row = 1; row < data.length; row++) {
@@ -384,9 +418,8 @@ public class FileService {
                         }
                     }
                     case "Date", "Datetime" -> {
-                        if (!isValidDate(value)) {
-                            errors.append(columnRowError(row + 1, columnName,
-                                    "no es una fecha válida"));
+                        if (!validDate(value)) {
+                            errors.append(columnRowError(row + 1, columnName, "no es una fecha válida"));
                         }
                     }
                     case "Integer" -> {
@@ -472,8 +505,19 @@ public class FileService {
         try (BufferedReader reader = Files.newBufferedReader(file, charset)) {
             String line;
             while ((line = reader.readLine()) != null) {
-                if (!line.isBlank()) {
-                    lines.add(parseCsvLine(line));
+                if (line.isBlank()) {
+                    continue;
+                }
+                String[] values = parseCsvLine(line);
+                boolean hasValue = false;
+                for (String value : values) {
+                    if (value != null && !value.isBlank()) {
+                        hasValue = true;
+                        break;
+                    }
+                }
+                if (hasValue) {
+                    lines.add(values);
                 }
             }
         }
@@ -504,8 +548,10 @@ public class FileService {
             DataFormatter formatter = new DataFormatter();
             int columns = 0;
             for (Row row : sheet) {
-                if (row != null) {
-                    columns = Math.max(columns, row.getLastCellNum());
+                for (var cell : row) {
+                    if (cell.getCellType() != CellType.BLANK) {
+                        columns = Math.max(columns, cell.getColumnIndex() + 1);
+                    }
                 }
             }
 
@@ -516,7 +562,13 @@ public class FileService {
                 String[] values = new String[Math.max(columns, 3)];
                 boolean hasValue = false;
                 for (int column = 0; column < values.length; column++) {
-                    String formatted = formatter.formatCellValue(row.getCell(column));
+                    var cell = row.getCell(column);
+                    String formatted;
+                    if (cell != null && cell.getCellType() == CellType.NUMERIC && DateUtil.isCellDateFormatted(cell)) {
+                        formatted = cell.getLocalDateTimeCellValue().format(EXCEL_DATE);
+                    } else {
+                        formatted = formatter.formatCellValue(cell);
+                    }
                     values[column] = formatted == null ? "" : formatted;
                     if (!values[column].isBlank()) {
                         hasValue = true;
@@ -555,38 +607,16 @@ public class FileService {
     }
 
     private Path findFile(Path directory, String extension, String userEmail) throws IOException {
-        String module = directory.getFileName().toString();
-        if (userEmail == null && ("Enfoque".equalsIgnoreCase(module) || "TiendasGanadoras".equalsIgnoreCase(module))) {
+        if (userEmail == null) {
             userEmail = sessionEmail();
-            if (blank(userEmail) || !userEmail.equals(fileClass.getSafeFileName(userEmail))
-                    || userEmail.contains("/") || userEmail.contains("\\")) {
-                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Se requiere un usuario de sesion con correo valido");
-            }
         }
-        if (!Files.isDirectory(directory)) {
-            return null;
+        if (blank(userEmail) || !userEmail.equals(fileClass.getSafeFileName(userEmail))
+                || userEmail.contains("/") || userEmail.contains("\\")) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Se requiere un usuario de sesion con correo valido");
         }
-
-        String email = userEmail != null && !userEmail.isBlank() ? userEmail : sessionEmail();
-        if (!blank(email)) {
-            try {
-                String safeEmail = fileClass.getSafeFileName(email);
-                Path emailFile = directory.resolve(safeEmail + extension).normalize();
-                if (Files.isRegularFile(emailFile, LinkOption.NOFOLLOW_LINKS)) {
-                    return emailFile;
-                }
-            } catch (IllegalArgumentException ignored) {
-            }
-            if (userEmail != null) {
-                return null;
-            }
-        }
-
-        try (var files = Files.list(directory)) {
-            return files.filter(Files::isRegularFile)
-                    .filter(path -> path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(extension))
-                    .findFirst().orElse(null);
-        }
+        Path file = directory.resolve(userEmail + extension);
+        return Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)
+                && Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) ? file : null;
     }
 
     private String sessionEmail() {
@@ -657,17 +687,6 @@ public class FileService {
         } catch (Exception ignored) {
             return false;
         }
-    }
-
-    private boolean isValidDate(String value) {
-        for (String pattern : new String[]{"dd/MM/yyyy", "dd-MM-yyyy", "yyyy-MM-dd", "yyyy/MM/dd"}) {
-            try {
-                LocalDate.parse(value, DateTimeFormatter.ofPattern(pattern, Locale.ROOT));
-                return true;
-            } catch (DateTimeParseException ignored) {
-            }
-        }
-        return false;
     }
 
     private Map<String, Object> validationError(String errors) {

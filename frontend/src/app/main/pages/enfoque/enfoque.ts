@@ -115,15 +115,7 @@ export class Enfoque {
         switchMap((respuesta) => {
           if (respuesta.d === true) {
             this.setLoadingBar('Validando formato de Excel', 50);
-            return this.shared.validateExcel({
-              ...file,
-              columns: ['IDStore', 'Date', 'Value'],
-              types: ['String', 'Date', 'String'],
-              nulleable_columns: [],
-              LogPage: 'Enfoque',
-              LogType: 'Validar',
-              LogBody: '',
-            });
+            return this.enfoque.validar(file);
           }
           return of(respuesta);
         }),
@@ -131,7 +123,7 @@ export class Enfoque {
           if (respuesta.d !== true) {
             return of({ tipo: 'validacion' as const, respuesta });
           }
-          this.setLoadingBar('Importando a la base de datos...', 85);
+          this.setLoadingBar('Insertando datos...', 75);
           importacionEnviada = true;
           return this.enfoque.importar(importRequest).pipe(
             map((resultado) => ({ tipo: 'importacion' as const, respuesta: resultado })),
@@ -143,22 +135,28 @@ export class Enfoque {
         next: ({ tipo, respuesta }) => {
           this.cargando.set(false);
           if (tipo === 'validacion') {
-            const resumen = 'm' in respuesta && typeof respuesta.m === 'string' && respuesta.m
-              ? respuesta.m : 'No se pudo validar el archivo.';
-            this.mostrarError(typeof respuesta.d === 'string' ? `${resumen}<br>${respuesta.d}` : resumen);
+            const detalle = typeof respuesta.d === 'string' ? respuesta.d.trim() : '';
+            const resumen = 'm' in respuesta && typeof respuesta.m === 'string' ? respuesta.m.trim() : '';
+            const generico = 'No se pudo validar el archivo.';
+            this.mostrarError(detalle && resumen && resumen !== generico
+              ? `${resumen}<br>${detalle}` : detalle || resumen || generico);
             return;
           }
           this.archivoResultado.set(respuesta.f || '');
           if (respuesta.d === 1 || respuesta.d === 2) {
             this.setLoadingBar(respuesta.d === 2 ? '¡Carga parcial completada!' : '¡Completado!', 100);
             this.mensaje.set(respuesta.r || (respuesta.d === 2
-              ? 'La importación se completó parcialmente.'
-              : 'La importación se completó correctamente.'));
+              ? 'La carga fue parcial. Revisa el archivo de registros inválidos.'
+              : 'El archivo se importó correctamente.'));
             this.formStatus.setFormStatus(respuesta.d === 2 ? 'partial' : 'success');
+            if (respuesta.d === 2 && respuesta.f) {
+              void this.descargarResultado();
+            }
             return;
           }
-          this.setLoadingBar('No se completó la importación', 100);
-          this.mostrarError(respuesta.r || respuesta.m || 'No se importaron registros.');
+          if (respuesta.d === 3) this.setLoadingBar('¡Completado con Errores!', 100);
+          if (respuesta.d === 4) this.setLoadingBar('No se cargaron datos.', 100);
+          this.mostrarError(respuesta.r || 'No se encontró información válida para importar. Revisa el archivo.');
         },
         error: (error: unknown) => {
           this.cargando.set(false);
@@ -181,11 +179,14 @@ export class Enfoque {
   }
 
   async descargarResultado(): Promise<void> {
+    this.cargando.set(true);
     try {
       await this.download.downloadAndDeleteFile(this.archivoResultado());
       this.archivoResultado.set('');
     } catch {
       this.mostrarError('No se pudo descargar el archivo de registros inválidos.');
+    } finally {
+      this.cargando.set(false);
     }
   }
 }

@@ -7,9 +7,9 @@
             "name": "BackendIcmtools - DEV",
             "request": "launch",
             "mainClass": "com.icmtools.BackendIcmtoolsApplication",
-            "projectName": "backend-icmtools",
+            "projectName": "backend",
             "args": "--spring.profiles.active=dev",
-            "envFile": "${workspaceFolder}/.env"
+            "envFile": "${workspaceFolder}/backend/.env"
         },
         {
             "type": "java",
@@ -18,7 +18,7 @@
             "mainClass": "com.icmtools.BackendIcmtoolsApplication",
             "projectName": "backend-icmtools",
             "args": "--spring.profiles.active=qa",
-            "envFile": "${workspaceFolder}/.env"
+            "envFile": "${workspaceFolder}/backend/.env"
         },
         {
             "type": "java",
@@ -27,7 +27,7 @@
             "mainClass": "com.icmtools.BackendIcmtoolsApplication",
             "projectName": "backend-icmtools",
             "args": "--spring.profiles.active=prd",
-            "envFile": "${workspaceFolder}/.env"
+            "envFile": "${workspaceFolder}/backend/.env"
         }
     ]
 }
