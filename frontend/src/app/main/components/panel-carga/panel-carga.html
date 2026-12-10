@@ -123,6 +123,14 @@
     }
   </footer>
 </section>
+@if (mostrarAvisoCarga && (!filtrosSeleccionados || formulario.controls.archivo.invalid)) {
+  <p class="aviso-carga" role="alert">
+    <span>Seleccione filtros y archivo para la carga.</span>
+    <svg class="aviso-carga__icono" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 2 1 21h22L12 2zm-1 6h2v6h-2V8zm0 8h2v2h-2v-2z"></path>
+    </svg>
+  </p>
+}
 @if (estadoResultado === 'processing') {
   <p class="aviso-procesamiento" role="status">
     <svg class="aviso-procesamiento__icono" viewBox="0 0 24 24" aria-hidden="true">

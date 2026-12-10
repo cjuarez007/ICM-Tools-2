@@ -1,3 +1,27 @@
+:host .aviso-filtros {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  width: 100%;
+  max-width: 1000px;
+  margin: 8px auto 0;
+  padding: 13px 18px;
+  border: 1px solid #ffe69c;
+  border-radius: 4px;
+  background: #fff3cd;
+  color: #664d03;
+  font: 14px Arial, Helvetica, sans-serif;
+}
+
+.aviso-filtros__icono {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
 :host ::ng-deep .resultado-carga__contenido table td > span {
   display: none;
 }

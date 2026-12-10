@@ -68,6 +68,7 @@ export class PanelCarga implements OnChanges, OnDestroy, OnInit {
 
   nombreArchivo = 'Ningún archivo seleccionado';
   mensajeArchivo = '';
+  mostrarAvisoCarga = false;
   archivoValido = false;
   procesando = false;
   importacionDeshabilitada = false;
@@ -252,6 +253,7 @@ export class PanelCarga implements OnChanges, OnDestroy, OnInit {
   }
 
   onArchivoSeleccionado(event: Event): void {
+    this.mostrarAvisoCarga = false;
     const input = event.target as HTMLInputElement;
     const archivo = input.files?.item(0) ?? null;
 
@@ -295,6 +297,7 @@ export class PanelCarga implements OnChanges, OnDestroy, OnInit {
   }
 
   private limpiarArchivo(): void {
+    this.mostrarAvisoCarga = false;
     this.formulario.controls.archivo.reset(null);
     if (this.archivoInput) {
       this.archivoInput.nativeElement.value = '';
@@ -377,8 +380,23 @@ export class PanelCarga implements OnChanges, OnDestroy, OnInit {
     enlace.click();
   }
 
+  get filtrosSeleccionados(): boolean {
+    const valores = this.formulario.getRawValue();
+    const controlesRequeridos = [valores.sociedad, valores.division];
+    if (this.mostrarTercerFiltro) {
+      controlesRequeridos.push(valores.tercerFiltro);
+    }
+    return controlesRequeridos.every((valor) => valor !== null && valor !== undefined);
+  }
+
   iniciarImportacion(): void {
-    if (this.validarArchivo() && this.formulario.valid) {
+    const archivoValido = this.validarArchivo();
+    this.mostrarAvisoCarga = !this.filtrosSeleccionados || !archivoValido;
+    this.changeDetector.markForCheck();
+    if (this.mostrarAvisoCarga) {
+      return;
+    }
+    if (this.formulario.valid) {
       const archivo = this.formulario.controls.archivo.value;
       if (archivo) {
         this.importar.emit(archivo);

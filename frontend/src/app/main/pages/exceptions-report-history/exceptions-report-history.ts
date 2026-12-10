@@ -35,6 +35,7 @@ export class ExceptionsReportHistory implements OnInit {
   // El aviso de procesamiento se muestra desde esta página (debajo de los estados); el panel solo recibe el estado sin 'processing'.
   readonly estadoPanel = computed(() => this.formStatus.status() === 'processing' ? 'newfile' : this.formStatus.status());
   readonly mensaje = signal('');
+  readonly avisoFiltros = signal('');
   readonly resultadoVisible = signal(false);
   readonly modalVisible = signal(false);
   readonly modalTitulo = signal('');
@@ -151,6 +152,7 @@ export class ExceptionsReportHistory implements OnInit {
   }
 
   limpiarResultado(): void {
+    this.avisoFiltros.set('');
     this.archivoResultado.set('');
     this.formStatus.setFormStatus('newfile');
     this.ocultarResultado();
@@ -173,8 +175,10 @@ export class ExceptionsReportHistory implements OnInit {
     const sociedad = this.sociedad == null ? '' : String(this.sociedad).trim();
     const division = this.division == null ? '' : String(this.division).trim();
     this.ocultarResultado();
+    this.avisoFiltros.set('');
     if (!periodo || periodo === '-1' || !sociedad || sociedad === '-1' || !division || division === '-1') {
-      this.mostrarError('Por favor seleccione Periodo, Sociedad y División de Personal.');
+      this.formStatus.setFormStatus('newfile');
+      this.avisoFiltros.set('Por favor seleccione Periodo, Sociedad y División de Personal.');
       return;
     }
 

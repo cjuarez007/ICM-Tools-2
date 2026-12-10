@@ -27,7 +27,6 @@ describe('ExceptionsConfiguration', () => {
     const fixture = TestBed.createComponent(ExceptionsConfiguration);
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
-    http.expectOne(request => request.url === '/api/shared/periods').flush({ l: [] });
     http.expectOne('/api/shared/societies').flush([{ IDSociety: 'S1', Description: 'Sociedad 1' }]);
     fixture.detectChanges();
     const panel = fixture.debugElement.query(By.directive(PanelCarga)).injector.get(PanelCarga);
@@ -116,13 +115,31 @@ describe('ExceptionsConfiguration', () => {
     expect(filters.querySelector('b')).toBeNull();
   });
 
-  it('rejects missing filters without sending a request', () => {
+  it('shows a warning for missing filters without sending a request and clears it on a valid query', () => {
     const { fixture, http, panel } = prepararPantalla();
-    fixture.componentInstance.mostrarReporte();
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('button.action-button');
+    expect(button.disabled).toBe(false);
+    button.click();
     fixture.detectChanges();
-    expect(fixture.componentInstance.formStatus.errorMessage()).toContain('seleccione Sociedad y División');
+    expect(fixture.nativeElement.querySelector('.aviso-filtros[role=alert]').textContent)
+      .toContain('Por favor seleccione Sociedad y División de Personal.');
+    expect(fixture.nativeElement.querySelector('.resultado-carga--error')).toBeNull();
+    expect(fixture.componentInstance.formStatus.errorMessage()).toBe('');
     expect(panel.procesando).toBe(false);
     http.expectNone(endpoint);
+
+    seleccionarFiltros(panel, http);
+    panel.formulario.controls.division.setValue(null);
+    button.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.aviso-filtros')).not.toBeNull();
+    http.expectNone(endpoint);
+
+    panel.formulario.controls.division.setValue('D1');
+    button.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.aviso-filtros')).toBeNull();
+    http.expectOne(endpoint).flush({ d: true, r: '<p>Configuración</p>' });
   });
 
   it('rejects the legacy unselected value and clears the previous report', () => {
@@ -132,7 +149,8 @@ describe('ExceptionsConfiguration', () => {
     fixture.componentInstance.mensaje.set(tabla);
     fixture.componentInstance.mostrarReporte();
     expect(fixture.componentInstance.mensaje()).toBe('');
-    expect(fixture.componentInstance.formStatus.status()).toBe('error');
+    expect(fixture.componentInstance.formStatus.status()).toBe('newfile');
+    expect(fixture.componentInstance.avisoFiltros()).toContain('seleccione Sociedad y División');
     http.expectNone(endpoint);
   });
 

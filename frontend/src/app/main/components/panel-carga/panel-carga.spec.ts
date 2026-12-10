@@ -142,6 +142,69 @@ describe('PanelCarga: sociedades', () => {
     expect(button.querySelector('path')?.getAttribute('d')).toBe('M12 16V4m0 0 5 5m-5-5-5 5M5 20h14');
   });
 
+  it.each([false, true])('avisa sin importar si faltan filtros (tercer filtro visible: %s)', (mostrarTercerFiltro) => {
+    const fixture = TestBed.createComponent(PanelCarga);
+    fixture.componentRef.setInput('sociedades', [{ value: 1, label: 'Sociedad A' }]);
+    fixture.componentRef.setInput('divisiones', [{ value: 2, label: 'División B' }]);
+    fixture.componentRef.setInput('mostrarTercerFiltro', mostrarTercerFiltro);
+    fixture.componentRef.setInput('tercerFiltroOpciones', [{ value: 'periodo', label: 'Periodo' }]);
+    fixture.detectChanges();
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('button.import-button');
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('input[type=file]');
+    const component = fixture.componentInstance;
+    const importar = vi.spyOn(component.importar, 'emit');
+    const archivo = new File(['contenido'], 'tiendas.csv');
+
+    Object.defineProperty(input, 'files', {
+      value: { item: () => archivo }, configurable: true,
+    });
+    input.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(button.disabled).toBe(false);
+    expect(fixture.nativeElement.querySelector('.aviso-carga')).toBeNull();
+    button.click();
+    fixture.detectChanges();
+    expect(importar).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('.aviso-carga[role=alert]').textContent)
+      .toContain('Seleccione filtros y archivo para la carga.');
+
+    component.formulario.controls.sociedad.setValue(1);
+    button.click();
+    fixture.detectChanges();
+    expect(importar).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('.aviso-carga')).not.toBeNull();
+
+    component.formulario.controls.division.setValue(2);
+    if (mostrarTercerFiltro) {
+      button.click();
+      fixture.detectChanges();
+      expect(importar).not.toHaveBeenCalled();
+      expect(fixture.nativeElement.querySelector('.aviso-carga')).not.toBeNull();
+      component.formulario.controls.tercerFiltro.setValue('periodo');
+    }
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.aviso-carga')).toBeNull();
+    expect(button.disabled).toBe(false);
+    button.click();
+    fixture.detectChanges();
+    expect(importar).toHaveBeenCalledExactlyOnceWith(archivo);
+    expect(fixture.nativeElement.querySelector('.aviso-carga')).toBeNull();
+  });
+
+  it('advierte y no importa al invocar la carga sin archivo aunque los filtros estén completos', () => {
+    const fixture = TestBed.createComponent(PanelCarga);
+    fixture.componentRef.setInput('soloTodas', true);
+    fixture.detectChanges();
+    const importar = vi.spyOn(fixture.componentInstance.importar, 'emit');
+
+    fixture.componentInstance.iniciarImportacion();
+    fixture.detectChanges();
+
+    expect(importar).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('.aviso-carga[role=alert]').textContent)
+      .toContain('Seleccione filtros y archivo para la carga.');
+  });
+
   it('cancela la solicitud al recibir opciones externas o destruirse', () => {
     const fixture = TestBed.createComponent(PanelCarga);
     fixture.detectChanges();

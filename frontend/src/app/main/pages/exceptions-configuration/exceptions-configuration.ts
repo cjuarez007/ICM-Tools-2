@@ -29,6 +29,7 @@ export class ExceptionsConfiguration {
   readonly cargando = signal(false);
   readonly formStatus = inject(FormStatusService);
   readonly mensaje = signal('');
+  readonly avisoFiltros = signal('');
   @ViewChild(PanelCarga) set panelCarga(panel: PanelCarga | undefined) {
     this.formStatus.setFormTarget(panel);
   }
@@ -101,6 +102,7 @@ export class ExceptionsConfiguration {
   }
 
   limpiarResultado(): void {
+    this.avisoFiltros.set('');
     this.archivoResultado.set('');
     this.formStatus.setFormStatus('newfile');
     this.mensaje.set('');
@@ -112,8 +114,10 @@ export class ExceptionsConfiguration {
     const sociedad = this.sociedad == null ? '' : String(this.sociedad).trim();
     const division = this.division == null ? '' : String(this.division).trim();
     this.mensaje.set('');
+    this.avisoFiltros.set('');
     if (!sociedad || sociedad === '-1' || !division || division === '-1') {
-      this.mostrarError('Por favor seleccione Sociedad y División de Personal.');
+      this.formStatus.setFormStatus('newfile');
+      this.avisoFiltros.set('Por favor seleccione Sociedad y División de Personal.');
       return;
     }
 

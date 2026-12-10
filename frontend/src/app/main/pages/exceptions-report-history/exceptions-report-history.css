@@ -7,6 +7,7 @@
   margin-bottom: 0;
 }
 
+.aviso-filtros,
 .aviso-procesamiento {
   box-sizing: border-box;
   display: flex;
@@ -23,6 +24,11 @@
   font: 14px Arial, Helvetica, sans-serif;
 }
 
+.aviso-filtros {
+  justify-content: space-between;
+}
+
+.aviso-filtros__icono,
 .aviso-procesamiento__icono {
   flex: 0 0 16px;
   width: 16px;
