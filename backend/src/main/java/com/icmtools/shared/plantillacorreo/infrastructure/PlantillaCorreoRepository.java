@@ -2,6 +2,7 @@ package com.icmtools.shared.plantillacorreo.infrastructure;
 
 import com.icmtools.shared.plantillacorreo.domain.entities.PlantillaCorreo;
 import org.springframework.jdbc.core.BeanPropertyRowMapper;
+import org.springframework.jdbc.core.DataClassRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -29,7 +30,7 @@ public class PlantillaCorreoRepository {
 
         return jdbcTemplate.query(
                 sql,
-                new BeanPropertyRowMapper<>(PlantillaCorreo.class),
+                new DataClassRowMapper<>(PlantillaCorreo.class),
                 id
         ).stream().findFirst();
     }

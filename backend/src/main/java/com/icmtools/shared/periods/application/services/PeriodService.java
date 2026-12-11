@@ -1,8 +1,8 @@
 package com.icmtools.shared.periods.application.services;
 
-import com.icmtools.integrations.application.dto.IcmQueryRequestDto;
-import com.icmtools.integrations.application.mappers.IcmQueryMapper;
-import com.icmtools.integrations.infrastructure.clients.RestIcmClient;
+import com.icmtools.integrations.icm.application.dto.IcmQueryRequestDto;
+import com.icmtools.integrations.icm.application.mappers.IcmQueryMapper;
+import com.icmtools.integrations.icm.infrastructure.clients.RestIcmClient;
 import com.icmtools.shared.periods.application.dto.PeriodDto;
 
 import org.springframework.stereotype.Service;

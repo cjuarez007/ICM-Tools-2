@@ -1,6 +1,6 @@
 package com.icmtools.security.application.services;
 
-import com.icmtools.payees.application.services.PayeeService;
+import com.icmtools.shared.payees.application.services.PayeeService;
 import com.icmtools.security.application.dto.SessionStartRequest;
 import com.icmtools.security.config.SecurityProperties;
 import com.icmtools.security.domain.entities.User;

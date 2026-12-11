@@ -4,6 +4,14 @@ import org.springframework.http.HttpStatus;
 
 public enum ApiErrorCode {
 
+    FILE_IMPORT_ERROR(
+            HttpStatus.INTERNAL_SERVER_ERROR,
+            "Error en la importación",
+            "No fue posible completar la importación del archivo.",
+            "Intenta nuevamente más tarde o contacta al área de soporte.",
+            MessageType.ERROR
+    ),
+
     ACCESS_DENIED(
             HttpStatus.FORBIDDEN,
             "Aviso: Acceso Denegado",

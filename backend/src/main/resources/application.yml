@@ -135,6 +135,8 @@ management:
 icm:
   base-url: https://api.cloud.varicent.com/api/v1
   token: ${ICM_TOKEN}
+  file-upload:
+    directory: ./data/UploadedFiles
 
 springdoc:
   api-docs:

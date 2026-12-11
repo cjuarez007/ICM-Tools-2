@@ -40,10 +40,7 @@ public class SharedController {
     public ResponseEntity<List<SociedadDto>> getSocieties(
             @AuthenticationPrincipal User user) {
 
-        var result = sociedadService.getSocietiesExternalTables(
-                user.email().toLowerCase(Locale.ROOT),
-                user.model().toLowerCase(Locale.ROOT)
-        );
+        var result = sociedadService.getSocietiesExternalTables(user);
 
         if (result.isEmpty()) {
             return ResponseEntity.noContent().build();
@@ -90,4 +87,5 @@ public class SharedController {
 
         return ResponseEntity.ok(result);
     }
+
 }

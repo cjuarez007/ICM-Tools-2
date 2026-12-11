@@ -1,32 +1,42 @@
 package com.icmtools.shared.sociedades.application.services;
 
-import com.icmtools.integrations.application.dto.IcmQueryRequestDto;
-import com.icmtools.integrations.application.mappers.IcmQueryMapper;
-import com.icmtools.integrations.infrastructure.clients.RestIcmClient;
-import com.icmtools.payees.application.services.PayeeService;
+import com.icmtools.integrations.icm.application.dto.IcmQueryRequestDto;
+import com.icmtools.integrations.icm.application.dto.IcmQueryResponseDto;
+import com.icmtools.integrations.icm.application.mappers.IcmQueryMapper;
+import com.icmtools.integrations.icm.infrastructure.clients.RestIcmClient;
+import com.icmtools.shared.payees.application.services.PayeeService;
+import com.icmtools.security.domain.entities.User;
+import com.icmtools.shared.logs.application.services.LogService;
 import com.icmtools.shared.sociedades.application.dto.SociedadDto;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Locale;
 
 @Service
 public class SociedadService {
 
     private final RestIcmClient icmClient;
     private final PayeeService payeeService;
+    private final LogService logService;
+    private static final Logger log = LoggerFactory.getLogger(SociedadService.class);
 
     public SociedadService(
             RestIcmClient icmClient,
-            PayeeService payeeService) {
+            PayeeService payeeService,
+            LogService logService) {
 
         this.icmClient = icmClient;
         this.payeeService = payeeService;
+        this.logService=logService;
     }
 
-    public List<SociedadDto> getSocietiesExternalTables(
-            String email,
-            String model) {
+    public List<SociedadDto> getSocietiesExternalTables(User user) {
+
+        String email = user.email().toLowerCase(Locale.ROOT);
+        String model = user.model().toLowerCase(Locale.ROOT);
 
         var payeeId = payeeService.getPayeeByUserEmail(email, model);
 
@@ -65,7 +75,25 @@ public class SociedadService {
                 1000
         );
 
-        var response = icmClient.query(request, model);
+        IcmQueryResponseDto response;
+
+        try {
+            response = icmClient.query(request, model);
+        } catch (RuntimeException ex) {
+
+            String descripcionError="Error al consultar sociedades en ICM";
+            logService.insertLog(
+                    user,
+                    "Sociedades",
+                    "ERROR",
+                    descripcionError + ex.getMessage(),
+                    null
+            );
+
+            log.error(descripcionError, ex);
+
+            throw ex;
+        }
 
         return IcmQueryMapper.mapResponse(
                 response,

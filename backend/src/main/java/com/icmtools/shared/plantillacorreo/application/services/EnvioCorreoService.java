@@ -1,8 +1,8 @@
 package com.icmtools.shared.plantillacorreo.application.services;
 
-import com.icmtools.integrations.application.dto.IcmEmailAttachmentDto;
-import com.icmtools.integrations.application.dto.IcmEmailRequestDto;
-import com.icmtools.integrations.infrastructure.clients.RestIcmClient;
+import com.icmtools.integrations.icm.application.dto.IcmEmailAttachmentDto;
+import com.icmtools.integrations.icm.application.dto.IcmEmailRequestDto;
+import com.icmtools.integrations.icm.infrastructure.clients.RestIcmClient;
 import com.icmtools.shared.plantillacorreo.domain.entities.PlantillaCorreo;
 import org.springframework.stereotype.Service;
 
@@ -46,10 +46,10 @@ public class EnvioCorreoService {
 
         String ccParametro =(cc != null && !cc.isBlank()) ? cc + ";" : "";
 
-        String destinatariosFinal = destinatariosParametro + plantilla.getDestinatarios();
-        String ccFinal = ccParametro + plantilla.getCc();
-        String asunto = plantilla.getAsunto();
-        String mensaje = plantilla.getMensaje()
+        String destinatariosFinal = destinatariosParametro + plantilla.destinatarios();
+        String ccFinal = ccParametro + plantilla.cc();
+        String asunto = plantilla.asunto();
+        String mensaje = plantilla.mensaje()
                 .replace("\n", "")
                 .replace("\t", "");
 
