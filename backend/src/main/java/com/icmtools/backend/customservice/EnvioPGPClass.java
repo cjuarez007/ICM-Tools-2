@@ -11,8 +11,9 @@ import java.util.List;
 
 import javax.sql.DataSource;
 
-import com.icmtools.backend.appcode.User;
+//import com.icmtools.backend.appcode.User;
 import com.icmtools.backend.pgptosftp.PgpSftpService;
+import com.icmtools.security.domain.entities.User;
 import jakarta.servlet.http.HttpSession;
 import org.bouncycastle.openpgp.PGPException;
 import org.springframework.beans.factory.config.ConfigurableBeanFactory;
@@ -183,32 +184,31 @@ public class EnvioPGPClass {
      * @throws SQLException si no se puede registrar el envio
      * @throws IllegalStateException si la sesion tiene un usuario incompatible o falla el envio
      */
-    public void enviar() throws SQLException {
+    public void enviar(User user) throws SQLException {
         cargarValores();
         validarParametrosRequeridos();
 
         usuario = "";
         modelo = "";
         registros = 0;
-        RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
-        HttpSession session = attributes instanceof ServletRequestAttributes servletAttributes
-                ? servletAttributes.getRequest().getSession(false) : null;
-        Object sessionUser = session == null ? null : session.getAttribute("User");
-        if (sessionUser != null && !(sessionUser instanceof User)) {
-            throw new IllegalStateException("El atributo User de la sesion tiene un tipo incompatible");
-        }
+//        RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
+//        HttpSession session = attributes instanceof ServletRequestAttributes servletAttributes
+//                ? servletAttributes.getRequest().getSession(false) : null;
+//        Object sessionUser = session == null ? null : session.getAttribute("User");
+//        if (sessionUser != null && !(sessionUser instanceof User)) {
+//            throw new IllegalStateException("El atributo User de la sesion tiene un tipo incompatible");
+//        }
 
         String mensaje;
-        if (sessionUser == null) {
-            mensaje = "Usuario no autenticado o sesión expirada.";
-        } else {
-            User user = (User) sessionUser;
-            usuario = user.getEmail();
-            String userModel = user.getModel();
-            modelo = userModel == null || userModel.isEmpty() || userModel.equals("DEBUG")
-                    ? modeloOmision : userModel;
+//        if (sessionUser == null) {
+//            mensaje = "Usuario no autenticado o sesión expirada.";
+//        } else {
+            usuario = user.email();
+            String userModel = user.model();
+//            modelo = userModel == null || userModel.isEmpty() || userModel.equals("DEBUG")
+//                    ? modeloOmision : userModel;
             mensaje = enviarArchivoPGP();
-        }
+       // }
 
         registrarEnvio(mensaje);
         if (!"OK".equals(mensaje) && !"Sin Registros".equals(mensaje)) {

@@ -1,6 +1,6 @@
 package com.icmtools.files.application.services;
 
-import com.icmtools.backend.appcode.User;
+//import com.icmtools.backend.appcode.User;
 import com.icmtools.backend.customservice.FileClass;
 import com.icmtools.files.application.dto.CheckFileRequest;
 import com.icmtools.files.application.dto.DeleteFileRequest;
@@ -59,7 +59,7 @@ public class FileService {
         this.uploadRoot = Path.of(uploadedFilesDirectory).toAbsolutePath().normalize();
     }
 
-    public Map<String, Object> checkExists(CheckFileRequest request) throws IOException {
+    public Map<String, Object> checkExists(CheckFileRequest request, String email) throws IOException {
         if (request == null || blank(request.fileType()) || blank(request.extension())) {
             return Map.of("d", false, "m", "Parámetros Módulo o Extensión no permitidos.");
         }
@@ -75,7 +75,7 @@ public class FileService {
             return Map.of("d", false, "m", "Intento de Path Traversal bloqueado.");
         }
 
-        Path file = findFile(directory, extension);
+        Path file = findFile(directory, extension, email);
         if (file == null) {
             return Map.of("d", false,
                     "m", "No se pudo cargar el documento porque no existe en la carpeta del servidor, vuelva a intentar la carga.");
@@ -331,9 +331,9 @@ public class FileService {
 
     public Object[][] getExcelArray(String module, String extension,
                                     String userEmail, boolean allowDuplicateEntries) throws IOException {
-        if (userEmail != null && userEmail.isBlank()) {
-            throw new IllegalArgumentException("El correo del usuario no puede estar vacio");
-        }
+//        if (userEmail != null && userEmail.isBlank()) {
+//            throw new IllegalArgumentException("El correo del usuario no puede estar vacio");
+//        }
         String safeModule = sanitizeModule(module);
         String safeExtension = sanitizeExtension(extension);
         if (safeModule == null || safeExtension == null) {
@@ -602,14 +602,14 @@ public class FileService {
         return unique.values().toArray(Object[][]::new);
     }
 
-    private Path findFile(Path directory, String extension) throws IOException {
-        return findFile(directory, extension, null);
-    }
+//    private Path findFile(Path directory, String extension) throws IOException {
+//        return findFile(directory, extension, null);
+//    }
 
     private Path findFile(Path directory, String extension, String userEmail) throws IOException {
-        if (userEmail == null) {
-            userEmail = sessionEmail();
-        }
+//        if (userEmail == null) {
+//            userEmail = sessionEmail();
+//        }
         if (blank(userEmail) || !userEmail.equals(fileClass.getSafeFileName(userEmail))
                 || userEmail.contains("/") || userEmail.contains("\\")) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Se requiere un usuario de sesion con correo valido");
@@ -619,18 +619,18 @@ public class FileService {
                 && Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) ? file : null;
     }
 
-    private String sessionEmail() {
-        RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
-        if (!(attributes instanceof ServletRequestAttributes servletAttributes)) {
-            return null;
-        }
-        HttpSession session = servletAttributes.getRequest().getSession(false);
-        if (session == null) {
-            return null;
-        }
-        Object user = session.getAttribute("User");
-        return user instanceof User appUser ? appUser.getEmail() : null;
-    }
+//    private String sessionEmail() {
+//        RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
+//        if (!(attributes instanceof ServletRequestAttributes servletAttributes)) {
+//            return null;
+//        }
+//        HttpSession session = servletAttributes.getRequest().getSession(false);
+//        if (session == null) {
+//            return null;
+//        }
+//        Object user = session.getAttribute("User");
+//        return user instanceof User appUser ? appUser.getEmail() : null;
+//    }
 
     private String sanitizeModule(String value) {
         if (blank(value) || value.contains("..") || value.contains("/") || value.contains("\\")) {
