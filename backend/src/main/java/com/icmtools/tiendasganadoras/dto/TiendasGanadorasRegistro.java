@@ -7,5 +7,5 @@ package com.icmtools.tiendasganadoras.dto;
  * @param tienda identificador de tienda
  * @param concurso identificador de concurso
  */
-public record Registro(String plaza, String tienda, String concurso) {
+public record TiendasGanadorasRegistro(String plaza, String tienda, String concurso) {
 }

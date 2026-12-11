@@ -1,0 +1,44 @@
+<nav aria-label="Manual de Ayuda">
+  <a class="titulo" href="/MultiTiendaFijoEntrada/documentacion#modulo">Manual de Ayuda</a>
+  @for (seccion of secciones; track seccion[0]) {
+    <a [href]="'/MultiTiendaFijoEntrada/documentacion#' + seccion[0]"
+       [attr.aria-current]="(fragmento() || 'modulo') === seccion[0] ? 'location' : null"
+       [class.principal]="['modulo', 'plantilla', 'carga'].includes(seccion[0])">{{ seccion[1] }}</a>
+  }
+</nav>
+<article>
+  <h1 id="modulo">Módulo MultiTienda Fijo Entrada</h1>
+  <p>Módulo de ICM Tools creado en octubre de 2025 para el modelo FEMCOEP de Varicent ICM Cloud.</p>
+  <h3 id="objetivo">Objetivo</h3>
+  <p>Importar los registros de MultiTienda Fijo Entrada desde un archivo.</p>
+  <h3 id="acceso">Acceso y Uso</h3>
+  <p>Acceda desde el portal ICMWeb con su sesión del modelo FEMCOEP.</p>
+  <h2 id="plantilla">Plantilla</h2>
+  <p>La plantilla muestra las columnas necesarias y una fila de ejemplo.</p>
+  <h3 id="descarga">Descarga</h3>
+  <p><a class="descargar" href="/TemplateFiles/ICMToolsPlantilla_MultiTiendaFijoEntrada.xlsx" download>Descargar archivo</a></p>
+  @if (avisoVisible()) {
+    <aside role="alert"><strong>¡Importante!</strong> Reemplace los valores de ejemplo por datos reales.
+      <button type="button" aria-label="Cerrar aviso" (click)="avisoVisible.set(false)">×</button>
+    </aside>
+  }
+  <img src="/assets/images/Modulos/MultiTiendaFijoEntrada/Ejemplo_MultiTiendaFijoEntrada.png" alt="Ejemplo de las ocho columnas de MultiTienda Fijo Entrada">
+  <h3 id="archivo">Archivo</h3>
+  <p>Use un XLSX o un CSV separado por comas, de hasta 100 MB. Puede elegir el nombre del archivo.
+    Conserve los encabezados en la primera fila e ingrese los registros desde la segunda.</p>
+  <h2 id="carga">Carga</h2>
+  <p>Abra la <a routerLink="/MultiTiendaFijoEntrada">página de carga</a>, elija su archivo y pulse «Iniciar Importación».</p>
+  <img src="/assets/images/Modulos/MultiTiendaFijoEntrada/Pantalla_MultiTiendaFijoEntrada.png" alt="Pantalla de carga de MultiTienda Fijo Entrada">
+  @if (avisoCargaVisible()) {
+    <aside role="alert">Sociedad y División de Personal ya muestran (!)TODAS. No necesita cambiar estos filtros.
+      <button type="button" aria-label="Cerrar aviso" (click)="avisoCargaVisible.set(false)">×</button>
+    </aside>
+  }
+  <h3 id="validaciones">Validaciones del archivo</h3>
+  <ul>
+    <li>Incluya exactamente estas ocho columnas, en orden: CASOTABULADOR, CRPLAZA_A, CRTIENDA_A, CRPLAZA_B, CRTIENDA_B, BEGDA, ENDDA, LGART. Los encabezados no distinguen mayúsculas de minúsculas.</li>
+    <li>No deje celdas vacías ni repita registros. Use el formato DD/MM/YYYY para las fechas.</li>
+  </ul>
+  <p>Si hay filas válidas e inválidas, revise el reporte antes de confirmar la carga parcial.
+    Para corregir el archivo sin cargar registros, cancele la confirmación.</p>
+</article>

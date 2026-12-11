@@ -9,6 +9,9 @@ target/
 /src/test/java/com/*
 !/src/test/java/com/icmtools/
 /src/test/java/com/icmtools/*
+!/src/test/java/com/icmtools/mttventradaenfoque/
+/src/test/java/com/icmtools/mttventradaenfoque/*
+!/src/test/java/com/icmtools/mttventradaenfoque/MttvEntradaEnfoqueTest.java
 !/src/test/java/com/icmtools/files/
 /src/test/java/com/icmtools/files/*
 !/src/test/java/com/icmtools/files/FileUploadedDeletionTest.java

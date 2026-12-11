@@ -1,7 +1,7 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { Component, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MatSidenav } from '@angular/material/sidenav';
 import { map } from 'rxjs';
 
@@ -18,9 +18,9 @@ export class MainLayout {
   readonly authService = inject(AuthService);
 
   readonly ruta = inject(ActivatedRoute);
-
+  private readonly router = inject(Router);
   readonly opciones = (this.ruta.routeConfig?.children ?? []).flatMap((ruta) => {
-    if (!ruta.component || !ruta.path || typeof ruta.title !== 'string') {
+    if (!ruta.component || !ruta.path || typeof ruta.title !== 'string' || ruta.data?.['documentacion']) {
       return [];
     }
 
@@ -59,6 +59,13 @@ export class MainLayout {
   );
 
   readonly menuAbierto = signal(false);
+
+  abrirVista(documentacion: boolean): void {
+    const guia = this.ruta.firstChild?.snapshot.data['guia'];
+    if (typeof guia === 'string') {
+      void this.router.navigate(documentacion ? ['/', guia, 'documentacion'] : ['/', guia]);
+    }
+  }
 
   cerrarEnMovil(lateral: MatSidenav): void {
     if (this.compacto()) {

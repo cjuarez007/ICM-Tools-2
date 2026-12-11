@@ -1,9 +1,165 @@
-import { Component } from '@angular/core';
+import { afterRenderEffect, Component, DestroyRef, ElementRef, inject, signal, ViewChild } from '@angular/core';
+import type { Api } from 'datatables.net';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { HttpErrorResponse } from '@angular/common/http';
+import { map, of, switchMap } from 'rxjs';
+import { SharedService } from '../../../shared/shared.service';
+import { FileDownloadService } from '../../../shared/file-download/file-download.service';
+import { FileDeleteService } from '../../../shared/file-delete/file-delete.service';
+import { FormStatusService } from '../../../shared/form-status/form-status.service';
+import { SuccessTableService } from '../../../shared/success-table/success-table.service';
+import { PanelCarga } from '../../components/panel-carga/panel-carga';
+import { MttvEntradaEnfoqueService } from './mttv-entrada-enfoque.service';
 
 @Component({
   selector: 'app-mttv-entrada-enfoque',
   standalone: false,
+  providers: [SharedService, MttvEntradaEnfoqueService, FileDownloadService, FileDeleteService, FormStatusService],
   styleUrl: './mttv-entrada-enfoque.css',
   templateUrl: './mttv-entrada-enfoque.html',
 })
-export class MttvEntradaEnfoque {}
+export class MttvEntradaEnfoque {
+  private readonly servicio = inject(MttvEntradaEnfoqueService);
+  private readonly shared = inject(SharedService);
+  private readonly download = inject(FileDownloadService);
+  private readonly tables = inject(SuccessTableService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly cargando = signal(false);
+  readonly formStatus = inject(FormStatusService);
+  readonly mensaje = signal('');
+  @ViewChild(PanelCarga) set panelCarga(panel: PanelCarga | undefined) {
+    this.formStatus.setFormTarget(panel);
+  }
+  readonly archivoResultado = signal('');
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  constructor() {
+    afterRenderEffect((onCleanup) => {
+      const estado = this.formStatus.status();
+      if (estado !== 'error' && estado !== 'success' && estado !== 'partial') return;
+      const tabla = this.host.nativeElement.querySelector<HTMLTableElement>('.resultado-carga__contenido table');
+      if (!tabla) return;
+      let activa = true;
+      let api: Api | undefined;
+      onCleanup(() => {
+        activa = false;
+        api?.destroy();
+      });
+      const resultado = estado !== 'error'
+        ? this.tables.activateSuccess(tabla)
+        : this.tables.activateTable(tabla);
+      void resultado.then(resultado => { if (activa) api = resultado; else resultado.destroy(); });
+    });
+  }
+
+  limpiarResultado(): void {
+    this.archivoResultado.set('');
+    this.formStatus.setFormStatus('newfile');
+    this.mensaje.set('');
+  }
+
+  /** Actualiza la barra de progreso (equivalente al setLoadingBar del legado). */
+  private setLoadingBar(estado: string, progress: number): void {
+    this.formStatus.setLoadingBar(estado, progress);
+  }
+
+  subirArchivo(archivo: File): void {
+    if (this.cargando()) {
+      return;
+    }
+
+    this.cargando.set(true);
+    this.limpiarResultado();
+    this.formStatus.setFormStatus('processing');
+    this.setLoadingBar('Subiendo archivo...', 10);
+    const extension = archivo.name.substring(archivo.name.lastIndexOf('.')).toLowerCase();
+    const file = { FileType: 'MTTVEntradaEnfoque', Extension: extension };
+    let importacionEnviada = false;
+    this.servicio.uploadFile(archivo)
+      .pipe(
+        switchMap((respuesta) => {
+          if (respuesta.d === true) {
+            this.setLoadingBar('Verificando archivo...', 25);
+            return this.shared.checkFileExists(file);
+          }
+          return of(respuesta);
+        }),
+        switchMap((respuesta) => {
+          if (respuesta.d === true) {
+            this.setLoadingBar('Validando formato de Excel', 50);
+            return this.servicio.validar(file);
+          }
+          return of(respuesta);
+        }),
+        switchMap((respuesta) => {
+          if (respuesta.d !== true) {
+            return of({ tipo: 'validacion' as const, respuesta });
+          }
+          this.setLoadingBar('Insertando datos...', 75);
+          importacionEnviada = true;
+          return this.servicio.importar(file).pipe(
+            map((resultado) => ({ tipo: 'importacion' as const, respuesta: resultado })),
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: ({ tipo, respuesta }) => {
+          this.cargando.set(false);
+          if (tipo === 'validacion') {
+            const detalle = typeof respuesta.d === 'string' ? respuesta.d.trim() : '';
+            const resumen = 'm' in respuesta && typeof respuesta.m === 'string' ? respuesta.m.trim() : '';
+            const generico = 'No se pudo validar el archivo.';
+            this.mostrarError(detalle && resumen && resumen !== generico
+              ? `${resumen}<br>${detalle}` : detalle || resumen || generico);
+            return;
+          }
+          this.archivoResultado.set(respuesta.f || '');
+          if (respuesta.d === 1 || respuesta.d === 2) {
+            this.setLoadingBar(respuesta.d === 2 ? '¡Carga parcial completada!' : '¡Completado!', 100);
+            this.mensaje.set(respuesta.r || (respuesta.d === 2
+              ? 'La carga fue parcial. Revisa el archivo de registros inválidos.'
+              : 'El archivo se importó correctamente.'));
+            this.formStatus.setFormStatus(respuesta.d === 2 ? 'partial' : 'success');
+            if (respuesta.d === 2 && respuesta.f) {
+              void this.descargarResultado();
+            }
+            return;
+          }
+          if (respuesta.d === 3) this.setLoadingBar('¡Completado con Errores!', 100);
+          if (respuesta.d === 4) this.setLoadingBar('No se cargaron datos.', 100);
+          this.mostrarError(respuesta.r || 'No se encontró información válida para importar. Revisa el archivo.');
+        },
+        error: (error: unknown) => {
+          this.cargando.set(false);
+          let message: string;
+          if (error instanceof HttpErrorResponse && error.status === 401) {
+            message = 'La sesión no está autenticada. Inicia sesión antes de importar.';
+          } else if (importacionEnviada) {
+            message = 'No se pudo confirmar el resultado de la importación. Verifica los datos antes de reintentar.';
+          } else {
+            message = 'No se pudo subir o validar el archivo. Verifica que el backend esté disponible.';
+          }
+          this.mostrarError(message);
+        },
+      });
+  }
+
+  private mostrarError(message: string): void {
+    this.formStatus.setFormStatus('error');
+    this.formStatus.setErrorMessage(message);
+  }
+
+  async descargarResultado(): Promise<void> {
+    this.cargando.set(true);
+    try {
+      await this.download.downloadAndDeleteFile(this.archivoResultado());
+      this.archivoResultado.set('');
+    } catch {
+      this.mostrarError('No se pudo descargar el archivo de registros inválidos.');
+    } finally {
+      this.cargando.set(false);
+    }
+  }
+}
