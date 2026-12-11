@@ -40,6 +40,7 @@ import { Encabezado } from './components/encabezado/encabezado';
 import { Menu } from './components/menu/menu';
 import { LoadingBar } from '../shared/loading-bar/loading-bar';
 import { ImportStatus } from '../shared/components/import-status/import-status';
+import { BonosTransporteAutorizacion } from './pages/bonos-transporte-autorizacion/bonos-transporte-autorizacion';
 
 @NgModule({
   declarations: [
@@ -73,6 +74,7 @@ import { ImportStatus } from '../shared/components/import-status/import-status';
     Encabezado,
     Menu,
     ImportStatus,
+    BonosTransporteAutorizacion,
   ],
   imports: [
     CommonModule,

@@ -1,0 +1,312 @@
+@if (errorAcceso()) {
+  <div class="alert alert-warning" role="alert">{{ errorAcceso() }}</div>
+}
+@if (sinPermisos()) {
+  <div id="DivSinPermisos" class="alert alert-warning" role="alert">
+    No cuenta con permisos para autorizar Bonos de Transporte.
+  </div>
+} @else if (tienePermiso()) {
+  <div id="DivContenido">
+    <div id="HistorialBonoTransporte" class="container-fluid bono-historial" [attr.aria-busy]="ocupado()">
+      <div id="BonoMensaje" class="alert" [class.alert-danger]="mensajeEsError()"
+           [class.alert-warning]="!mensajeEsError()" role="status" aria-live="polite"
+           [hidden]="!mensaje()">{{ mensaje() }}</div>
+      <section id="BonoHistorialPanel" [hidden]="!mostrarHistorial()">
+        <div class="card bono-reporte-filtros mb-3">
+          <div class="card-header">Seleccione el periodo para continuar</div>
+          <div class="card-body d-flex flex-wrap align-items-center bono-filtros">
+            <label for="SelectPeriod" class="mb-0 mr-3">Per&iacute;odo</label>
+            <select
+              #selectorPeriodo
+              (change)="limpiarHistorial()"
+              id="SelectPeriod"
+              class="form-control form-control-sm"
+              aria-describedby="BonoPeriodoAyuda"
+              [attr.aria-busy]="periodosCargando()"
+              [disabled]="periodosCargando() || !!errorPeriodos() || !periodos().length"
+            >
+              <option value="">{{ periodosCargando() ? 'Cargando periodos...' : 'Seleccione Periodo' }}</option>
+              @for (periodo of periodos(); track periodo.periodId) {
+                <option [value]="periodo.periodId">{{ periodo.periodName }}</option>
+              }
+            </select>
+            @if (errorPeriodos()) {
+              <div class="alert alert-warning" role="alert">{{ errorPeriodos() }}</div>
+            }
+            <small id="BonoPeriodoAyuda" class="sr-only">
+              Mismos per&iacute;odos disponibles que en Carga de Bono de Transporte.
+            </small>
+          </div>
+          <div class="card-footer text-right">
+            <button #botonBuscar id="BonoBuscar" class="btn btn-primary btn-sm" type="button" [disabled]="buscando() || periodosCargando() || !!errorPeriodos()"
+                    (click)="buscar(selectorPeriodo)">
+              <svg class="bono-buscar-icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M20 7v5h-5M4 17v-5h5M6.1 7a7 7 0 0 1 11.6-1L20 9M4 15l2.3 3A7 7 0 0 0 17.9 17" />
+              </svg>
+              Mostrar informaci&oacute;n
+            </button>
+          </div>
+        </div>
+        <div id="BonoPeriodoAviso" class="alert alert-warning" role="alert" [hidden]="!mostrarAvisoPeriodo()">
+          Por favor seleccione Periodo.
+          <svg class="bono-periodo-aviso-icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M12 3 2 21h20L12 3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+            <path d="M12 9v5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            <circle cx="12" cy="17" r="1" fill="currentColor" />
+          </svg>
+        </div>
+        <section id="BonoResumen" class="mb-4" aria-labelledby="BonoResumenTitulo" [hidden]="!mostrarResumen()">
+          <h5 id="BonoResumenTitulo">Resumen Lotes</h5>
+          <div class="row">
+            <div class="col-12 col-md-4 mb-2">
+              <div class="card shadow-sm text-center p-3 h-100">
+                <small class="text-muted">Cantidad de Lotes</small>
+                <strong id="BonoCantidadLotes">{{ resumen().cantidadLotes }}</strong>
+              </div>
+            </div>
+            <div class="col-12 col-md-4 mb-2">
+              <div class="card shadow-sm text-center p-3 h-100">
+                <small class="text-muted">Cantidad de Registros</small>
+                <strong id="BonoCantidadRegistros">{{ resumen().cantidadRegistros }}</strong>
+              </div>
+            </div>
+            <div class="col-12 col-md-4 mb-2">
+              <div class="card shadow-sm text-center p-3 h-100">
+                <small class="text-muted">Monto Total</small>
+                <strong id="BonoMontoTotal">{{ resumen().montoTotal }}</strong>
+              </div>
+            </div>
+          </div>
+          <p id="BonoResumenMensaje" class="text-muted mb-0" role="status">{{ resumen().mensaje }}</p>
+        </section>
+        <section id="BonoTablaPanel" class="card border-info mb-4" aria-labelledby="BonoTablaTitulo" [hidden]="!mostrarTabla()">
+          <div id="BonoTablaTitulo" class="card-header d-flex align-items-center">
+            <div><b>Pendientes por Autorizar</b></div>
+            <div class="ml-auto bono-tabla-acciones">
+              <button id="BonoExportar" class="btn btn-success btn-sm" type="button" [disabled]="!exportarHabilitado()"
+                      (click)="exportarHistorial()">
+                <svg class="bono-accion-icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M6 3h8l4 4v14H6V3Zm8 0v5h4M9 12h6M9 16h6" />
+                </svg>
+                Exportar
+              </button>
+              <button id="RechazarLoteButton" class="btn btn-danger btn-sm ml-2" type="button"
+                      [disabled]="buscando()" (click)="confirmarRechazoLote(selectorPeriodo)">
+                <svg class="bono-accion-icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="m6 6 12 12M18 6 6 18" />
+                </svg>
+                Rechazar un Lote
+              </button>
+              <button id="AutorizarButton" class="btn btn-primary btn-sm ml-2" type="button"
+                      [disabled]="buscando()" (click)="confirmarAutorizacionPeriodo(selectorPeriodo)">
+                <svg class="bono-accion-icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="m5 12 4 4L19 6" />
+                </svg>
+                Autorizar Registros
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between align-items-center bono-tabla-controles mb-3">
+              <label class="mb-0">
+                Mostrar
+                <select #tamano id="BonoTamanoPagina" class="form-control form-control-sm d-inline-block"
+                        [value]="tamanoPagina()" (change)="cambiarTamanoPagina(tamano.value)">
+                  <option value="100">100</option>
+                  <option value="200">200</option>
+                  <option value="500">500</option>
+                </select>
+                registros
+              </label>
+              <label class="mb-0" for="BonoFiltroGeneral">
+                Buscar
+                <input #filtro id="BonoFiltroGeneral" type="search" class="form-control form-control-sm d-inline-block"
+                       [value]="filtroGeneral()" (input)="cambiarFiltro(filtro.value)" />
+              </label>
+            </div>
+            <div class="table-responsive bono-pendientes-scroll">
+              <table id="BonoLotes" class="table table-hover table-sm mb-0 small">
+                <thead class="sticky-top bg-white">
+                  <tr>
+                    @for (columna of columnasHistorial; track columna.campo) {
+                      <th scope="col" [attr.aria-sort]="campoOrden() === columna.campo ? (direccionOrden() === 1 ? 'ascending' : 'descending') : 'none'">
+                        <button type="button" class="bono-orden" [attr.data-field]="columna.campo" (click)="ordenarHistorial(columna.campo)">{{ columna.titulo }}<span aria-hidden="true"> &#8597;</span></button>
+                      </th>
+                    }
+                    <th scope="col">Rechazar</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (fila of filasPagina(); track $index) {
+                    <tr>
+                      @for (columna of columnasHistorial; track columna.campo) {
+                        <td [attr.title]="columna.campo === 'Monto' || columna.campo === 'Excepcion' ? texto(fila[columna.campo]) : null">{{ valorCeldaHistorial(columna.campo, fila[columna.campo]) }}</td>
+                      }
+                      <td>
+                        <button #botonLote type="button" class="btn btn-outline-danger btn-sm bono-lote"
+                                [attr.data-id]="texto(fila['DetalleId'])"
+                                title="Rechazar registro"
+                                aria-label="Rechazar registro"
+                                (click)="confirmarRechazoRegistro(fila['Empleado'], fila['DetalleId'])">
+                          <svg class="bono-accion-icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <path d="m6 6 12 12M18 6 6 18" />
+                          </svg>
+                        </button>
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr><td [attr.colspan]="columnasHistorial.length + 1">No hay registros por autorizar.</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <div class="d-flex flex-wrap justify-content-between align-items-center mt-3 bono-tabla-controles">
+              <p id="BonoConteo" class="mb-0 text-muted" role="status">{{ conteoHistorial() }}</p>
+              <nav aria-label="Paginaci&oacute;n del historial">
+                <div id="BonoPaginacion" class="btn-group">
+                  <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="pagina() === 1" (click)="cambiarPagina(pagina() - 1)">Anterior</button>
+                  @for (numero of paginasVisibles(); track numero) {
+                    <button type="button" class="btn btn-sm"
+                            [class.btn-primary]="numero === pagina()"
+                            [class.btn-outline-secondary]="numero !== pagina()"
+                            [attr.aria-current]="numero === pagina() ? 'page' : null"
+                            (click)="cambiarPagina(numero)">{{ numero }}</button>
+                  }
+                  <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="pagina() === totalPaginas()" (click)="cambiarPagina(pagina() + 1)">Siguiente</button>
+                </div>
+              </nav>
+            </div>
+          </div>
+        </section>
+      </section>
+      <section id="BonoDetallePanel" [hidden]="!mostrarDetalle()">
+        <div class="bono-detalle-cabecera">
+          <div>
+            <h4>Lote #<span id="BonoLoteId"></span></h4>
+            <small class="text-muted">Detalle del lote</small>
+          </div>
+          <div class="bono-detalle-acciones">
+            <button id="BonoExportarDetalle" type="button" class="btn btn-primary btn-sm" [disabled]="!exportarDetalleHabilitado()"
+                    (click)="exportarDetalle()">
+              <svg class="bono-accion-icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M6 3h8l4 4v14H6V3Zm8 0v5h4M9 12l6 6M15 12l-6 6" />
+              </svg>
+              Exportar
+            </button>
+            <button id="BonoRegresar" type="button" class="btn btn-success btn-sm" (click)="regresarHistorial()">
+              <svg class="bono-accion-icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="m10 5-7 7 7 7M3 12h18" />
+              </svg>
+              Regresar
+            </button>
+          </div>
+        </div>
+
+        <div class="bono-detalle-resumen">
+          <div class="bono-detalle-informacion">
+            <div class="card shadow-sm border h-100">
+              <div class="card-header bono-detalle-encabezado">
+                <h5>
+                  <svg class="bono-accion-icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M6 3h8l4 4v14H6V3Zm8 0v5h4M9 12h6M9 16h6" />
+                  </svg>
+                  Informaci&oacute;n del lote
+                </h5>
+              </div>
+              <div class="card-body">
+                <div class="bono-detalle-datos">
+                  <div><small class="text-muted">Usuario</small><strong id="BonoInfoUsuario">{{ informacionLote().usuario }}</strong></div>
+                  <div><small class="text-muted">Per&iacute;odo</small><span id="BonoInfoPeriodo">{{ informacionLote().periodo }}</span></div>
+                  <div><small class="text-muted">Divisi&oacute;n de personal</small><span id="BonoInfoDivision">{{ informacionLote().division }}</span></div>
+                  <div><small class="text-muted">Fecha de carga</small><span id="BonoInfoFechaCarga">{{ informacionLote().fechaCarga }}</span></div>
+                  <div><small class="text-muted">Registros</small><span id="BonoInfoRegistros">{{ informacionLote().registros }}</span></div>
+                  <div><small class="text-muted">Estatus</small><div id="BonoInfoEstatus">
+                    @let estatus = etiquetaEstatus(estatusLote());
+                    <span class="bono-estatus"
+                          [class.bono-estatus-warning]="estatus.color === 'warning'"
+                          [class.bono-estatus-danger]="estatus.color === 'danger'"
+                          [class.bono-estatus-success]="estatus.color === 'success'">
+                      @if (estatus.icono) {
+                        <svg class="bono-estatus-icono" [attr.data-icono]="estatus.icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                          @switch (estatus.icono) {
+                            @case ('cargando') { <path d="M12 3a9 9 0 1 0 9 9" /> }
+                            @case ('cargado') { <path d="M12 16V3M7 8l5-5 5 5M4 17v4h16v-4" /> }
+                            @case ('autorizado') { <circle cx="12" cy="12" r="9" /><path d="m7 12 3 3 7-7" /> }
+                            @case ('rechazado') { <circle cx="12" cy="12" r="9" /><path d="m9 9 6 6m0-6-6 6" /> }
+                            @case ('invalido') { <path d="M12 3 2 21h20L12 3Zm0 6v5m0 3h.01" /> }
+                          }
+                        </svg>
+                      }
+                      <span>{{ estatus.texto }}</span>
+                    </span>
+                  </div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="BonoResolucionPanel" [hidden]="!mostrarResolucion()">
+            <div class="card shadow-sm border h-100">
+              <div id="BonoResolucionHeader" class="card-header text-white"
+                   [class.bg-danger]="resolucionLote().rechazado" [class.bg-success]="!resolucionLote().rechazado">
+                <h5>
+                  <svg class="bono-accion-icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <circle cx="12" cy="12" r="9" />
+                    @if (resolucionLote().rechazado) {
+                      <path d="m9 9 6 6m0-6-6 6" />
+                    } @else {
+                      <path d="m7 12 3 3 7-7" />
+                    }
+                  </svg>
+                  {{ resolucionLote().rechazado ? 'Rechazado' : 'Autorizado' }}
+                </h5>
+              </div>
+              <div class="card-body">
+                <div class="bono-detalle-datos bono-resolucion-datos">
+                  <div><small class="text-muted">Usuario de resoluci&oacute;n</small><strong id="BonoResolucionUsuario">{{ resolucionLote().usuario }}</strong></div>
+                  <div><small class="text-muted">Fecha de resoluci&oacute;n</small><span id="BonoResolucionFecha">{{ resolucionLote().fecha }}</span></div>
+                </div>
+                <small class="text-muted bono-comentarios-etiqueta">Comentarios</small>
+                <div id="BonoResolucionComentarios" class="bono-comentarios">{{ resolucionLote().comentarios }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card shadow-sm border bono-detalle-card">
+          <div class="card-header bono-detalle-encabezado">
+            <h5>
+              <svg class="bono-accion-icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <circle cx="9" cy="7" r="3" />
+                <path d="M2 21v-3a7 7 0 0 1 14 0v3M16 4a3 3 0 0 1 0 6M18 13a5 5 0 0 1 4 5v3" />
+              </svg>
+              Registros incluidos en el lote
+            </h5>
+          </div>
+          <div class="card-body bono-detalle-tabla">
+            <div class="table-responsive bono-detalle-scroll">
+              <table id="BonoDetalle" class="table table-hover table-sm mb-0">
+                <caption class="sr-only">Registros del lote</caption>
+                <thead></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <p id="BonoDetalleConteo" class="text-muted mt-2" role="status"></p>
+      </section>
+    </div>
+  </div>
+}
+<ng-template #formularioRechazoLote>
+  <div class="bono-rechazo-formulario">
+    <label for="swalLote">Folio del Lote</label>
+    <input #folio id="swalLote" class="swal2-input" type="number" min="1" max="99999999"
+           placeholder="N&uacute;mero de lote" [value]="folioRechazo()"
+           (input)="folioRechazo.set(folio.value)" />
+    <label for="swalComentarios">Comentarios</label>
+    <textarea #comentarios id="swalComentarios" class="swal2-textarea" maxlength="500"
+              placeholder="Motivo del rechazo" [value]="comentariosRechazo()"
+              (input)="comentariosRechazo.set(comentarios.value)"></textarea>
+  </div>
+</ng-template>

@@ -73,6 +73,36 @@ public class BonosTransporteAutorizacionController {
         this.log = log;
     }
 
+    @GetMapping("/access")
+    public ResponseEntity<Map<String, Object>> access(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        Object sessionUser = session == null ? null : session.getAttribute("User");
+        if (!(sessionUser instanceof User user) || user.getEmail() == null || user.getEmail().isBlank()) {
+            LOGGER.warn("No se pudo acceder a autorizacion de bonos de transporte: no hay usuario de sesion con correo.");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).cacheControl(CacheControl.noStore()).build();
+        }
+        try {
+            boolean tienePermiso = tienePermisoAutorizacion(user.getEmail());
+            if (tienePermiso) {
+                log.insertLog("BonoTransporteAutorizacion", "ACCESO", "Acceso a Autorizacion de Bonos de Transporte");
+            }
+            return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                    .body(Map.of("tienePermiso", tienePermiso));
+        } catch (SQLException | DataAccessException | IllegalStateException ex) {
+            return errorConsulta("Acceso", ex);
+        }
+    }
+
+    private boolean tienePermisoAutorizacion(String email) {
+        Boolean permiso = jdbcTemplate.queryForObject(
+                "SELECT public.\"ICMToolsPermissionActionExists\"(?, ?, ?)",
+                Boolean.class, email, 4L, "AUTORIZACION");
+        if (permiso == null) {
+            throw new IllegalStateException("La consulta de permisos no devolvio un resultado valido.");
+        }
+        return permiso;
+    }
+
     @GetMapping("/obtenerResumen")
     public ResponseEntity<Map<String, Object>> obtenerResumen(
             @RequestParam(name = "Period", required = false) String period, HttpServletRequest request) {
@@ -303,7 +333,7 @@ public class BonosTransporteAutorizacionController {
         }
     }
 
-    private ResponseEntity<Map<String, Object>> errorConsulta(String evento, RuntimeException ex) {
+    private ResponseEntity<Map<String, Object>> errorConsulta(String evento, Exception ex) {
         LOGGER.error("No se pudo consultar {} de bonos de transporte.", evento, ex);
         try {
             log.insertLog("BonoTransporteAutorizacion", evento, ex.getMessage());

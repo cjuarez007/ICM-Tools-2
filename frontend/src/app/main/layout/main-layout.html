@@ -59,7 +59,12 @@
       [titulo]="ruta.firstChild?.snapshot?.title ?? 'ICM Tools'"
       [abierto]="menuAbierto()"
       [accionesVisibles]="ruta.firstChild?.snapshot?.routeConfig?.path !== 'home'"
+      [autorizacionVisible]="rutaAutorizacion !== null"
+      [cargaActiva]="cargaActiva"
+      [autorizacionActiva]="autorizacionActiva"
       (menuClick)="lateral.toggle()"
+      (cargaClick)="abrirCarga()"
+      (autorizacionClick)="abrirAutorizacion()"
     ></component-menu>
     <main>
       <router-outlet></router-outlet>

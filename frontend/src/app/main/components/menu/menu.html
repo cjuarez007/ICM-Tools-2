@@ -23,6 +23,8 @@
       <button
         mat-button
         class="menu__accion menu__carga"
+        [class.menu__accion-activa]="cargaActiva()"
+        [attr.aria-current]="cargaActiva() ? 'page' : null"
         type="button"
         aria-label="Carga"
         (click)="cargaClick.emit()"
@@ -36,6 +38,27 @@
           <span>Carga</span>
         </span>
       </button>
+
+      @if (autorizacionVisible()) {
+        <button
+          mat-button
+          class="menu__accion"
+          type="button"
+          aria-label="Autorizacion"
+          [class.menu__accion-activa]="autorizacionActiva()"
+          [attr.aria-current]="autorizacionActiva() ? 'page' : null"
+          (click)="autorizacionClick.emit()"
+        >
+          <span class="menu__contenido">
+            <mat-icon aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor" focusable="false">
+                <path d="m9 16.2-4.2-4.2-2.1 2.1L9 20.4 22.3 7.1 20.2 5Z" />
+              </svg>
+            </mat-icon>
+            <span>Autorizaci&oacute;n</span>
+          </span>
+        </button>
+      }
 
       <button
         mat-button

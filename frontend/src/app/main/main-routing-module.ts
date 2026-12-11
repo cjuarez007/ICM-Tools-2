@@ -3,6 +3,7 @@ import { RouterModule, Routes } from '@angular/router';
 import { MainLayout } from './layout/main-layout';
 import { Home } from './pages/home/home';
 import { BonosTransporte } from './pages/bonos-transporte/bonos-transporte';
+import { BonosTransporteAutorizacion } from './pages/bonos-transporte-autorizacion/bonos-transporte-autorizacion';
 import { CierreVirtual } from './pages/cierre-virtual/cierre-virtual';
 import { EmpleadosLideres } from './pages/empleados-lideres/empleados-lideres';
 import { Enfoque } from './pages/enfoque/enfoque';
@@ -35,6 +36,20 @@ const pages: Routes = [
     path: 'BonosTransporte',
     component: BonosTransporte,
     title: 'Bonos Transporte',
+    data: {
+      rutaCarga: '/BonosTransporte',
+      rutaAutorizacion: '/BonosTransporteAutorizacion',
+    },
+  },
+  {
+    path: 'BonosTransporteAutorizacion',
+    component: BonosTransporteAutorizacion,
+    title: 'Autorizaci\u00f3n',
+    data: {
+      ocultarEnMenu: true,
+      rutaCarga: '/BonosTransporte',
+      rutaAutorizacion: '/BonosTransporteAutorizacion',
+    },
   },
   {
     path: 'CierreVirtual',

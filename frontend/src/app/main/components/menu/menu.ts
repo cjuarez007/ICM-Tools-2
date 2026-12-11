@@ -10,7 +10,11 @@ export class Menu {
   readonly titulo = input('Empleados Lideres');
   readonly abierto = input(false);
   readonly accionesVisibles = input(true);
+  readonly autorizacionVisible = input(false);
+  readonly cargaActiva = input(true);
+  readonly autorizacionActiva = input(false);
   readonly menuClick = output<void>();
   readonly cargaClick = output<void>();
+  readonly autorizacionClick = output<void>();
   readonly documentacionClick = output<void>();
 }
