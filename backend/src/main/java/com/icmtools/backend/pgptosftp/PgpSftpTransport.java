@@ -16,7 +16,9 @@ import org.springframework.stereotype.Component;
 public class PgpSftpTransport {
     private static final Logger logger = LoggerFactory.getLogger(PgpSftpTransport.class);
 
-    void upload(Path localFile, String fileName, PgpSftpSettings settings) throws IOException {
+    boolean  upload(Path localFile, String fileName, PgpSftpSettings settings) throws IOException {
+        boolean success = true;
+
         String directory = settings.remoteDirectory();
         String prefix = directory.endsWith("/") ? directory : directory + "/";
         String temporary = prefix + fileName + "." + UUID.randomUUID() + ".tmp";
@@ -34,6 +36,11 @@ public class PgpSftpTransport {
                 }
                 sftp.rename(temporary, target);
             }
+        } catch (IOException e) {
+            success = false;
         }
+
+        return success;
     }
+
 }

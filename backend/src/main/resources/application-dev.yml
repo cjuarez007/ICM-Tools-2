@@ -1,8 +1,3 @@
-icm:
-  femco: femcodev
-  femcovs: femcovsdev
-  femcoep: femcoepdev
-
 logging:
   level:
     root: INFO
@@ -17,3 +12,7 @@ springdoc:
 spring:
   datasource:
     url: ${PGSQL_CONNECTION}
+
+icmtools:
+  logging:
+    environment: dev

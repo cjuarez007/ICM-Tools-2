@@ -2,6 +2,22 @@
   etiquetaSociedad="Sociedad"
   etiquetaDivision="División de Personal"
   etiquetaArchivo="Archivo de MTTV Entrada"
+  nombreCarga="MTTV Entrada"
+[estadoResultado]="formStatus.status()"
+  [mensajeResultado]="insertSuccess.message()"
+  [mensajeError]="formStatus.errorMessage()"
+  [detalleError]="formStatus.errorDetail()"
+  [mensajeCarga]="mensajeCarga"
+  //[accesoPermitido]="accesoPermitido"
+
+  [mensajeAcceso]="mensajeAcceso"
+  [mostrarProgreso]="true"
   [mostrarTercerFiltro]="false"
+  [soloTodas]="true"
+  [cargandoArchivo]="cargandoArchivo || importando"
+  (archivoSeleccionado)="subirArchivo($event)"
+  (importar)="checkExcelFileTG()"
+  (progresoDisponible)="formStatus.setProgressTarget($event)"
+
 >
 </component-panel-carga>

@@ -8,7 +8,8 @@ import { Component, input, output, signal } from '@angular/core';
 })
 export class Encabezado {
   readonly titulo = input('ICM Tools');
-  readonly correo = input('generico@oxxo.com');
+  //readonly correo = input('generico@oxxo.com');
+    readonly correo = input.required<string>();
   readonly entornos = ['DEBUG', 'FEMCO', 'FEMCOVS', 'FEMCOEP'];
   readonly entornoSeleccionado = signal(this.entornos[0]);
   readonly entornoChange = output<string>();

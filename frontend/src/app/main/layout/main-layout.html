@@ -1,4 +1,7 @@
-<component-encabezado></component-encabezado>
+<component-encabezado
+  [correo]="authService.user()?.email ?? ''"
+>
+</component-encabezado>
 
 <mat-sidenav-container class="principal">
   <mat-sidenav

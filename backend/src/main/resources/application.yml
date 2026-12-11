@@ -1,35 +1,34 @@
 LoginPage: /login
 
 spring:
+  application:
+    name: ICMToolsBackend
+
   servlet:
     multipart:
       max-file-size: 100MB
       max-request-size: 102MB
-  application:
-    name: ICMToolsBackend
-#  datasource:
-#    url: "jdbc:h2:file:./data/icmtools;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE"
-#    driver-class-name: org.h2.Driver
-#    username: sa
-#    password: ""
 
-  jpa:
-    hibernate:
-      ddl-auto: update
-    open-in-view: false
   datasource:
     hikari:
       maximum-pool-size: 10
       minimum-idle: 2
       connection-timeout: 30000
+
+icmtools:
+  security:
+    maintenance:
+      enabled: false
+
+
 server:
-  port: 8080
   servlet:
     context-path: /api
-
-#PGSQL_CONNECTION: jdbc:postgresql://oxzposicmd01.postgres.database.azure.com:5432/icm?sslmode=require
-#PGSQL_USERNAME: ffparher
-#PGSQL_PASSWORD: Cac6YTjx021{=g!
+    session:
+      cookie:
+        http-only: true
+        secure: false
+        same-site: lax
 
 # Las claves privadas y contrasenas se proporcionan mediante variables de entorno.
 Key_PGP_alter:
@@ -136,6 +135,8 @@ management:
 icm:
   base-url: https://api.cloud.varicent.com/api/v1
   token: ${ICM_TOKEN}
+  file-upload:
+    directory: ./data/UploadedFiles
 
 springdoc:
   api-docs:

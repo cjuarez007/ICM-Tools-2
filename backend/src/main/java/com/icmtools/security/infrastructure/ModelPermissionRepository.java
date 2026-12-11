@@ -1,6 +1,7 @@
 package com.icmtools.security.infrastructure;
 
 import com.icmtools.security.application.dto.ModelPermissionDto;
+import org.springframework.jdbc.core.BeanPropertyRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -15,21 +16,20 @@ public class ModelPermissionRepository {
         this.jdbcTemplate = jdbcTemplate;
     }
 
-    public List<ModelPermissionDto> findByEmail(String email) {
+    public List<ModelPermissionDto> ModelPermission(String user) {
 
         String sql = """
-                SELECT *
-                FROM public."GetModelsByEmail"(?)
-                """;
+            SELECT
+                "IDModel" AS "idModel",
+                "Model" AS "model",
+                "ModelDescription" AS "modelDescription"
+            FROM public."GetModelsByEmail"(?)
+            """;
 
         return jdbcTemplate.query(
                 sql,
-                (rs, rowNum) -> new ModelPermissionDto(
-                        rs.getString("IDModel"),
-                        rs.getString("Model"),
-                        rs.getString("ModelDescription")
-                ),
-                email
+                new BeanPropertyRowMapper<>(ModelPermissionDto.class),
+                user
         );
     }
 }

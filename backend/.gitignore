@@ -64,6 +64,7 @@ data/*.db
 ### Logs ###
 *.log
 logs/
+!**/shared/logs/
 
 ### Environment files ###
 .env

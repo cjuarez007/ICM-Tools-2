@@ -1,6 +1,6 @@
 package com.icmtools.shared.plantillacorreo.application.services;
 
-import com.icmtools.integrations.application.dto.IcmEmailAttachmentDto;
+import com.icmtools.integrations.icm.application.dto.IcmEmailAttachmentDto;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;

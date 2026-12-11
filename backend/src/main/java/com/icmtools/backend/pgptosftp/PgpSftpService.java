@@ -43,9 +43,9 @@ public class PgpSftpService {
         this.settingsFactory = settingsFactory;
     }
 
-    public void send(String name, List<String> headers, Iterable<? extends List<String>> rows,
+    public boolean send(String name, List<String> headers, Iterable<? extends List<String>> rows,
             String model) throws IOException, PGPException {
-        send(name, headers, rows, settingsFactory.forModel(model));
+       return send(name, headers, rows, settingsFactory.forModel(model));
     }
 
     /**
@@ -53,7 +53,7 @@ public class PgpSftpService {
      * OpenPGP, and publishes it as {@code name.csv.pgp}. Values must already be
      * formatted as strings by the calling module; null values become empty fields.
      */
-    public void send(String name, List<String> headers, Iterable<? extends List<String>> rows,
+    public boolean send(String name, List<String> headers, Iterable<? extends List<String>> rows,
             PgpSftpSettings settings) throws IOException, PGPException {
         validateName(name);
         Objects.requireNonNull(headers, "headers");
@@ -68,7 +68,7 @@ public class PgpSftpService {
             try (OutputStream output = Files.newOutputStream(encrypted.path)) {
                 writeEncryptedCsv(output, key, headers, rows);
             }
-            transport.upload(encrypted.path, name + ".csv.pgp", settings);
+         return transport.upload(encrypted.path, name + ".csv.pgp", settings);
         }
     }
 
