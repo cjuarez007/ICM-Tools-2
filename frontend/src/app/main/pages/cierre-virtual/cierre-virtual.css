@@ -1,0 +1,153 @@
+.cierre-virtual {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 16px;
+  color: #333;
+  font-size: 14px;
+}
+
+.cierre-virtual__titulo {
+  margin: 16px 0 28px;
+  text-align: center;
+  font-size: 20px;
+  font-weight: bold;
+}
+
+.cierre-virtual__controles {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cierre-virtual__periodo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cierre-virtual__select {
+  width: 200px;
+  height: 32px;
+  border: 1px solid #bfc3c7;
+  border-radius: 3px;
+  background: #fff;
+  padding: 0 8px;
+  font-size: 14px;
+}
+
+.cierre-virtual__error {
+  color: #c62828;
+}
+
+.cierre-virtual__boton {
+  height: 32px;
+  padding: 0 14px 0 26px;
+  border: none;
+  border-radius: 3px;
+  background: #1e7be0;
+  color: #fff;
+  font-size: 14px;
+  cursor: pointer;
+  position: relative;
+}
+
+.cierre-virtual__boton::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  border-style: solid;
+  border-width: 5px 0 5px 8px;
+  border-color: transparent transparent transparent #fff;
+}
+
+.cierre-virtual__progreso {
+  min-height: 1.5rem;
+  margin: 16px 0 40px;
+  background: #e9ecef;
+  border-radius: 0.25rem;
+}
+
+.cierre-virtual__seccion-titulo,
+.cierre-virtual__seccion-subtitulo {
+  text-align: right;
+  margin-bottom: 8px;
+}
+
+.cierre-virtual__seccion-titulo {
+  font-weight: bold;
+}
+
+.cierre-virtual__seccion-subtitulo {
+  margin-top: 8px;
+}
+
+.cierre-virtual__dos-columnas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 30px;
+  margin-bottom: 16px;
+}
+
+.cierre-virtual__tabla {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+  margin-bottom: 40px;
+}
+
+.cierre-virtual__tabla--centrada {
+  max-width: 565px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.cierre-virtual__tabla--ancha {
+  max-width: 960px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.cierre-virtual__tabla th {
+  padding: 12px 8px;
+  border: 1px solid #444;
+  color: #fff;
+  font-weight: bold;
+  vertical-align: middle;
+}
+
+.cierre-virtual__tabla--guinda th {
+  background: #800000;
+}
+
+.cierre-virtual__tabla--verde th {
+  background: #006400;
+}
+
+.cierre-virtual__porcentaje {
+  width: 100%;
+  max-width: 375px;
+  margin: -24px auto 40px;
+  border-collapse: collapse;
+  text-align: center;
+}
+
+.cierre-virtual__porcentaje td {
+  padding: 12px 8px;
+  background: #800000;
+  color: #fff;
+  font-weight: bold;
+}
+
+.cierre-virtual__porcentaje--alcanzado td {
+  background: #006400;
+}
+
+@media (max-width: 768px) {
+  .cierre-virtual__dos-columnas {
+    grid-template-columns: 1fr;
+  }
+}

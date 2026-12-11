@@ -1,1 +1,89 @@
-<p>cierre-virtual works!</p>
+<section class="cierre-virtual">
+  <h2 class="cierre-virtual__titulo">Cierre Virtual</h2>
+
+  <div class="cierre-virtual__controles">
+    <div class="cierre-virtual__periodo">
+      <label for="periodo">Periodo:</label>
+      <select id="periodo" class="cierre-virtual__select" (change)="periodo.set($any($event.target).value)">
+        <option value="">Seleccione</option>
+        @for (opcion of periodos(); track opcion.value) {
+          <option [value]="opcion.value">{{ opcion.label }}</option>
+        }
+      </select>
+      @if (errorPeriodos()) {
+        <span role="alert" class="cierre-virtual__error">{{ errorPeriodos() }}</span>
+      }
+    </div>
+    <button type="button" class="cierre-virtual__boton" (click)="iniciarConsulta()">Iniciar Consulta</button>
+  </div>
+
+  <div class="cierre-virtual__progreso">
+    <app-loading-bar></app-loading-bar>
+  </div>
+
+  <table class="cierre-virtual__tabla cierre-virtual__tabla--guinda cierre-virtual__tabla--centrada">
+    <thead>
+      <tr>
+        <th>Nacional</th>
+        <th>Cerradas</th>
+        <th>Avance</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <table class="cierre-virtual__porcentaje">
+    <tbody>
+      @for (porcentaje of porcentajes(); track $index) {
+        <tr [class.cierre-virtual__porcentaje--alcanzado]="porcentajeAlcanzado(porcentaje)">
+          <td>{{ porcentaje.porcSi }}</td>
+          <td>{{ porcentaje.porcNo }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+
+  <div class="cierre-virtual__seccion-titulo">Generación de Documentos Oracle EBS</div>
+  <div class="cierre-virtual__seccion-subtitulo">Status de importación: <span>{{ statusImportacion() }}</span></div>
+
+  <div class="cierre-virtual__dos-columnas">
+    <table class="cierre-virtual__tabla cierre-virtual__tabla--guinda">
+      <thead>
+        <tr>
+          <th>Nombre Plaza</th>
+          <th>Tiendas</th>
+          <th>Cerradas</th>
+          <th>Avance</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <table class="cierre-virtual__tabla cierre-virtual__tabla--verde">
+      <thead>
+        <tr>
+          <th>Nombre Plaza</th>
+          <th>Tiendas</th>
+          <th>Doc.Generados</th>
+          <th>Avance</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="cierre-virtual__seccion-subtitulo">% de Avance: <b>{{ avanceDocumentos() }}</b></div>
+
+  <table class="cierre-virtual__tabla cierre-virtual__tabla--guinda cierre-virtual__tabla--ancha">
+    <thead>
+      <tr>
+        <th>Distrito</th>
+        <th>Nombre</th>
+        <th>Tiendas</th>
+        <th>Cerradas</th>
+        <th>Avance</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</section>
