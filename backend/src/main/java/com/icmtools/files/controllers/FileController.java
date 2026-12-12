@@ -1,12 +1,12 @@
 package com.icmtools.files.controllers;
 
-import com.icmtools.backend.appcode.User;
+//import com.icmtools.backend.appcode.User;
 import com.icmtools.backend.appcode.Log;
 import com.icmtools.files.application.dto.CheckFileRequest;
 import com.icmtools.files.application.dto.DeleteFileRequest;
 import com.icmtools.files.application.dto.ValidateFileRequest;
 import com.icmtools.files.application.services.FileService;
-
+import com.icmtools.security.domain.entities.User;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
@@ -14,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -80,8 +81,8 @@ public class FileController {
     }
 
     @PostMapping("/checkexists")
-    public Map<String, Object> checkExists(@RequestBody CheckFileRequest request) throws IOException {
-        return fileService.checkExists(request);
+    public Map<String, Object> checkExists(@RequestBody CheckFileRequest request, @AuthenticationPrincipal User user) throws IOException {
+        return fileService.checkExists(request, user.email());
     }
 
     @GetMapping("/download")
@@ -107,19 +108,18 @@ public class FileController {
     /**
      * Elimina el archivo cargado por el usuario de la sesion en el modulo indicado.
      * @param request modulo y extension del archivo cargado
-     * @param httpRequest solicitud que contiene la sesion
      * @return resultado de la eliminacion
      * @throws IOException si no se puede eliminar el archivo
      */
     @DeleteMapping("/deleteuploaded")
     public Map<String, Object> deleteUploaded(@RequestBody CheckFileRequest request,
-            HttpServletRequest httpRequest) throws IOException {
-        HttpSession session = httpRequest.getSession(false);
-        Object sessionUser = session == null ? null : session.getAttribute("User");
-        if (!(sessionUser instanceof User user) || user.getEmail() == null || user.getEmail().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Se requiere un usuario de sesion con correo");
-        }
-        return fileService.deleteUploaded(request, user.getEmail());
+                                              @AuthenticationPrincipal User user) throws IOException {
+//        HttpSession session = httpRequest.getSession(false);
+//        Object sessionUser = session == null ? null : session.getAttribute("User");
+//        if (!(sessionUser instanceof User user) || user.getEmail() == null || user.getEmail().isBlank()) {
+//            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Se requiere un usuario de sesion con correo");
+//        }
+        return fileService.deleteUploaded(request, user.email());
     }
 
     @DeleteMapping("/deleteall")

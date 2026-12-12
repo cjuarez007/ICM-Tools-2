@@ -19,12 +19,13 @@ import javax.sql.DataSource;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.icmtools.backend.appcode.Log;
-import com.icmtools.backend.appcode.User;
+//import com.icmtools.backend.appcode.User;
 import com.icmtools.backend.customservice.EnvioPGPClass;
 import com.icmtools.backend.customservice.FileClass;
-import com.icmtools.shared.services.SharedController;
+import com.icmtools.security.domain.entities.User;
+import com.icmtools.shared.services.SharedService;
 import com.icmtools.files.application.services.FileService;
-import com.icmtools.integrations.application.services.IcmTableService;
+import com.icmtools.integrations.icm.application.services.IcmTableService;
 import com.icmtools.tiendasganadoras.dto.TiendasGanadorasInsertDataRequest;
 import com.icmtools.tiendasganadoras.dto.TiendasGanadorasRegistro;
 
@@ -37,6 +38,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -50,7 +52,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class TiendasGanadorasController {
 
     private final Log log;
-    private final SharedController sharedController;
+    private final SharedService sharedService;
     private final FileService fileService;
     private final IcmTableService icmTableService;
     private final ObjectMapper objectMapper;
@@ -64,7 +66,7 @@ public class TiendasGanadorasController {
             @Lazy Log log,
             ObjectProvider<EnvioPGPClass> envios,
             DataSource dataSource,
-            SharedController sharedController,
+            SharedService sharedService,
             FileService fileService,
             IcmTableService icmTableService,
             ObjectMapper objectMapper,
@@ -72,7 +74,7 @@ public class TiendasGanadorasController {
             @Value("${LoginPage}") String loginPage) {
 
         this.log = log;
-        this.sharedController = sharedController;
+        this.sharedService = sharedService;
         this.fileService = fileService;
         this.objectMapper = objectMapper;
         this.dataSource = dataSource;
@@ -88,10 +90,10 @@ public class TiendasGanadorasController {
      * @throws SQLException si falla el registro del envio
      * @throws IllegalStateException si falla el envio o el usuario de sesion es incompatible
      */
-    private void sendSftp() throws SQLException {
+    private void sendSftp(User user) throws SQLException {
         EnvioPGPClass envio = envios.getObject();
         envio.setPantalla(EnvioPGPClass.enuPantalla.TiendasGanadoras);
-        envio.enviar();
+        envio.enviar(user);
     }
 
     /**
@@ -180,24 +182,24 @@ public class TiendasGanadorasController {
      * Lee el archivo, consulta la jerarquia en ICM y valida y comprueba la precarga.
      *
      * @param request datos del archivo a procesar
-     * @param httpRequest solicitud que contiene la sesion del usuario
      * @return resultado de la importacion y ruta del reporte cuando corresponda
      * @throws ResponseStatusException si falta la sesion o falla el procesamiento
      */
     @PostMapping("/insertdata")
     public ResponseEntity<Map<String, Object>> insertData(
-            @RequestBody TiendasGanadorasInsertDataRequest request, HttpServletRequest httpRequest) {
-        HttpSession session = httpRequest.getSession(false);
-        Object sessionUser = session == null ? null : session.getAttribute("User");
-        if (!(sessionUser instanceof User user) || user.getEmail() == null || user.getEmail().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Se requiere un usuario de sesion con correo");
-        }
+            @RequestBody TiendasGanadorasInsertDataRequest request,
+            @AuthenticationPrincipal User user) {
+//        HttpSession session = httpRequest.getSession(false);
+//        Object sessionUser = session == null ? null : session.getAttribute("User");
+//        if (!(sessionUser instanceof User user) || user.getEmail() == null || user.getEmail().isBlank()) {
+//            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Se requiere un usuario de sesion con correo");
+//        }
         try {
             Object[][] excelArray = fileService.getExcelArray(
-                    request.fileType(), request.extension(), user.getEmail(), true);
+                    request.fileType(), request.extension(), user.email(), true);
             if (excelArray == null) {
                 return ResponseEntity.ok(Map.of("d", false,
-                        "r", sharedController.getMessage("Tiendas Ganadoras", "SinRegistros")));
+                        "r", sharedService.getMessage("Tiendas Ganadoras", "SinRegistros")));
             }
 
             List<TiendasGanadorasRegistro> jTable = new ArrayList<>();
@@ -216,15 +218,15 @@ public class TiendasGanadorasController {
                 TiendasGanadorasRegistro registro = new TiendasGanadorasRegistro(plaza, tienda, concurso);
                 if (!registrosUnicos.add(registro)) {
                     return ResponseEntity.ok(Map.of("d", false,
-                            "r", sharedController.getMessage("Tiendas Ganadoras", "Duplicados")));
+                            "r", sharedService.getMessage("Tiendas Ganadoras", "Duplicados")));
                 }
                 jTable.add(registro);
             }
             if (jTable.isEmpty()) {
                 return ResponseEntity.ok(Map.of("d", false,
-                        "r", sharedController.getMessage("Tiendas Ganadoras", "SinRegistros")));
+                        "r", sharedService.getMessage("Tiendas Ganadoras", "SinRegistros")));
             }
-            String model = user.getModel();
+            String model = user.model();
             if (model == null || model.isBlank()) {
                 throw new IllegalStateException("El modelo de ICM del usuario no esta configurado");
             }
@@ -253,23 +255,23 @@ public class TiendasGanadorasController {
             if (!hayRegistros) {
                 Map<String, Object> response = new LinkedHashMap<>();
                 response.put("d", false);
-                response.put("r", sharedController.getMessage("Tiendas Ganadoras", "SinImportacion"));
+                response.put("r", sharedService.getMessage("Tiendas Ganadoras", "SinImportacion"));
                 response.put("f", filePath);
                 return ResponseEntity.ok(response);
             }
             if (success && !partialC) {
                 cargarInformacion();
-                sendSftp();
+                sendSftp(user);
                 return ResponseEntity.ok(Map.of("d", 1,
-                        "r", sharedController.getMessage("Tiendas Ganadoras", "CargaCompleta")));
+                        "r", sharedService.getMessage("Tiendas Ganadoras", "CargaCompleta")));
             }
             if (success && partialC) {
                 return ResponseEntity.ok(Map.of("d", 5,
-                        "r", sharedController.getMessage("Tiendas Ganadoras", "ProcesoIncompleto"),
+                        "r", sharedService.getMessage("Tiendas Ganadoras", "ProcesoIncompleto"),
                         "f", filePath));
             }
             return ResponseEntity.ok(Map.of("d", false,
-                    "r", sharedController.getMessage("Tiendas Ganadoras", "Error",
+                    "r", sharedService.getMessage("Tiendas Ganadoras", "Error",
                             List.of("Plaza", "Tienda", "IDConcurso"),
                             List.of("10CAN DESCRIPCION", "50GLC", "IDConcurso"))));
         } catch (IOException | SQLException | RuntimeException error) {
@@ -289,24 +291,23 @@ public class TiendasGanadorasController {
     /**
      * Carga la informacion validada y la envia por SFTP.
      *
-     * @param request solicitud con el usuario de sesion
      * @return codigo 2 y mensaje HTML de carga parcial
      * @throws ResponseStatusException si no hay sesion o falla la carga o el envio
      */
     @PostMapping("/uploaddata")
-    public ResponseEntity<Map<String, Object>> uploadData(HttpServletRequest request) {
-        HttpSession session = request.getSession(false);
-        Object sessionUser = session == null ? null : session.getAttribute("User");
-        if (sessionUser == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Se requiere iniciar sesion");
-        }
+    public ResponseEntity<Map<String, Object>> uploadData(@AuthenticationPrincipal User user) {
+//        HttpSession session = request.getSession(false);
+//        Object sessionUser = session == null ? null : session.getAttribute("User");
+//        if (sessionUser == null) {
+//            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Se requiere iniciar sesion");
+//        }
         try {
-            if (!(sessionUser instanceof User)) {
-                throw new IllegalStateException("El atributo User de la sesion tiene un tipo incompatible");
-            }
-            String mensaje = sharedController.getMessage("Tiendas Ganadoras", "CargaParcial");
+//            if (!(sessionUser instanceof User)) {
+//                throw new IllegalStateException("El atributo User de la sesion tiene un tipo incompatible");
+//            }
+            String mensaje = sharedService.getMessage("Tiendas Ganadoras", "CargaParcial");
             cargarInformacion();
-            sendSftp();
+            sendSftp(user);
             return ResponseEntity.ok(Map.of("d", 2, "r", mensaje));
         } catch (SQLException | RuntimeException error) {
             try {
@@ -338,15 +339,15 @@ public class TiendasGanadorasController {
 
     @PostMapping(value = "/uploadfile", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Map<String, Object> uploadFile(@RequestParam("file") MultipartFile file,
-            HttpServletRequest request) throws IOException, SQLException {
-        HttpSession session = request.getSession(false);
-        Object sessionUser = session == null ? null : session.getAttribute("User");
-        if (sessionUser == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Se requiere iniciar sesion");
-        }
-        if (!(sessionUser instanceof User user)) {
-            throw new IllegalStateException("El atributo User de la sesion tiene un tipo incompatible");
-        }
+           @AuthenticationPrincipal User user) throws IOException, SQLException {
+//        HttpSession session = request.getSession(false);
+//        Object sessionUser = session == null ? null : session.getAttribute("User");
+//        if (sessionUser == null) {
+//            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Se requiere iniciar sesion");
+//        }
+//        if (!(sessionUser instanceof User user)) {
+//            throw new IllegalStateException("El atributo User de la sesion tiene un tipo incompatible");
+//        }
 
         String originalName = file.getOriginalFilename();
         if (originalName == null || originalName.isBlank() || file.isEmpty()) {
@@ -362,7 +363,7 @@ public class TiendasGanadorasController {
             throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE, "El archivo supera el limite de 10 MB");
         }
 
-        fileClass.saveUploadedFile(file, uploadFolder.toString(), user.getEmail());
+        fileClass.saveUploadedFile(file, uploadFolder.toString(), user.email());
         String safeFileName = fileClass.getSafeFileName(fileName);
         log.insertLog("Tiendas Ganadoras", "Archivo Importado",
                 "Archivo de Tiendas Ganadoras importado: " + safeFileName);

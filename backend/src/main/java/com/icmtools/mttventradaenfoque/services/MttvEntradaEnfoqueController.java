@@ -18,15 +18,15 @@ import java.util.Objects;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.icmtools.backend.appcode.Log;
-import com.icmtools.backend.appcode.User;
 import com.icmtools.backend.customservice.EnvioPGPClass;
 import com.icmtools.backend.customservice.FileClass;
 import com.icmtools.files.application.dto.CheckFileRequest;
 import com.icmtools.files.application.services.FileService;
 import com.icmtools.enfoque.services.EnfoqueService;
-import com.icmtools.integrations.application.services.IcmTableService;
+import com.icmtools.integrations.icm.application.services.IcmTableService;
 import com.icmtools.mttventradaenfoque.dto.RegistroMttvEntradaEnfoque;
-import com.icmtools.shared.services.SharedController;
+import com.icmtools.security.domain.entities.User;
+import com.icmtools.shared.services.SharedService;
 import com.icmtools.shared.plantillacorreo.application.services.EnvioCorreoService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,6 +35,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -62,7 +63,7 @@ public class MttvEntradaEnfoqueController {
     private final IcmTableService icm;
     private final JdbcTemplate jdbc;
     private final ObjectMapper mapper;
-    private final SharedController mensajes;
+    private final SharedService mensajes;
     private final EnvioCorreoService correo;
     private final Log log;
     private final String correoAdicional;
@@ -71,9 +72,10 @@ public class MttvEntradaEnfoqueController {
 
     public MttvEntradaEnfoqueController(FileClass archivos, FileService files,
             IcmTableService icm, JdbcTemplate jdbc, ObjectMapper mapper,
-            SharedController mensajes, ObjectProvider<EnvioPGPClass> envios, EnvioCorreoService correo, Log log,
-            @Value("${icmtools.mail.to:}") String correoAdicional,
-            @Value("${icm.femcoep}") String modelo,
+            SharedService mensajes, ObjectProvider<EnvioPGPClass> envios, EnvioCorreoService correo, Log log,
+            //@Value("${icmtools.mail.to:}") String correoAdicional,
+            //@Value("${icm.femcoep}")
+              //                          String modelo,
             @Value("${app.uploaded-files-dir:./data/UploadedFiles}") String raiz) {
         this.archivos = archivos;
         this.files = files;
@@ -83,25 +85,29 @@ public class MttvEntradaEnfoqueController {
         this.mensajes = mensajes;
         this.correo = correo;
         this.log = log;
-        this.correoAdicional = correoAdicional;
-        this.modelo = modelo;
+        //this.correoAdicional = correoAdicional;
+        //this.modelo = modelo;
+        this.correoAdicional = "";
+        this.modelo = "";
         this.envios = envios;
         this.carpeta = Path.of(raiz).resolve(MODULO);
     }
 
-    private void verificarSesion(User usuario) {
-        if (usuario == null || usuario.getEmail() == null || usuario.getEmail().isBlank()
-                || !usuario.getEmail().equals(archivos.getSafeFileName(usuario.getEmail()))
-                || usuario.getEmail().contains("/") || usuario.getEmail().contains("\\")
-                || usuario.getModel() == null || usuario.getModel().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Se requiere una sesión con correo y modelo.");
-        }
-    }
+//    private void verificarSesion(User usuario) {
+//        if (usuario == null || usuario.getEmail() == null || usuario.getEmail().isBlank()
+//                || !usuario.getEmail().equals(archivos.getSafeFileName(usuario.getEmail()))
+//                || usuario.getEmail().contains("/") || usuario.getEmail().contains("\\")
+//                || usuario.getModel() == null || usuario.getModel().isBlank()) {
+//            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Se requiere una sesión con correo y modelo.");
+//        }
+//    }
 
     @PostMapping(value = "/uploadfile", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Map<String, Object> uploadFile(@RequestParam("file") MultipartFile file,
-            @SessionAttribute(value = "User", required = false) User usuario) throws IOException {
-        verificarSesion(usuario);
+            //@SessionAttribute(value = "User", required = false) User usuario
+            @AuthenticationPrincipal User user
+    ) throws IOException {
+     //   verificarSesion(usuario);
         if (file.getOriginalFilename() == null || file.getOriginalFilename().isBlank()) {
             return Map.of("d", false, "m", "No se recibió ningún archivo.");
         }
@@ -115,17 +121,18 @@ public class MttvEntradaEnfoqueController {
         if (file.isEmpty()) {
             return EnfoqueService.resultadoValidacion(EnfoqueService.ERROR_ARCHIVO_VACIO);
         }
-        archivos.saveUploadedFile(file, carpeta.toString(), usuario.getEmail());
+       // archivos.saveUploadedFile(file, carpeta.toString(), usuario.getEmail());
+        archivos.saveUploadedFile(file, carpeta.toString(), user.email());
         return Map.of("d", true);
     }
 
     private Object[][] leerArchivo(CheckFileRequest solicitud, User usuario) throws IOException {
-        verificarSesion(usuario);
+        //verificarSesion(usuario);
         if (!MODULO.equals(solicitud.fileType()) || !(".xlsx".equals(solicitud.extension())
                 || ".csv".equals(solicitud.extension()))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Módulo o extensión incorrectos.");
         }
-        Object[][] filas = files.getExcelArray(MODULO, solicitud.extension(), usuario.getEmail(), false);
+        Object[][] filas = files.getExcelArray(MODULO, solicitud.extension(), usuario.email(), false);
         return EnfoqueService.normalizarCabeceraCsv(filas, solicitud.extension());
     }
 
@@ -139,8 +146,11 @@ public class MttvEntradaEnfoqueController {
 
     @PostMapping(value = "/insertdata", consumes = MediaType.APPLICATION_JSON_VALUE)
     public Map<String, Object> insertar(@RequestBody CheckFileRequest solicitud,
-            @SessionAttribute(value = "User", required = false) User usuario) throws IOException, SQLException {
-        Object[][] filas = leerArchivo(solicitud, usuario);
+            @AuthenticationPrincipal User user
+                                        //@SessionAttribute(value = "User", required = false) User usuario
+
+    ) throws IOException, SQLException {
+        Object[][] filas = leerArchivo(solicitud, user);
         ResultadoLectura lectura = leerRegistros(filas);
         List<RegistroMttvEntradaEnfoque> registros = lectura.validos();
         int total = registros.size() + lectura.invalidos().size();
@@ -154,10 +164,10 @@ public class MttvEntradaEnfoqueController {
         String reporte = invalidos.isEmpty() ? "" : files.buildXlsx(invalidos, "MultiTiendaVariable_EntradaEnfoque");
         int codigo = invalidos.isEmpty() ? 1 : invalidos.size() < total ? 2 : 3;
         if (codigo != 3) {
-            enviarConfirmacion(usuario.getEmail(), registros);
+            enviarConfirmacion(user.email(), registros);
             var envio = envios.getObject();
             envio.setPantalla(EnvioPGPClass.enuPantalla.EntradaEnfoque);
-            envio.enviar();
+            envio.enviar(user);
         }
         String tipo = codigo == 1 ? "CargaCompleta" : codigo == 2 ? "CargaParcial" : "ArchivoSinDatosValidos";
         String mensaje = mensajes.getMessage(PANTALLA, tipo);
