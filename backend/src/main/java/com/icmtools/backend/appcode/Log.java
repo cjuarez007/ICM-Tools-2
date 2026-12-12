@@ -31,6 +31,7 @@ import java.util.stream.Collectors;
 
 import javax.sql.DataSource;
 
+import com.icmtools.security.domain.entities.User;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.slf4j.Logger;
@@ -118,7 +119,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
         if (!(sessionUser instanceof User user)) {
             throw new IllegalStateException("El atributo User de la sesion tiene un tipo incompatible");
         }
-        insertActivityLog(user.getEmail(), user.getModel(), moduleName, eventType, description,
+        insertActivityLog(user.email(), user.model(), moduleName, eventType, description,
                 request.getRemoteAddr());
     }
 
@@ -247,11 +248,11 @@ import org.springframework.web.context.request.ServletRequestAttributes;
                 String key = keys.nextElement();
                 Object value = session.getAttribute(key);
                 if ("User".equals(key) && value instanceof User user) {
-                    agregarFilaSesion(rows, "Email", Objects.toString(user.getEmail(), "- NOTHING -"));
-                    agregarFilaSesion(rows, "Model", Objects.toString(user.getModel(), "- NOTHING -"));
-                    agregarFilaSesion(rows, "Name", Objects.toString(user.getName(), "- NOTHING -"));
-                    agregarFilaSesion(rows, "Authenticated", Boolean.toString(user.isAuthenticated()));
-                    agregarFilaSesion(rows, "DataBase", Objects.toString(user.getDataBase(), "- NOTHING -"));
+                    agregarFilaSesion(rows, "Email", Objects.toString(user.email(), "- NOTHING -"));
+                    agregarFilaSesion(rows, "Model", Objects.toString(user.model(), "- NOTHING -"));
+                    //agregarFilaSesion(rows, "Name", Objects.toString(user.getName(), "- NOTHING -"));
+                    //agregarFilaSesion(rows, "Authenticated", Boolean.toString(user.isAuthenticated()));
+                    //agregarFilaSesion(rows, "DataBase", Objects.toString(user.getDataBase(), "- NOTHING -"));
                 } else {
                     agregarFilaSesion(rows, key, Objects.toString(value, "- NOTHING -"));
                 }
@@ -334,7 +335,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
             try (Connection connection = obtenerDataSource().getConnection();
                     PreparedStatement statement = connection.prepareStatement(
                             "SELECT * FROM \"Excepciones_NotificacionError\"(?, ?, ?)")) {
-                statement.setString(1, user == null ? null : user.getEmail());
+                statement.setString(1, user == null ? null : user.email());
                 statement.setString(2, sociedad);
                 statement.setString(3, division);
                 try (ResultSet result = statement.executeQuery()) {

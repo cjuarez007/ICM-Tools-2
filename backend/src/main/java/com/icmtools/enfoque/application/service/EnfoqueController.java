@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import com.icmtools.security.domain.entities.User;
 import com.icmtools.shared.plantillacorreo.application.services.EnvioCorreoService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,6 +20,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -28,7 +30,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.icmtools.backend.appcode.Log;
 import com.icmtools.shared.plantillacorreo.application.services.EnvioCorreoService;
-import com.icmtools.backend.appcode.User;
+//import com.icmtools.backend.appcode.User;
 import org.springframework.beans.factory.annotation.Value;
 import com.icmtools.backend.customservice.EnvioPGPClass;
 import com.icmtools.backend.customservice.FileClass;
@@ -36,7 +38,7 @@ import com.icmtools.enfoque.dto.EnfoqueInsertDataRequest;
 import com.icmtools.enfoque.services.EnfoqueService;
 import com.icmtools.files.application.services.FileService;
 import com.icmtools.files.application.dto.CheckFileRequest;
-import com.icmtools.shared.services.SharedController;
+import com.icmtools.shared.services.SharedService;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -85,43 +87,44 @@ public class EnfoqueController {
     private final FileService fileService;
     private final FileClass fileClass;
     private final Path uploadFolder;
-    private final SharedController mensajes;
+    private final SharedService mensajes;
     private final EnfoqueService enfoqueService;
     private final Log log;
     private final EnvioCorreoService envioCorreoService;
     private final ObjectProvider<EnvioPGPClass> enviosPgp;
-    private final EnvioCorreoService envioCorreoService;
+    //private final EnvioCorreoService envioCorreoService;
 
 
-    public EnfoqueController(@Value("${icmtools.mail.to:}") String correoAdicional,
-                             @Value("${icm.femcoep}") String modelo,
+    public EnfoqueController(
+                        //@Value("${icmtools.mail.to:}")
+                       // String correoAdicional,
+                             //@Value("${icm.femcoep}"),
+                         //String modelo,
                              EnfoqueService enfoqueService,
                              Log log,
                              EnvioCorreoService envioCorreoService,
                              ObjectProvider<EnvioPGPClass> enviosPgp,
-                             EnvioCorreoService envioCorreoService,
-                             FileService fileService, SharedController mensajes, FileClass fileClass,
+                             FileService fileService, SharedService mensajes, FileClass fileClass,
                              @Value("${app.uploaded-files-dir:./data/UploadedFiles}") String uploadRoot) {
-        this.correoAdicional = correoAdicional;
-        this.modelo = modelo;
+        this.correoAdicional = "";
+        this.modelo = "";
         this.enfoqueService = enfoqueService;
         this.log = log;
         this.envioCorreoService = envioCorreoService;
         this.enviosPgp = enviosPgp;
         this.fileService = fileService;
-        this.envioCorreoService = envioCorreoService;
         this.mensajes = mensajes;
         this.fileClass = fileClass;
         this.uploadFolder = Path.of(uploadRoot).resolve(NOMBRE_PANTALLA);
     }
 
     @PostMapping(value = "/uploadfile", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<?> uploadFile(@RequestParam("file") MultipartFile file, HttpServletRequest request)
+    public ResponseEntity<?> uploadFile(@RequestParam("file") MultipartFile file, @AuthenticationPrincipal User user)
             throws IOException {
-        User user = usuarioSesion(request);
-        if (user == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Session Expired or User Not Authenticated");
-        }
+//        User user = usuarioSesion(request);
+//        if (user == null) {
+//            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Session Expired or User Not Authenticated");
+//        }
         String nombre = file.getOriginalFilename();
         if (nombre == null || nombre.isBlank()) {
             return ResponseEntity.ok(Map.of("d", false, "m", "No se recibió ningún archivo."));
@@ -136,28 +139,28 @@ public class EnfoqueController {
         if (file.isEmpty()) {
             return ResponseEntity.ok(EnfoqueService.resultadoValidacion(EnfoqueService.ERROR_ARCHIVO_VACIO));
         }
-        fileClass.saveUploadedFile(file, uploadFolder.toString(), user.getEmail());
+        fileClass.saveUploadedFile(file, uploadFolder.toString(), user.email());
         return ResponseEntity.ok(Map.of("d", true));
     }
 
-    private User usuarioSesion(HttpServletRequest request) {
-        HttpSession session = request.getSession(false);
-        return session != null && session.getAttribute("User") instanceof User user
-                && user.getEmail() != null && !user.getEmail().isBlank()
-                && user.getEmail().equals(fileClass.getSafeFileName(user.getEmail()))
-                && !user.getEmail().contains("/") && !user.getEmail().contains("\\") ? user : null;
-    }
+//    private User usuarioSesion(HttpServletRequest request) {
+//        HttpSession session = request.getSession(false);
+//        return session != null && session.getAttribute("User") instanceof User user
+//                && user.getEmail() != null && !user.getEmail().isBlank()
+//                && user.getEmail().equals(fileClass.getSafeFileName(user.getEmail()))
+//                && !user.getEmail().contains("/") && !user.getEmail().contains("\\") ? user : null;
+//    }
 
     @PostMapping("/validate")
-    public ResponseEntity<?> validar(@RequestBody CheckFileRequest solicitud, HttpServletRequest request) throws IOException {
-        User user = usuarioSesion(request);
-        if (user == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Session Expired or User Not Authenticated");
-        }
+    public ResponseEntity<?> validar(@RequestBody CheckFileRequest solicitud, @AuthenticationPrincipal User user) throws IOException {
+//        User user = usuarioSesion(request);
+//        if (user == null) {
+//            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Session Expired or User Not Authenticated");
+//        }
         if (!NOMBRE_PANTALLA.equals(solicitud.fileType()) || !extensionAdmitida(solicitud.extension())) {
             return ResponseEntity.badRequest().body("Módulo o extensión incorrectos.");
         }
-        Object[][] filas = EnfoqueService.leerArchivo(fileService, solicitud.extension(), user.getEmail());
+        Object[][] filas = EnfoqueService.leerArchivo(fileService, solicitud.extension(), user.email());
         return ResponseEntity.ok(EnfoqueService.validarArchivo(fileService, filas));
     }
 
@@ -167,11 +170,11 @@ public class EnfoqueController {
 
     @PostMapping(value = "/insertar", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<?> insertar(@RequestBody EnfoqueInsertDataRequest request,
-                                      HttpServletRequest httpRequest) {
-        User user = usuarioSesion(httpRequest);
-        if (user == null || user.getModel() == null || user.getModel().isBlank()) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Session Expired or User Not Authenticated");
-        }
+                                     @AuthenticationPrincipal User user) {
+//        User user = usuarioSesion(httpRequest);
+//        if (user == null || user.getModel() == null || user.getModel().isBlank()) {
+//            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Session Expired or User Not Authenticated");
+//        }
         try {
             String safeFileType = limpiarTexto(request.FileType());
             String safeExtension = limpiarTexto(request.Extension());
@@ -188,7 +191,7 @@ public class EnfoqueController {
             if (!NOMBRE_PANTALLA.equals(safeFileType) || !extensionAdmitida(safeExtension)) {
                 return ResponseEntity.badRequest().body("Tipo de archivo no válido para Enfoque.");
             }
-            Object[][] excelArray = EnfoqueService.leerArchivo(fileService, safeExtension, user.getEmail());
+            Object[][] excelArray = EnfoqueService.leerArchivo(fileService, safeExtension, user.email());
             int countCorrectos = 0;
             int countIncorrectos = 0;
             List<Map<String, Object>> registrosInvalidos = List.of();
@@ -197,7 +200,7 @@ public class EnfoqueController {
                 String fileDataJson = enfoqueService.procesarExcelEnfoque(excelArray);
                 enfoqueService.importarCatalogosEnfoque(modelo);
                 countCorrectos = enfoqueService.ejecutarValidaciones(
-                        user.getEmail(), modelo, LocalDateTime.now(),
+                        user.email(), modelo, LocalDateTime.now(),
                         society, personnelDivision, fileDataJson);
                 registrosInvalidos = enfoqueService.registrosInvalidos();
                 countIncorrectos = registrosInvalidos.size();
@@ -225,7 +228,7 @@ public class EnfoqueController {
                 codigoRespuesta = 2;
                 mensaje = mensajes.getMessage(NOMBRE_PANTALLA, "CargaParcial", cantidadTotal, countIncorrectos);
                 sendSuccessResponse(user);
-                sendSftp();
+                sendSftp(user);
                 log.insertLog(NOMBRE_PANTALLA, "Insertar",
                         "Se realizó una carga parcial. Enviados: " + cantidadTotal
                                 + ". Insertados: " + countCorrectos
@@ -234,7 +237,7 @@ public class EnfoqueController {
                 codigoRespuesta = 1;
                 mensaje = mensajes.getMessage(NOMBRE_PANTALLA, "CargaCompleta");
                 sendSuccessResponse(user);
-                sendSftp();
+                sendSftp(user);
                 log.insertLog(NOMBRE_PANTALLA, "Insertar",
                         "Se realizó una carga exitosa. Insertados: " + cantidadTotal);
             }
@@ -283,7 +286,7 @@ public class EnfoqueController {
 
     /** Destinatarios del correo de confirmacion: usuario de la carga mas el adicional configurado. */
     private String destinatariosConfirmacion(User user) {
-        String destinatarios = user.getEmail();
+        String destinatarios = user.email();
         String adicional = correoAdicional;
         if (adicional == null || adicional.isBlank()) {
             return destinatarios;
@@ -323,9 +326,9 @@ public class EnfoqueController {
      * Envia el archivo PGP de la pantalla Enfoque por SFTP mediante
      * EnvioPGPClass (instancia nueva por operacion, alcance prototype).
      */
-    private void sendSftp() throws Exception {
+    private void sendSftp(User user) throws Exception {
         EnvioPGPClass envio = enviosPgp.getObject();
         envio.setPantalla(EnvioPGPClass.enuPantalla.Enfoque);
-        envio.enviar();
+        envio.enviar(user);
     }
 }

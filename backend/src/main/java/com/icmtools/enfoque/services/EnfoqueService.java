@@ -22,7 +22,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.icmtools.enfoque.dto.RegistroEnfoque;
 import com.icmtools.enfoque.application.service.EnfoqueController.FechaEnfoque;
-import com.icmtools.integrations.application.services.IcmTableService;
+import com.icmtools.integrations.icm.application.services.IcmTableService;
 
 /**
  * Logica de Enfoque: importa los catalogos del modelo ICM (BulkInserts del

@@ -73,8 +73,9 @@ public class MttvEntradaEnfoqueController {
     public MttvEntradaEnfoqueController(FileClass archivos, FileService files,
             IcmTableService icm, JdbcTemplate jdbc, ObjectMapper mapper,
             SharedService mensajes, ObjectProvider<EnvioPGPClass> envios, EnvioCorreoService correo, Log log,
-            @Value("${icmtools.mail.to:}") String correoAdicional,
-            @Value("${icm.femcoep}") String modelo,
+            //@Value("${icmtools.mail.to:}") String correoAdicional,
+            //@Value("${icm.femcoep}")
+              //                          String modelo,
             @Value("${app.uploaded-files-dir:./data/UploadedFiles}") String raiz) {
         this.archivos = archivos;
         this.files = files;
@@ -84,8 +85,10 @@ public class MttvEntradaEnfoqueController {
         this.mensajes = mensajes;
         this.correo = correo;
         this.log = log;
-        this.correoAdicional = correoAdicional;
-        this.modelo = modelo;
+        //this.correoAdicional = correoAdicional;
+        //this.modelo = modelo;
+        this.correoAdicional = "";
+        this.modelo = "";
         this.envios = envios;
         this.carpeta = Path.of(raiz).resolve(MODULO);
     }
@@ -164,7 +167,7 @@ public class MttvEntradaEnfoqueController {
             enviarConfirmacion(user.email(), registros);
             var envio = envios.getObject();
             envio.setPantalla(EnvioPGPClass.enuPantalla.EntradaEnfoque);
-            envio.enviar();
+            envio.enviar(user);
         }
         String tipo = codigo == 1 ? "CargaCompleta" : codigo == 2 ? "CargaParcial" : "ArchivoSinDatosValidos";
         String mensaje = mensajes.getMessage(PANTALLA, tipo);
